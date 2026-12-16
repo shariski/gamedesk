@@ -285,8 +285,11 @@ recorded as a wasted hop. Holding the stick longer has no extra effect and never
 an intervening player. The
 pitch is `100 x 68` units with a jittered 4-3-3, and each rep's start player is placed
 in the team's own half at least `14` units from every teammate. The target is
-reachable within `3` hops, prefers a route of at least `2` hops when one exists, and
-never repeats the previous rep's target. Par is the shortest possible hop count over
+reachable within `3` hops, prefers a route of at least `2` hops when one exists among
+fresh candidates, and excludes the last five targets (`TARGET_COOLDOWN = 5`) whenever
+another candidate exists, so the same target cannot repeat within five reps; if the
+recent targets cover every multi-hop candidate a fresh one-hop target is used instead.
+Par is the shortest possible hop count over
 the model's edges and is shown with the prompt. The cone and radius are a model of
 the behaviour the user described, not Konami's exact algorithm; they can be tuned
 from a session.
@@ -342,8 +345,8 @@ while eFootball or another app holds the controller. It is not an overlay, it do
 not read game state, memory, or the Wine prefix, and it never injects input. Timing
 is measured at report rate in Python; a prompt reaches the screen within about 17 ms
 at the tab's 60 Hz reader, and that display delay is included in the measured
-reaction. The cone, fallback radius, par and hop limits, timeout, weights, and rep
-count live in `efootball_net/drill.py`.
+reaction. The cone, fallback radius, target cooldown, par and hop limits, timeout,
+weights, and rep count live in `efootball_net/drill.py`.
 
 ## Desktop overview
 **Insights** explores completed recordings across providers, endpoints, local

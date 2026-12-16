@@ -110,6 +110,22 @@ class RouteTests(unittest.TestCase):
 
 
 class SceneTests(unittest.TestCase):
+    def test_recent_targets_are_avoided_and_sessions_vary(self):
+        for seed in (3, 7, 11):
+            rng = random.Random(seed)
+            recent = []
+            targets = []
+            for _ in range(20):
+                scene = drill.make_scene(rng, recent=recent)
+                target = scene['target']
+                if recent:
+                    self.assertNotIn(target, recent)
+                targets.append(target)
+                recent.append(target)
+                if len(recent) > 5:
+                    recent.pop(0)
+            self.assertGreaterEqual(len(set(targets)), 8)
+
     def test_scene_is_reproducible_for_a_seed(self):
         self.assertEqual(drill.make_scene(random.Random(11)),
                          drill.make_scene(random.Random(11)))

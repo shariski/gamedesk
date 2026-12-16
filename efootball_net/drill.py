@@ -31,6 +31,7 @@ CONE_DEG = 50.0
 MAX_RANGE = 40.0
 FALLBACK_RADIUS = 30.0
 MAX_PAR = 3
+TARGET_COOLDOWN = 5
 MAX_HOPS = 8
 REP_SECONDS = 15.0
 PROMPT_SECONDS = 5.0
@@ -164,7 +165,7 @@ def reachable_hops(players, start_label, target_label):
     return None
 
 
-def make_scene(rng, previous=None):
+def make_scene(rng, previous=None, recent=None):
     low_x, high_x, low_y, high_y = OWN_HALF
     while True:
         players = []
@@ -203,12 +204,14 @@ def make_scene(rng, previous=None):
         if candidates:
             break
 
+    excluded = set(recent or ())
     if previous is not None:
-        unblocked = [item for item in candidates if item[0] != previous]
-        if unblocked:
-            candidates = unblocked
-    deeper = [item for item in candidates if item[1] >= 2]
-    target, par = rng.choice(deeper or candidates)
+        excluded.add(previous)
+    fresh = [item for item in candidates if item[0] not in excluded]
+    if not fresh:
+        fresh = [item for item in candidates if item[0] != previous] or candidates
+    deeper = [item for item in fresh if item[1] >= 2]
+    target, par = rng.choice(deeper or fresh)
     return {'start': start, 'players': players, 'target': target, 'par': par}
 
 DEADZONE = 0.5
@@ -249,6 +252,7 @@ class DrillEngine:
         self.result = None
         self.axes = {'x': 0.0, 'y': 0.0}
         self.previous_target = None
+        self.target_history = collections.deque(maxlen=TARGET_COOLDOWN)
         self.rep_started_at = None
         self.hop_started_at = None
         self.crossing = None
@@ -344,13 +348,14 @@ class DrillEngine:
 
     def _begin_rep(self, now):
         self.rep += 1
-        scene = make_scene(self.rng, self.previous_target)
+        scene = make_scene(self.rng, self.previous_target, self.target_history)
         self.start = dict(scene['start'])
         self.players = [{**player, 'target': player['label'] == scene['target']}
                         for player in scene['players']]
         self.target = scene['target']
         self.par = scene['par']
         self.previous_target = scene['target']
+        self.target_history.append(scene['target'])
         self.current = dict(self.start)
         self.path = [dict(self.start)]
         self.hops = 0

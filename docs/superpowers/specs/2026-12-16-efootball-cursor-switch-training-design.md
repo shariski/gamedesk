@@ -140,8 +140,11 @@ Par is computed once when the rep's scene is built and published with the rep.
   at least 14 units from every teammate, rounded to one decimal. It is labelled `start`
   in the live file and drawn as the initial cursor.
 - Candidates are teammates reachable within `MAX_PAR = 3` hops. To keep the chained
-  gesture in the drill, the target is chosen among candidates with `par >= 2` when any
-  exist; otherwise among all candidates. The previous rep's target label is excluded.
+  gesture in the drill, the target is chosen among fresh candidates with `par >= 2`
+  when any exist; otherwise among the fresh candidates. The last `TARGET_COOLDOWN = 5`
+  target labels are excluded from the candidate pool (when no fresh candidate remains,
+  fall back to any candidate except the previous target), so a target cannot repeat
+  within five reps while other reachable teammates exist.
 - The scene is generated in Python and published (`start`, `players`, `target`, `par`);
   Swift never invents positions.
 
