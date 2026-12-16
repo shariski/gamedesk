@@ -265,8 +265,8 @@ can both publish:
 The **Training** tab keeps its layout: header with Start/Stop, status line, pitch card,
 prompt/result line, summary cards.
 
-- The pitch draws the fixed teammates, the target ring, the start marker, and the
-  cursor as a filled white dot labelled `you` that moves after each hop. `path` is drawn
+- The pitch draws the fixed teammates, the magenta target ring, the start marker, and
+  the cursor as a filled yellow dot labelled `you` that moves after each hop. `path` is drawn
   as a faint polyline from the start through the visited players. The live stick vector
   is drawn from the cursor.
 - While prompting: `Switch to 9 · par 2 hops` and `hop 1/2` if a hop already happened.

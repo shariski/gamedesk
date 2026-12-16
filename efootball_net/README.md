@@ -270,8 +270,8 @@ to match history or exported.
 ## Cursor switch training
 
 The **Training** tab measures manual cursor change as a chained gesture. A full
-mini pitch shows ten teammates, the player currently under the cursor (`you`), and
-one cyan target ring. A target teammate is announced; each right-stick flick moves
+mini pitch shows ten teammates, the player currently under the cursor (yellow `you`
+dot), and one magenta target ring. A target teammate is announced; each right-stick flick moves
 the cursor according to the drill's selection model, and the rep ends only when the
 cursor reaches the target. It assumes **Manual Cursor Change Type = Player-oriented**,
 so the direction is measured from the player currently under the cursor.

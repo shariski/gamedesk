@@ -150,6 +150,9 @@ func drillHopColor(_ outcome: String?) -> Color {
     outcome == "switch" ? .cyan : .secondary
 }
 
+let drillTargetColor = Color(red: 1.0, green: 0.35, blue: 0.85)
+let drillCurrentColor = Color(red: 1.0, green: 0.86, blue: 0.2)
+
 func drillHopText(_ hop: DrillHop) -> String {
     let prefix = hop.index.map { "\($0) " } ?? ""
     if let to = hop.to {
@@ -263,21 +266,21 @@ struct DrillPitch: View {
             for player in players where player.target {
                 let centre = point(player.x, player.y)
                 context.stroke(Path(ellipseIn: CGRect(x: centre.x - 11, y: centre.y - 11, width: 22, height: 22)),
-                               with: .color(.cyan), lineWidth: 2)
+                               with: .color(drillTargetColor), lineWidth: 3)
                 context.fill(Path(ellipseIn: CGRect(x: centre.x - 4, y: centre.y - 4, width: 8, height: 8)),
-                             with: .color(.cyan))
+                             with: .color(drillTargetColor))
                 context.draw(Text(player.label).font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(Color.cyan),
+                                .foregroundStyle(drillTargetColor),
                              at: CGPoint(x: centre.x, y: centre.y - 19))
             }
 
             if let current = live.current {
                 let centre = point(current.x, current.y)
-                context.fill(Path(ellipseIn: CGRect(x: centre.x - 5, y: centre.y - 5, width: 10, height: 10)),
-                             with: .color(.white))
-                context.draw(Text("you").font(.system(size: 9, weight: .semibold))
-                                .foregroundStyle(Color.white.opacity(0.85)),
-                             at: CGPoint(x: centre.x, y: centre.y + 14))
+                context.fill(Path(ellipseIn: CGRect(x: centre.x - 6, y: centre.y - 6, width: 12, height: 12)),
+                             with: .color(drillCurrentColor))
+                context.draw(Text("you").font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(drillCurrentColor),
+                             at: CGPoint(x: centre.x, y: centre.y + 15))
 
                 if let axes = live.axes {
                     let tip = CGPoint(x: centre.x + CGFloat(axes.x) * 46,
@@ -344,7 +347,7 @@ struct DrillWorkspace: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
             Label("Cursor switch training", systemImage: "scope").font(.title2.bold())
-            Text("Flick the right stick; the cursor hops to the best-aligned teammate in the flick's cone and 40-unit range. Reach the cyan ring.")
+            Text("Flick the right stick; the cursor hops to the best-aligned teammate in the flick's cone and 40-unit range. Reach the magenta ring.")
                 .font(.caption).foregroundStyle(.secondary)
             Spacer()
             if running {
