@@ -269,47 +269,66 @@ to match history or exported.
 
 ## Cursor switch training
 
-The **Training** tab measures manual cursor change. A mini pitch shows the player
-currently under the cursor, ten teammates, and one highlighted target; the goal is to
-flick the right stick toward that teammate. It assumes **Manual Cursor Change Type =
-Player-oriented**, so the direction is measured from the player under the cursor to
-the target, not from the ball.
+The **Training** tab measures manual cursor change as a chained gesture. A full
+mini pitch shows ten teammates, the player currently under the cursor (`you`), and
+one cyan target ring. A target teammate is announced; each right-stick flick moves
+the cursor according to the drill's selection model, and the rep ends only when the
+cursor reaches the target. It assumes **Manual Cursor Change Type = Player-oriented**,
+so the direction is measured from the player currently under the cursor.
 
-A session is 20 reps. The pitch is `100 x 68` units with a jittered 4-3-3, the active
-player appears at a random spot in the team's own half each rep (never pinned to the
-middle), and the target is a distant teammate whose direction is clear of the others
-where possible. The prompt appears 0.6 s after Start and 0.4-0.8 s after the previous
-rep, so the rhythm cannot be memorised.
+The selection model is explicit: the nearest teammate within a `50°` cone around the
+flick wins; when the cone is empty, the nearest teammate within `30` pitch units wins;
+otherwise the cursor does not move and the flick is recorded as a wasted hop. The
+pitch is `100 x 68` units with a jittered 4-3-3, and each rep's start player is placed
+in the team's own half at least `14` units from every teammate. The target is
+reachable within `3` hops, prefers a route of at least `2` hops when one exists, and
+never repeats the previous rep's target. Par is the shortest possible hop count over
+the model's edges and is shown with the prompt. The cone and radius are a model of
+the behaviour the user described, not Konami's exact algorithm; they can be tuned
+from a session.
 
-Per rep the app records:
+A session is 20 reps. The prompt appears 0.6 s after Start and 0.4–0.8 s after the
+previous rep's result. Per flick the app records:
 
-- **Reaction time**: from the published prompt to the first report where the stick
-  crosses the deadzone (magnitude 0.5). A 50 ms sampling window then keeps the
-  strongest deflection, so the scored direction is the flick the player intended, not
-  the partial first report.
-- **Direction error**: the angle between that flick and the vector from the current
-  player to the target.
-- **Score**: `60% accuracy + 40% speed`, where accuracy is `1 - error / 45°` and speed
-  is full at 200 ms, zero at 800 ms. A rep is **clean** at `22.5°` or less, a **miss**
-  above it, and a rep with no flick within 5 s is a **timeout** worth zero.
+- **Reaction time**: from the published prompt (or the previous cursor landing) to
+  the first report where the stick crosses the deadzone (magnitude 0.5).
+- **Direction error**: the angle between the strongest sample in the 50 ms sampling
+  window and the vector from the old cursor to the teammate the model actually
+  selected. A flick that selects nobody has no error and scores zero accuracy.
 
-The stick must return below 0.2 for 150 ms before the next prompt, so holding it
-cannot pre-load the next rep. The card shows the last rep, the running session score,
-median reaction, mean error, clean count, and the best rep; **Again** starts a new
-session. The session lives only in the live file and the tab; it is not written to
-match history and cannot be exported.
+Per rep it records hops taken against par, total time, and a score:
+`40% accuracy + 30% speed + 30% route efficiency`. Accuracy per flick is
+`max(0, 1 - error / 45°)`; speed is full at 200 ms, zero at 800 ms; route efficiency
+is `par / max(hops, par)`, so a wasted flick or a detour lowers it. A rep is **clean**
+when it reaches the target with `hops == par` and every flick error is at most
+`22.5°`, **rough** when it reaches the target otherwise, and **timeout** when no
+flick arrives within 5 s of a prompt, the rep passes 15 s, or more than 8 hops are
+taken; a timeout scores zero. The session summary shows rounded mean score, best
+rep, completed and clean reps, median reaction, mean error over all flicks, mean
+hops, and perfect routes.
+
+The stick must return below 0.2 between flicks and for 150 ms after a rep result
+before the next prompt, so holding it cannot pre-load a flick or a rep. The pitch
+draws the visited path faintly, moves the `you` cursor after each hop, and shows the
+live right-stick vector from the cursor. The prompt line shows the target, par, hop
+count, and the last hop's selected player, reaction, and error colour (cyan for a
+switch, grey for no switch); the rep result shows duration, hops against par, score,
+and outcome. **Again** starts a new session. The session lives only in the live file
+and the tab; it is not written to match history and cannot be exported.
 
 Start each session with the right stick centred. The controller reports only when its
-state changes, so a stick held before Start produces no report until you move it; the
-drill assumes the stick is centred at Start and asks for it to be centred between
-reps.
+state changes, so a stick held perfectly still before Start produces no report until
+you move it; the drill assumes the stick is centred at Start and asks for it to be
+centred between flicks and reps.
 
 Training reads the raw XInput interface through libusb, exactly like the input test,
 so the two are mutually exclusive: starting one stops the other, and neither can run
-while eFootball or another app holds the controller. It is not an overlay, it does not
-read game state, memory, or the Wine prefix, and it never injects input. Timing is
-measured at report rate in Python; a prompt reaches the screen within about 17 ms at
-the tab's 60 Hz reader, and that display delay is included in the measured reaction.
+while eFootball or another app holds the controller. It is not an overlay, it does
+not read game state, memory, or the Wine prefix, and it never injects input. Timing
+is measured at report rate in Python; a prompt reaches the screen within about 17 ms
+at the tab's 60 Hz reader, and that display delay is included in the measured
+reaction. The cone, fallback radius, par and hop limits, timeout, weights, and rep
+count live in `efootball_net/drill.py`.
 
 ## Desktop overview
 **Insights** explores completed recordings across providers, endpoints, local

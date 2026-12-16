@@ -9,20 +9,40 @@ struct DrillPlayer: Decodable, Identifiable {
     var id: String { label }
 }
 
-struct DrillResult: Decodable {
+struct DrillPoint: Decodable {
+    var label: String
+    var x: Double
+    var y: Double
+}
+
+struct DrillHop: Decodable {
+    var index: Int?
+    var from: String?
+    var to: String?
     var reaction_ms: Double?
     var error_deg: Double?
-    var score: Int?
     var outcome: String?
+}
+
+struct DrillResult: Decodable {
+    var outcome: String?
+    var score: Int?
+    var hops: Int?
+    var par: Int?
+    var duration_ms: Double?
+    var reaction_ms: Double?
+    var error_deg: Double?
 }
 
 struct DrillSummary: Decodable {
     var score: Int?
+    var best: Int?
+    var completed: Int?
+    var clean: Int?
     var median_reaction_ms: Double?
     var mean_error_deg: Double?
-    var clean: Int?
-    var completed: Int?
-    var best: Int?
+    var mean_hops: Double?
+    var perfect_routes: Int?
 }
 
 struct DrillAxes: Decodable {
@@ -42,9 +62,14 @@ struct ControllerDrillLive: Decodable {
     var rep: Int?
     var reps: Int?
     var pitch: DrillPitchSize?
-    var current: DrillAxes?
-    var players: [DrillPlayer]
+    var start: DrillPoint?
+    var current: DrillPoint?
+    var path: [DrillPoint]?
+    var players: [DrillPlayer]?
     var target: String?
+    var hops: Int?
+    var par: Int?
+    var hop: DrillHop?
     var result: DrillResult?
     var axes: DrillAxes?
     var summary: DrillSummary?
@@ -83,32 +108,68 @@ final class DrillReader: ObservableObject {
     }
 }
 
+func drillInt(_ value: Int?) -> String {
+    value.map(String.init) ?? "—"
+}
+
 func drillMillis(_ value: Double?) -> String {
     guard let value else { return "—" }
     return String(format: "%.0f ms", value)
 }
 
+func drillSeconds(_ value: Double?) -> String {
+    guard let value else { return "—" }
+    return String(format: "%.2f s", value / 1000)
+}
+
 func drillDegrees(_ value: Double?) -> String {
     guard let value else { return "—" }
+    let rounded = value.rounded()
+    if abs(rounded - value) < 0.05 {
+        return String(format: "%.0f°", rounded)
+    }
     return String(format: "%.1f°", value)
+}
+
+func drillOneDecimal(_ value: Double?) -> String {
+    guard let value else { return "—" }
+    return String(format: "%.1f", value)
 }
 
 func drillOutcomeColor(_ outcome: String?) -> Color {
     switch outcome {
     case "clean": return .green
-    case "miss": return .orange
+    case "rough": return .orange
+    case "timeout": return .red
     default: return .secondary
     }
+}
+
+func drillHopColor(_ outcome: String?) -> Color {
+    outcome == "switch" ? .cyan : .secondary
+}
+
+func drillHopText(_ hop: DrillHop) -> String {
+    let prefix = hop.index.map { "\($0) " } ?? ""
+    if let to = hop.to {
+        return "\(prefix)→ \(to) · \(drillMillis(hop.reaction_ms)) · \(drillDegrees(hop.error_deg))"
+    }
+    return "\(prefix)→ — · \(drillMillis(hop.reaction_ms))"
+}
+
+func drillResultLine(_ result: DrillResult, livePar: Int?) -> String {
+    let hops = result.hops ?? 0
+    let par = result.par ?? livePar ?? 0
+    return "\(drillSeconds(result.duration_ms)) · \(hops)/\(par) hops · score \(drillInt(result.score))"
 }
 
 struct DrillPitch: View {
     var live: ControllerDrillLive?
 
-    private let pitchWidth = 100.0
-    private let pitchHeight = 68.0
-
     var body: some View {
         Canvas { context, size in
+            let pitchWidth = live?.pitch?.width ?? 100.0
+            let pitchHeight = live?.pitch?.height ?? 68.0
             let inset = 14.0
             let scale = min((size.width - inset * 2) / pitchWidth,
                             (size.height - inset * 2) / pitchHeight)
@@ -149,7 +210,35 @@ struct DrillPitch: View {
                 return
             }
 
-            for player in live.players where !player.target {
+            let players = live.players ?? []
+            if players.isEmpty && live.current == nil {
+                context.draw(Text("Start the drill to see the pitch")
+                                .font(.system(size: 13)).foregroundStyle(.secondary),
+                             at: CGPoint(x: size.width / 2, y: size.height / 2))
+                return
+            }
+
+            if let path = live.path, path.count > 1 {
+                var trail = Path()
+                for (index, pointValue) in path.enumerated() {
+                    let centre = point(pointValue.x, pointValue.y)
+                    if index == 0 {
+                        trail.move(to: centre)
+                    } else {
+                        trail.addLine(to: centre)
+                    }
+                }
+                context.stroke(trail, with: .color(Color.white.opacity(0.18)), lineWidth: 1.5)
+            }
+
+            if let start = live.start {
+                let centre = point(start.x, start.y)
+                context.stroke(Path(ellipseIn: CGRect(x: centre.x - 7, y: centre.y - 7,
+                                                      width: 14, height: 14)),
+                               with: .color(Color.white.opacity(0.4)), lineWidth: 1)
+            }
+
+            for player in players where !player.target {
                 let centre = point(player.x, player.y)
                 context.fill(Path(ellipseIn: CGRect(x: centre.x - 4, y: centre.y - 4, width: 8, height: 8)),
                              with: .color(Color.white.opacity(0.35)))
@@ -157,7 +246,7 @@ struct DrillPitch: View {
                                 .foregroundStyle(Color.white.opacity(0.55)),
                              at: CGPoint(x: centre.x, y: centre.y - 12))
             }
-            for player in live.players where player.target {
+            for player in players where player.target {
                 let centre = point(player.x, player.y)
                 context.stroke(Path(ellipseIn: CGRect(x: centre.x - 11, y: centre.y - 11, width: 22, height: 22)),
                                with: .color(.cyan), lineWidth: 2)
@@ -173,7 +262,7 @@ struct DrillPitch: View {
                 context.fill(Path(ellipseIn: CGRect(x: centre.x - 5, y: centre.y - 5, width: 10, height: 10)),
                              with: .color(.white))
                 context.draw(Text("you").font(.system(size: 9, weight: .semibold))
-                                .foregroundStyle(Color.white.opacity(0.8)),
+                                .foregroundStyle(Color.white.opacity(0.85)),
                              at: CGPoint(x: centre.x, y: centre.y + 14))
 
                 if let axes = live.axes {
@@ -215,6 +304,10 @@ struct DrillWorkspace: View {
     private var startDisabled: Bool {
         info?.device == nil || info?.blocked == true
     }
+    private var parSuffix: String {
+        guard let par = live?.par else { return "" }
+        return " · par \(par) hops"
+    }
 
     var body: some View {
         ScrollView {
@@ -224,7 +317,7 @@ struct DrillWorkspace: View {
                 DrillPitch(live: live)
                 prompt
                 stats
-                Text("Training reads the raw XInput interface, so close eFootball and any app using the controller before starting. It does not read the game, capture the screen, or save anything to match history.")
+                Text("Training reads the raw XInput interface through libusb, so eFootball must be closed before starting. The 50° flick cone and 30-unit fallback radius are a model of the game's cursor selection, not the game itself. Nothing is saved to match history or exported.")
                     .font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             .padding(16)
@@ -237,7 +330,7 @@ struct DrillWorkspace: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
             Label("Cursor switch training", systemImage: "scope").font(.title2.bold())
-            Text("Flick the right stick toward the ring, measured from the highlighted player.")
+            Text("Flick the right stick; the cursor hops to the nearest teammate in the flick's cone. Reach the cyan ring.")
                 .font(.caption).foregroundStyle(.secondary)
             Spacer()
             if running {
@@ -260,7 +353,7 @@ struct DrillWorkspace: View {
             HStack(spacing: 10) {
                 if let device = info?.device {
                     Text(device.product).font(.caption).foregroundStyle(.secondary)
-                    Text("Player-oriented direction").font(.caption).foregroundStyle(.secondary)
+                    Text("Player-oriented").font(.caption).foregroundStyle(.secondary)
                 } else {
                     Text(info?.error ?? "Reading the USB descriptors…").font(.caption)
                         .foregroundStyle(info?.error == nil ? Color.secondary : Color.orange)
@@ -283,37 +376,62 @@ struct DrillWorkspace: View {
 
     @ViewBuilder
     private var prompt: some View {
-        if completed || phase == "complete" {
+        if phase == "complete" {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Session complete").font(.headline)
-                Text("Score \(live?.summary?.score.map(String.init) ?? "—") · best rep \(live?.summary?.best.map(String.init) ?? "—") · clean \(live?.summary?.clean ?? 0)/\(live?.summary?.completed ?? 0)")
+                Text("Score \(drillInt(live?.summary?.score)) · best rep \(drillInt(live?.summary?.best)) · clean \(live?.summary?.clean ?? 0)/\(live?.summary?.completed ?? 0) · mean hops \(drillOneDecimal(live?.summary?.mean_hops)) · perfect routes \(live?.summary?.perfect_routes ?? 0)")
                     .font(.callout).foregroundStyle(.secondary)
             }
         } else if phase == "prompt", let target = live?.target {
-            Text("Switch to \(target)").font(.title.bold())
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Switch to \(target)\(parSuffix)").font(.title.bold())
+                if let hops = live?.hops, let par = live?.par, hops > 0 {
+                    Text("hop \(hops)/\(par)").font(.caption.monospaced()).foregroundStyle(.secondary)
+                }
+                if let hop = live?.hop {
+                    Text(drillHopText(hop)).font(.title3.monospaced())
+                        .foregroundStyle(drillHopColor(hop.outcome))
+                }
+                if stickHeld {
+                    Text("Return the stick to centre for the next flick…")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
         } else if phase == "sampling" {
             Text("Reading the flick…").font(.title3).foregroundStyle(.secondary)
-        } else if let result = live?.result {
+        } else if phase == "result", let result = live?.result {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 10) {
-                    Text("\(drillMillis(result.reaction_ms)) · \(drillDegrees(result.error_deg)) · \(result.score.map(String.init) ?? "—")")
+                    Text(drillResultLine(result, livePar: live?.par))
                         .font(.title3.monospaced())
                     Text(result.outcome ?? "")
                         .font(.callout.bold())
                         .foregroundStyle(drillOutcomeColor(result.outcome))
                 }
-                if phase == "waiting" {
-                    Text(stickHeld ? "Return the stick to centre for the next rep…" : "Next rep coming…")
+                if let reaction = result.reaction_ms, let error = result.error_deg {
+                    Text("mean \(drillMillis(reaction)) · \(drillDegrees(error))")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+                Text(stickHeld ? "Return the stick to centre for the next rep…" : "Next rep coming…")
+                    .font(.caption).foregroundStyle(.secondary)
             }
         } else if phase == "waiting" {
-            Text(stickHeld ? "Return the stick to centre for the next rep…" : "Next rep coming…")
+            if running {
+                Text(stickHeld ? "Return the stick to centre to start…" : "Get ready…")
+                    .font(.callout).foregroundStyle(.secondary)
+            } else {
+                Text("Start a session: 20 reps, flick the right stick to reach the highlighted teammate; the cursor hops to the nearest teammate in the flick's cone.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+        } else if phase == "stopped" {
+            Text("Session stopped.").font(.callout).foregroundStyle(.secondary)
+        } else if phase == "error" {
+            Text("The drill stopped. Resolve the error above, then start again.")
                 .font(.callout).foregroundStyle(.secondary)
         } else if running {
             Text("Get ready…").font(.callout).foregroundStyle(.secondary)
         } else {
-            Text("Start a session: 20 reps, one highlighted teammate each, scored on reaction time and direction.")
+            Text("Start a session: 20 reps, flick the right stick to reach the highlighted teammate; the cursor hops to the nearest teammate in the flick's cone.")
                 .font(.callout).foregroundStyle(.secondary)
         }
     }
@@ -324,14 +442,17 @@ struct DrillWorkspace: View {
             card("Session") {
                 row("Reps done", "\(summary?.completed ?? 0)")
                 row("Clean (≤22.5°)", "\(summary?.clean ?? 0)")
-                row("Session score", summary?.score.map(String.init) ?? "—")
-                row("Best rep", summary?.best.map(String.init) ?? "—")
+                row("Session score", drillInt(summary?.score))
+                row("Best rep", drillInt(summary?.best))
+                row("Mean hops", drillOneDecimal(summary?.mean_hops))
+                row("Perfect routes", "\(summary?.perfect_routes ?? 0)")
             }
             card("Timing") {
+                row("Rep", "\(live?.rep ?? 0)/\(live?.reps ?? 20)")
                 row("Median reaction", drillMillis(summary?.median_reaction_ms))
                 row("Mean error", drillDegrees(summary?.mean_error_deg))
-                row("Last reaction", drillMillis(live?.result?.reaction_ms))
-                row("Last error", drillDegrees(live?.result?.error_deg))
+                row("Last rep reaction", drillMillis(live?.result?.reaction_ms))
+                row("Last rep error", drillDegrees(live?.result?.error_deg))
             }
             Spacer(minLength: 0)
         }
