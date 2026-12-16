@@ -267,6 +267,45 @@ capability from the descriptor. Nothing is captured from the screen, no permissi
 required, no game memory or Wine prefix is read, and nothing from this test is saved
 to match history or exported.
 
+## Cursor switch training
+
+The **Training** tab measures manual cursor change. A mini pitch shows the player
+currently under the cursor, ten teammates, and one highlighted target; the goal is to
+flick the right stick toward that teammate. It assumes **Manual Cursor Change Type =
+Player-oriented**, so the direction is measured from the player under the cursor to
+the target, not from the ball.
+
+A session is 20 reps. The pitch is `100 x 68` units with a jittered 4-3-3, the active
+player appears at a random spot in the team's own half each rep (never pinned to the
+middle), and the target is a distant teammate whose direction is clear of the others
+where possible. The prompt appears 0.6 s after Start and 0.4-0.8 s after the previous
+rep, so the rhythm cannot be memorised.
+
+Per rep the app records:
+
+- **Reaction time**: from the published prompt to the first report where the stick
+  crosses the deadzone (magnitude 0.5). A 50 ms sampling window then keeps the
+  strongest deflection, so the scored direction is the flick the player intended, not
+  the partial first report.
+- **Direction error**: the angle between that flick and the vector from the current
+  player to the target.
+- **Score**: `60% accuracy + 40% speed`, where accuracy is `1 - error / 45°` and speed
+  is full at 200 ms, zero at 800 ms. A rep is **clean** at `22.5°` or less, a **miss**
+  above it, and a rep with no flick within 5 s is a **timeout** worth zero.
+
+The stick must return below 0.2 for 150 ms before the next prompt, so holding it
+cannot pre-load the next rep. The card shows the last rep, the running session score,
+median reaction, mean error, clean count, and the best rep; **Again** starts a new
+session. The session lives only in the live file and the tab; it is not written to
+match history and cannot be exported.
+
+Training reads the raw XInput interface through libusb, exactly like the input test,
+so the two are mutually exclusive: starting one stops the other, and neither can run
+while eFootball or another app holds the controller. It is not an overlay, it does not
+read game state, memory, or the Wine prefix, and it never injects input. Timing is
+measured at report rate in Python; a prompt reaches the screen within about 17 ms at
+the tab's 60 Hz reader, and that display delay is included in the measured reaction.
+
 ## Desktop overview
 **Insights** explores completed recordings across providers, endpoints, local
 hours/days, saved route signatures, and user-reported experience. It opens with
