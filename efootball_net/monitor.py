@@ -17,6 +17,7 @@ import uuid
 from .core import (CloudRanges, FlowTracker, ProbeStats, connection_role,
                    group_connections, parse_packet, remote_allowed)
 from . import controller as controller_module
+from . import drill as drill_module
 from . import system
 from . import __version__
 from .video_recording import VideoRecorder, configure as configure_video_recording
@@ -70,6 +71,7 @@ class Monitor:
         self.activity_detector = ActivityDetector()
         self.video_recorder = VideoRecorder(self.directory)
         self.controller = controller_module.ControllerTester(self.directory)
+        self.drill = drill_module.ControllerDrill(self.directory)
         self.controller_status = {'available': False, 'error': None, 'blocked': False,
                                   'owner': None, 'message': None, 'device': None}
         self.last_controller_check = 0
@@ -216,7 +218,13 @@ class Monitor:
                 self.capture.stop()
                 self.capture_attempted = True
             elif action == 'controller_test' and isinstance(command.get('enabled'), bool):
+                if command['enabled']:
+                    self.drill.stop()
                 self.controller.set_enabled(command['enabled'])
+            elif action == 'controller_drill' and isinstance(command.get('enabled'), bool):
+                if command['enabled']:
+                    self.controller.stop()
+                self.drill.set_enabled(command['enabled'])
             elif action == 'auto_record' and isinstance(command.get('enabled'), bool):
                 configure_video_recording(self.directory, command['enabled'])
             elif action == 'mark' and self.session:
@@ -419,7 +427,8 @@ class Monitor:
                 'aws_ranges_updated': self.cloud.aws_updated,
                 'research_revision': self.research_revision,
                 'video_recording': self.video_recorder.snapshot(),
-                'controller': {**self.controller_status, 'test': self.controller.snapshot()},
+                'controller': {**self.controller_status, 'test': self.controller.snapshot(),
+                               'drill': self.drill.snapshot()},
                 'note': 'ICMP probe RTT and loss differ from game packets. Location is an IP region estimate.'}
 
     def tick(self):
@@ -476,6 +485,7 @@ class Monitor:
             self.route_cancel.set()
         self.end_session()
         self.controller.close()
+        self.drill.close()
         self.video_recorder.close()
         self.game = None
         save_json(self.directory / 'status.json', self.snapshot())

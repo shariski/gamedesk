@@ -7,8 +7,10 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import MagicMock
 
 from efootball_net import controller, drill
+from efootball_net import monitor as monitor_module
 
 
 class SceneTests(unittest.TestCase):
@@ -385,3 +387,52 @@ class DrillTesterTests(unittest.TestCase):
         tester.start()
         self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'error'))
         self.assertIn('No XInput controller', tester.snapshot()['error'])
+
+
+class MonitorDrillTests(unittest.TestCase):
+    def make_monitor(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        monitor = monitor_module.Monitor(temporary.name)
+        self.addCleanup(monitor.close)
+        return monitor
+
+    def test_snapshot_carries_the_drill_block(self):
+        monitor = self.make_monitor()
+        monitor.controller = MagicMock(spec=controller.ControllerTester)
+        monitor.controller.snapshot.return_value = {'running': False}
+        monitor.drill = MagicMock(spec=drill.ControllerDrill)
+        monitor.drill.snapshot.return_value = {'running': False, 'phase': 'idle'}
+        state = monitor.snapshot()
+        self.assertEqual(state['controller']['drill']['phase'], 'idle')
+
+    def test_enabling_the_drill_stops_the_input_test_first(self):
+        monitor = self.make_monitor()
+        monitor.controller = MagicMock(spec=controller.ControllerTester)
+        monitor.controller.snapshot.return_value = {}
+        monitor.drill = MagicMock(spec=drill.ControllerDrill)
+        monitor.drill.snapshot.return_value = {}
+        monitor.commands.put({'action': 'controller_drill', 'enabled': True})
+        monitor.handle_commands()
+        monitor.controller.stop.assert_called_once_with()
+        monitor.drill.set_enabled.assert_called_once_with(True)
+
+    def test_enabling_the_input_test_stops_the_drill_first(self):
+        monitor = self.make_monitor()
+        monitor.controller = MagicMock(spec=controller.ControllerTester)
+        monitor.controller.snapshot.return_value = {}
+        monitor.drill = MagicMock(spec=drill.ControllerDrill)
+        monitor.drill.snapshot.return_value = {}
+        monitor.commands.put({'action': 'controller_test', 'enabled': True})
+        monitor.handle_commands()
+        monitor.drill.stop.assert_called_once_with()
+        monitor.controller.set_enabled.assert_called_once_with(True)
+
+    def test_close_stops_the_drill(self):
+        monitor = self.make_monitor()
+        monitor.controller = MagicMock(spec=controller.ControllerTester)
+        monitor.controller.snapshot.return_value = {}
+        monitor.drill = MagicMock(spec=drill.ControllerDrill)
+        monitor.drill.snapshot.return_value = {}
+        monitor.close()
+        monitor.drill.close.assert_called_once_with()
