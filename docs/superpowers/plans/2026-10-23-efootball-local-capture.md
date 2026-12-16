@@ -1,26 +1,26 @@
-# Rekaman eFootball Lokal di Mac — Implementation Plan
+# Local eFootball Recording on Mac — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Merekam match eFootball yang berjalan di Mac via Bridgeplay, mendeteksi intro/Full Time, lalu mengunggah hasilnya ke YouTube Unlisted.
+**Goal:** Record eFootball matches running on the Mac via Bridgeplay, detect the intro/Full Time, and upload the result to YouTube Unlisted.
 
-**Architecture:** Backend `local` baru memakai ScreenCaptureKit untuk observer dan recorder jendela game. Pipeline deteksi, normalisasi, antrean upload, dan verifikasi YouTube yang sudah ada dipakai ulang. Backend `sunshine` tetap ada sebagai fallback historis.
+**Architecture:** The new `local` backend uses ScreenCaptureKit for the game window observer and recorder. The existing detection pipeline, normalization, upload queue, and YouTube verification are reused. The `sunshine` backend remains as a historical fallback.
 
 **Tech Stack:** Python 3.14, macOS 27, ScreenCaptureKit, AVFoundation, Swift 6.4, FFmpeg/ffprobe, `unittest`.
 
 ## Global Constraints
 
-- Repo `/Users/shariski/Work/gamedesk` belum merupakan git repo. Setiap task diakhiri dengan test + checkpoint, bukan commit.
-- Jangan mengubah `match_patterns.json` pada iterasi ini.
-- Jendela game: bundle `com.notproton.launcher.1665460`, owner `eFootball™`, proses `eFootball.exe`; pilih jendela area terbesar, bukan overlay 500×500.
-- Rekaman: 1920×1080 @60 H.264 + audio 48 kHz stereo, tanpa mikrofon.
+- Repo `/Users/shariski/Work/gamedesk` is not yet a git repo. Each task ends with tests + checkpoint, not a commit.
+- Do not modify `match_patterns.json` in this iteration.
+- Game window: bundle `com.notproton.launcher.1665460`, owner `eFootball™`, process `eFootball.exe`; select the largest-area window, not the 500×500 overlay.
+- Recording: 1920×1080 @60 H.264 + 48 kHz stereo audio, without microphone.
 - Export: 1920×1080 @60 H.264 High 12 Mbps + AAC.
-- `recording_suspended_reason` hanya dihapus oleh `record local approve` setelah upload pilot terverifikasi.
-- Semua test dijalankan dari `/Users/shariski/Work/gamedesk` dengan `python3 -m unittest discover -s tests -v`.
+- `recording_suspended_reason` is only cleared by `record local approve` after the pilot upload is verified.
+- All tests are run from `/Users/shariski/Work/gamedesk` with `python3 -m unittest discover -s tests -v`.
 
 ---
 
-### Task 1: Generalisasi capture app Swift + probe
+### Task 1: Generalize the Swift capture app + probe
 
 **Files:**
 - Modify: `macos/moonlight-record.swift`
@@ -29,11 +29,11 @@
 
 **Interfaces:**
 - Produces CLI modes: `--list-all`, `--probe --window-bundle ID --window-owner NAME`, `--record OUT SECONDS [STOP] --window-bundle ID --window-owner NAME --width W --height H`, `--observe PID --window-bundle ID --window-owner NAME`.
-- Legacy: `--record` tanpa selector tetap memilih Moonlight `GameDesk Lenovo Trial`; `--observe PID` tanpa selector tetap mode Moonlight.
+- Legacy: `--record` without a selector still picks Moonlight `GameDesk Lenovo Trial`; `--observe PID` without a selector remains Moonlight mode.
 
-- [ ] **Step 1: Tambah window selector**
+- [ ] **Step 1: Add window selector**
 
-Tambahkan struct berikut di `moonlight-observe.swift`:
+Add the following struct in `moonlight-observe.swift`:
 
 ```swift
 struct WindowSelector {
@@ -45,37 +45,37 @@ struct WindowSelector {
 }
 ```
 
-Fungsi `selectWindow(_ content: SCShareableContent, selector: WindowSelector) -> SCWindow?`
-memilih kandidat dengan urutan: bundle cocok, owner/title cocok, lebar >= minWidth,
-tinggi >= minHeight, lalu area terbesar. Kandidat dengan area < 640×360 ditolak.
+The function `selectWindow(_ content: SCShareableContent, selector: WindowSelector) -> SCWindow?`
+selects a candidate in the order: matching bundle, matching owner/title, width >= minWidth,
+height >= minHeight, then largest area. Candidates with area < 640×360 are rejected.
 
-- [ ] **Step 2: Tambah `--list-all`**
+- [ ] **Step 2: Add `--list-all`**
 
-`--list-all` mengeluarkan satu baris JSON:
+`--list-all` outputs one line of JSON:
 
 ```json
 {"windows":[{"id":3419,"owner":"eFootball™","bundle":"com.notproton.launcher.1665460","title":"eFootball™","pid":82731,"width":1920,"height":1080}],"displays":[...]}
 ```
 
-- [ ] **Step 3: Tambah `--probe` 3 detik**
+- [ ] **Step 3: Add 3-second `--probe`**
 
-`--probe` memakai window selector, capture 320×180 @2 fps + audio selama 3 detik,
-lalu mengeluarkan:
+`--probe` uses the window selector, captures 320×180 @2 fps + audio for 3 seconds,
+then outputs:
 
 ```json
 {"phase":"probe","window_id":3419,"frames":7,"audio_buffers":150,"audio_bytes":1152000,"mean":86,"error":null}
 ```
 
-- [ ] **Step 4: Generalisasi recorder**
+- [ ] **Step 4: Generalize the recorder**
 
-`--record` mem-parsing flag selector/width/height. Untuk selector non-legacy pakai
-`SCContentFilter(desktopIndependentWindow:)`; untuk legacy tetap
-`SCContentFilter(display:including:)` + `sourceRect` 16:9. Rekaman berhenti bila stop
-file, parent mati, atau window ID hilang dari `CGWindowListCopyWindowInfo(.optionAll)`.
+`--record` parses the selector/width/height flags. For a non-legacy selector use
+`SCContentFilter(desktopIndependentWindow:)`; for legacy, keep
+`SCContentFilter(display:including:)` + 16:9 `sourceRect`. Recording stops when the stop
+file appears, the parent dies, or the window ID disappears from `CGWindowListCopyWindowInfo(.optionAll)`.
 
 - [ ] **Step 5: Build + probe live**
 
-Jalankan:
+Run:
 
 ```sh
 swiftc -swift-version 5 -target arm64-apple-macos15.0 -parse-as-library -O \
@@ -87,11 +87,11 @@ swiftc -swift-version 5 -target arm64-apple-macos15.0 -parse-as-library -O \
 /tmp/GameDeskCaptureProbe --probe --window-bundle com.notproton.launcher.1665460 --window-owner 'eFootball™'
 ```
 
-Expected: window 1920×1080 ditemukan, `frames > 0`, `audio_bytes > 0`, `mean` bukan 0/255.
+Expected: a 1920×1080 window is found, `frames > 0`, `audio_bytes > 0`, `mean` is not 0/255.
 
 ---
 
-### Task 2: Ekstrak capture app + job helpers
+### Task 2: Extract capture app + job helpers
 
 **Files:**
 - Create: `capture_app.py`
@@ -108,28 +108,28 @@ Expected: window 1920×1080 ditemukan, `frames > 0`, `audio_bytes > 0`, `mean` b
 - `recording.raw_job(state) -> dict`
 - `recording.normalize_job(job, persist=lambda value: None) -> None`
 
-- [ ] **Step 1: Pindahkan fungsi generik**
+- [ ] **Step 1: Move generic functions**
 
-Pindahkan `capture_command`, `capture_bridge`, `capture_build_receipt`,
-`build_capture_app`, `digest` dari `sunshine_backend.py` ke `capture_app.py`.
-`sunshine_backend.py` mengimpor dan memakai modul baru; perilaku lama tidak berubah.
+Move `capture_command`, `capture_bridge`, `capture_build_receipt`,
+`build_capture_app`, `digest` from `sunshine_backend.py` to `capture_app.py`.
+`sunshine_backend.py` imports and uses the new module; old behavior does not change.
 
-- [ ] **Step 2: Pindahkan job helpers**
+- [ ] **Step 2: Move job helpers**
 
-Pindahkan `raw_job`, `normalize_job`, `digest` ke `recording.py`.
-`recording.upload_one` memanggil `recording.normalize_job`, bukan
+Move `raw_job`, `normalize_job`, `digest` to `recording.py`.
+`recording.upload_one` calls `recording.normalize_job`, not
 `sunshine_backend.normalize_job`.
 
-- [ ] **Step 3: Update test**
+- [ ] **Step 3: Update tests**
 
-Ganti patch `sunshine.normalize_job` pada test encode gagal menjadi
-`recording.normalize_job`; ganti patch `sunshine.CAPTURE_APP`/`CAPTURE_BIN` menjadi
+Replace the `sunshine.normalize_job` patch in the encode failure test with
+`recording.normalize_job`; replace the `sunshine.CAPTURE_APP`/`CAPTURE_BIN` patches with
 `capture_app.*`.
 
-- [ ] **Step 4: Jalankan test**
+- [ ] **Step 4: Run tests**
 
 Run: `python3 -m unittest tests.test_sunshine_backend -v`
-Expected: semua lulus.
+Expected: all pass.
 
 ---
 
@@ -151,7 +151,7 @@ Expected: semua lulus.
 - `local_backend.recover_recordings()`
 - `local_backend.main(argv)`
 
-- [ ] **Step 1: Tulis test discovery/probe**
+- [ ] **Step 1: Write discovery/probe tests**
 
 ```python
 def test_probe_ignores_launcher_overlay_and_picks_game_window(self):
@@ -167,54 +167,54 @@ def test_probe_ignores_launcher_overlay_and_picks_game_window(self):
     self.assertEqual(result['window']['id'], 3419)
 ```
 
-- [ ] **Step 2: Implementasikan `game_pid()` dan `probe()`**
+- [ ] **Step 2: Implement `game_pid()` and `probe()`**
 
-`game_pid()` memakai `/bin/ps -axo pid=,args=` dan hanya menerima proses yang argumen
-pertamanya berakhiran `eFootball.exe` (bukan `steam.exe`). `probe()` memanggil
-`capture_app.capture_bridge(['--list-all'])` lewat helper yang mengumpulkan baris JSON.
-Cache hasil 2 detik.
+`game_pid()` uses `/bin/ps -axo pid=,args=` and only accepts processes whose first argument
+ends with `eFootball.exe` (not `steam.exe`). `probe()` calls
+`capture_app.capture_bridge(['--list-all'])` through a helper that collects JSON lines.
+Cache the result for 2 seconds.
 
-- [ ] **Step 3: Tulis test doctor**
+- [ ] **Step 3: Write doctor tests**
 
-Mock `capture_bridge` dengan event `{"phase":"probe","frames":7,"audio_bytes":1152000,
-"mean":86,"window_id":3419}`. Assert `ok is True` dan report ditulis ke
+Mock `capture_bridge` with event `{"phase":"probe","frames":7,"audio_bytes":1152000,
+"mean":86,"window_id":3419}`. Assert `ok is True` and the report is written to
 `recording.DIRECTORY/'local-doctor.json'`.
 
-- [ ] **Step 4: Implementasikan `doctor()` dan `main()`**
+- [ ] **Step 4: Implement `doctor()` and `main()`**
 
-`doctor()` memanggil `capture_app.build_capture_app()` lalu `--probe` dengan selector
-dari config. `main(['status'|'doctor'|'approve'])` mencetak JSON. `approve` diimplementasi
-di Task 6. `ensure_capture_app()` menjadi pintu masuk build yang dipakai doctor, watcher,
-dan worker.
+`doctor()` calls `capture_app.build_capture_app()` then `--probe` with the selector
+from config. `main(['status'|'doctor'|'approve'])` prints JSON. `approve` is implemented
+in Task 6. `ensure_capture_app()` becomes the build entry point used by the doctor, watcher,
+and worker.
 
-- [ ] **Step 5: Jalankan test**
+- [ ] **Step 5: Run tests**
 
 Run: `python3 -m unittest tests.test_local_backend -v`
-Expected: lulus.
+Expected: pass.
 
 ---
 
-### Task 4: Observer lokal + match watcher
+### Task 4: Local observer + match watcher
 
 **Files:**
 - Modify: `match_recording.py`
 - Test: `tests/test_match_recording.py`
 
 **Interfaces:**
-- `match_recording.worker()` memakai `local_backend.observer_command()` saat
-  `backend=local`, dan `local_backend.probe()` untuk info resume/foreground.
-- Frame observer tetap `{timestamp_ms, game_pid, gray}`.
+- `match_recording.worker()` uses `local_backend.observer_command()` when
+  `backend=local`, and `local_backend.probe()` for resume/foreground info.
+- Observer frame remains `{timestamp_ms, game_pid, gray}`.
 
-- [ ] **Step 1: Tulis test watcher lokal**
+- [ ] **Step 1: Write local watcher tests**
 
-Tambahkan test yang memakai `config={'backend':'local','match_auto':True}`,
-`local_backend.probe` mengembalikan `{'game_running':True,'game_pid':42,'window':{...}}`,
-`local_backend.observer_command` mengembalikan `['observer']`, dan dua frame
-(`opponent_intro`, `post_match`). Assert `start_recording` dan `stop_recording` dipanggil.
+Add a test that uses `config={'backend':'local','match_auto':True}`,
+`local_backend.probe` returning `{'game_running':True,'game_pid':42,'window':{...}}`,
+`local_backend.observer_command` returning `['observer']`, and two frames
+(`opponent_intro`, `post_match`). Assert `start_recording` and `stop_recording` are called.
 
-- [ ] **Step 2: Implementasikan routing**
+- [ ] **Step 2: Implement routing**
 
-Di `worker()`:
+In `worker()`:
 
 ```python
 if cfg.get('backend') == 'local':
@@ -236,17 +236,17 @@ else:
     game_info = {}
 ```
 
-`game_info` dipakai untuk resume; saat `backend=local` jangan panggil `broker_state`.
-Saat pilot selesai, jangan panggil `sunshine_backend.stop_viewer()`.
+`game_info` is used for resume; when `backend=local` do not call `broker_state`.
+When the pilot finishes, do not call `sunshine_backend.stop_viewer()`.
 
-- [ ] **Step 3: Jalankan test**
+- [ ] **Step 3: Run tests**
 
 Run: `python3 -m unittest tests.test_match_recording -v`
-Expected: semua lulus, termasuk test Sunshine lama.
+Expected: all pass, including the old Sunshine tests.
 
 ---
 
-### Task 5: Recorder lokal, recovery, dan pilot hold
+### Task 5: Local recorder, recovery, and pilot hold
 
 **Files:**
 - Modify: `local_backend.py`
@@ -254,19 +254,19 @@ Expected: semua lulus, termasuk test Sunshine lama.
 - Test: `tests/test_local_backend.py`
 
 **Interfaces:**
-- Job hasil rekam memiliki `backend='local'`, `hold_upload` bila `pilot_hold_upload`.
-- `recording.upload_one` menolak job `hold_upload` tanpa menghapus file.
+- The resulting job has `backend='local'`, `hold_upload` when `pilot_hold_upload`.
+- `recording.upload_one` rejects a `hold_upload` job without deleting the file.
 
-- [ ] **Step 1: Tulis test record_worker**
+- [ ] **Step 1: Write record_worker tests**
 
-Mock `capture_bridge`/`subprocess.Popen` agar mengeluarkan event `recording` lalu
-`finished`; mock `recording.inspect_video` mengembalikan durasi dan `nb_frames`.
-Assert state menjadi `queued`, job queue dibuat, dan `hold_upload` true saat config
+Mock `capture_bridge`/`subprocess.Popen` to emit a `recording` event then
+`finished`; mock `recording.inspect_video` to return duration and `nb_frames`.
+Assert state becomes `queued`, a queue job is created, and `hold_upload` is true when config
 `pilot_hold_upload=True`.
 
-- [ ] **Step 2: Implementasikan `record_worker()`**
+- [ ] **Step 2: Implement `record_worker()`**
 
-Ikuti pola `sunshine_backend.record_worker()` tanpa viewer:
+Follow the pattern of `sunshine_backend.record_worker()` without a viewer:
 
 ```python
 raw = directory/(stem+'.capture.mp4')
@@ -281,33 +281,33 @@ child = subprocess.Popen(capture_app.capture_command([
     stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=log, env=env)
 ```
 
-Simpan state ke `recording.STATE` dan `recording.DIRECTORY/'local-sessions/<session>.json'`.
-Setelah `finished`, inspect video, `job = recording.raw_job(state)`, tambahkan
-`hold_upload=True` bila config `pilot_hold_upload`, simpan ke `recording.QUEUE`.
-Sertakan pemeriksaan disk setiap 5 detik seperti backend Sunshine: jika ruang kosong
-kurang dari `max(1 GB, elapsed*2 MB + 512 MB)`, set `stop_reason='low_storage'` dan
-hentikan capture tanpa menghapus file.
+Save state to `recording.STATE` and `recording.DIRECTORY/'local-sessions/<session>.json'`.
+After `finished`, inspect the video, `job = recording.raw_job(state)`, add
+`hold_upload=True` if config `pilot_hold_upload`, save to `recording.QUEUE`.
+Include a disk check every 5 seconds like the Sunshine backend: if free space
+is less than `max(1 GB, elapsed*2 MB + 512 MB)`, set `stop_reason='low_storage'` and
+stop capture without deleting the file.
 
-- [ ] **Step 3: Implementasikan recovery**
+- [ ] **Step 3: Implement recovery**
 
-`recover_recordings()` membaca `local-sessions/*.json`, memeriksa proses worker dan
-capture, menutup child dengan stop file, lalu memasukkan file valid ke antrean.
-Panggil dari `recording.queue_service` setiap 30 detik untuk backend local.
+`recover_recordings()` reads `local-sessions/*.json`, checks the worker and
+capture processes, closes the child with the stop file, then puts valid files into the queue.
+Call it from `recording.queue_service` every 30 seconds for the local backend.
 
-- [ ] **Step 4: Tulis test hold**
+- [ ] **Step 4: Write hold tests**
 
-`recording.upload_one` dengan job `hold_upload=True` harus mengembalikan tanpa memanggil
-`Client.upload` dan tanpa menghapus file. `recording.release_pilot_holds()` menghapus
-flag dan mengubah phase menjadi `queued`.
+`recording.upload_one` with a `hold_upload=True` job must return without calling
+`Client.upload` and without deleting the file. `recording.release_pilot_holds()` removes the
+flag and changes the phase to `queued`.
 
-- [ ] **Step 5: Jalankan test**
+- [ ] **Step 5: Run tests**
 
 Run: `python3 -m unittest tests.test_local_backend -v`
-Expected: lulus.
+Expected: pass.
 
 ---
 
-### Task 6: Service, CLI, dan gate pilot
+### Task 6: Service, CLI, and pilot gate
 
 **Files:**
 - Modify: `recording.py`
@@ -318,14 +318,14 @@ Expected: lulus.
 **Interfaces:**
 - `gamedesk record local status|doctor|approve`
 - `gamedesk record match enable --pilot`
-- `gamedesk record upload` melepas hold sebelum upload.
-- `record local approve` hanya berhasil bila ada job pilot `youtube_verified` dan
-  `pilot_completed_at` terisi.
+- `gamedesk record upload` releases the hold before upload.
+- `record local approve` only succeeds if there is a pilot job that is `youtube_verified` and
+  `pilot_completed_at` is filled.
 
-- [ ] **Step 1: Tulis konfigurasi lokal**
+- [ ] **Step 1: Write local configuration**
 
-Tulis `~/.config/gamedesk/recording.json` dengan kunci berikut (pertahankan nilai
-YouTube yang sudah ada):
+Write `~/.config/gamedesk/recording.json` with the following keys (keep the existing
+YouTube values):
 
 ```json
 {
@@ -346,12 +346,12 @@ YouTube yang sudah ada):
 }
 ```
 
-Jangan hapus `channel_handle`, `expected_channel_id`, `recordings_directory`,
-`upload_backend`, `delete_after_upload`, dan `recording_suspended_reason` yang sudah ada.
+Do not delete the existing `channel_handle`, `expected_channel_id`, `recordings_directory`,
+`upload_backend`, `delete_after_upload`, and `recording_suspended_reason`.
 
-- [ ] **Step 2: Dispatch backend**
+- [ ] **Step 2: Backend dispatch**
 
-Di `recording.record_worker`:
+In `recording.record_worker`:
 
 ```python
 if cfg.get('backend') == 'local':
@@ -362,16 +362,16 @@ if cfg.get('backend') == 'sunshine':
     return sunshine_backend.record_worker(session_id, test, seconds, automatic, resume_of)
 ```
 
-Di `recording.probe()` dispatch ke `local_backend.probe()`.
+In `recording.probe()` dispatch to `local_backend.probe()`.
 
-- [ ] **Step 3: Service loop lokal**
+- [ ] **Step 3: Local service loop**
 
-Saat `match_auto` dan backend local: `info = local_backend.probe()`;
+When `match_auto` and backend local: `info = local_backend.probe()`;
 `ready = info['game_running'] and info['window'] and (cfg.get('pilot_one_match') or not
-cfg.get('recording_suspended_reason'))`. Jangan panggil `ensure_viewer`. Panggil
-`local_backend.recover_recordings()` tiap 30 detik. Skip job `hold_upload` di daftar upload.
+cfg.get('recording_suspended_reason'))`. Do not call `ensure_viewer`. Call
+`local_backend.recover_recordings()` every 30 seconds. Skip `hold_upload` jobs in the upload list.
 
-- [ ] **Step 4: Gate pilot**
+- [ ] **Step 4: Pilot gate**
 
 `match_recording.main(['enable','--pilot'])`:
 
@@ -382,55 +382,55 @@ if cfg.get('recording_suspended_reason') and not (
     return 1
 ```
 
-`local_backend.doctor_fresh()` membaca `local-doctor.json` dan mensyaratkan `ok` serta
-`checked_at` < 600 detik.
+`local_backend.doctor_fresh()` reads `local-doctor.json` and requires `ok` and
+`checked_at` < 600 seconds.
 
 - [ ] **Step 5: CLI**
 
-`recording.main` menangani `local` sebelum argparse, memanggil `local_backend.main`.
-`record upload` memanggil `release_pilot_holds()` lalu `queue_service(once=True)`.
-`record play` membuka `steam://run/1665460` di Mac dan menghapus `recording-suppressed.json`
-tanpa SSH atau perpindahan input monitor.
+`recording.main` handles `local` before argparse, calling `local_backend.main`.
+`record upload` calls `release_pilot_holds()` then `queue_service(once=True)`.
+`record play` opens `steam://run/1665460` on the Mac and deletes `recording-suppressed.json`
+without SSH or moving monitor input.
 
 - [ ] **Step 6: Approve**
 
-`approve` memeriksa job queue dengan `pilot`/`youtube_verified`; jika tidak ada, error.
-Jika ada, hapus `recording_suspended_reason`, set `match_auto=True`,
-`pilot_one_match=False`, `pilot_hold_upload=False`, tulis config.
+`approve` checks queue jobs with `pilot`/`youtube_verified`; if none, error.
+If present, delete `recording_suspended_reason`, set `match_auto=True`,
+`pilot_one_match=False`, `pilot_hold_upload=False`, write config.
 
-- [ ] **Step 7: Tulis test gate + service**
+- [ ] **Step 7: Write gate + service tests**
 
-- Pilot enable tanpa doctor -> return 1, config tidak berubah.
-- Pilot enable dengan doctor segar -> config berubah.
-- Service local dengan game running + pilot mengabaikan suspension dan memanggil
+- Pilot enable without doctor -> return 1, config unchanged.
+- Pilot enable with a fresh doctor -> config changes.
+- Local service with game running + pilot ignores the suspension and calls
   `match_recording.start_watcher`.
-- `upload_one` hold skip.
-- `approve` tanpa verified pilot -> error.
+- `upload_one` skips held job.
+- `approve` without verified pilot -> error.
 
-- [ ] **Step 8: Jalankan semua test**
+- [ ] **Step 8: Run all tests**
 
 Run: `python3 -m unittest discover -s tests -v`
-Expected: semua lulus.
+Expected: all pass.
 
 ---
 
-### Task 7: Live doctor + rekaman 30 detik
+### Task 7: Live doctor + 30-second recording
 
 **Files:** none (runtime checkpoint)
 
 - [ ] **Step 1: Build capture app**
 
 Run: `python3 -c 'import local_backend; local_backend.ensure_capture_app()'`
-Expected: `GameDesk Capture.app` ter-build dan `codesign --verify` lulus.
+Expected: `GameDesk Capture.app` is built and `codesign --verify` passes.
 
 - [ ] **Step 2: Doctor**
 
 Run: `./gamedesk record local doctor`
-Expected: `ok: true`, window 1920×1080, `frames > 0`, `audio_bytes > 0`.
+Expected: `ok: true`, 1920×1080 window, `frames > 0`, `audio_bytes > 0`.
 
-- [ ] **Step 3: Rekam 30 detik**
+- [ ] **Step 3: Record 30 seconds**
 
-Dengan game terbuka, jalankan:
+With the game open, run:
 
 ```sh
 ./gamedesk record start --test --seconds 30
@@ -438,8 +438,8 @@ Dengan game terbuka, jalankan:
 ffprobe -v error -show_streams -show_format ~/Movies/GameDesk/test-*.mp4
 ```
 
-Expected: H.264 1920×1080 60 fps, audio AAC, durasi ±30 detik, file bisa diputar.
-Jika izin Screen Recording diminta ulang, setujui di System Settings lalu ulangi doctor.
+Expected: H.264 1920×1080 60 fps, AAC audio, duration ±30 seconds, file is playable.
+If Screen Recording permission is requested again, approve it in System Settings and then repeat doctor.
 
 ---
 
@@ -449,9 +449,9 @@ Jika izin Screen Recording diminta ulang, setujui di System Settings lalu ulangi
 - Modify: `README.md`
 - Runtime: config + queue
 
-- [ ] **Step 1: Aktifkan pilot**
+- [ ] **Step 1: Enable pilot**
 
-Dengan doctor segar:
+With a fresh doctor:
 
 ```sh
 ./gamedesk record match enable --pilot
@@ -460,27 +460,27 @@ Dengan doctor segar:
 
 Expected: watcher `watching`, `pilot_one_match: true`, `pilot_hold_upload: true`.
 
-- [ ] **Step 2: Main satu match**
+- [ ] **Step 2: Play one match**
 
-Main sampai Full Time. Setelah stop, cek:
+Play until Full Time. After it stops, check:
 
 ```sh
 ./gamedesk record status
 ./gamedesk record open
 ```
 
-Expected: file ada, durasi match, audio ada, job `pilot_hold`/`hold_upload: true`, tidak
-ada upload otomatis.
+Expected: file exists, match duration, audio present, job `pilot_hold`/`hold_upload: true`, no
+automatic upload.
 
-- [ ] **Step 3: Upload dan verifikasi**
+- [ ] **Step 3: Upload and verify**
 
 ```sh
 ./gamedesk record upload
 ./gamedesk record status
 ```
 
-Expected: upload Unlisted ke `@sirfalski`, `youtube_verified: true`, file lokal dihapus
-setelah verifikasi.
+Expected: Unlisted upload to `@sirfalski`, `youtube_verified: true`, local file deleted
+after verification.
 
 - [ ] **Step 4: Approve**
 
@@ -489,16 +489,16 @@ setelah verifikasi.
 ./gamedesk record match status
 ```
 
-Expected: `suspended_reason` hilang, `match_auto: true`.
+Expected: `suspended_reason` is gone, `match_auto: true`.
 
 - [ ] **Step 5: Update README**
 
-Ganti bagian "Status: capture dan stream ditangguhkan" dengan status alur Mac lokal:
-backend `local`, ScreenCaptureKit, perintah doctor/pilot/approve, dan catatan bahwa
-Lenovo/Sunshine adalah fallback historis. Jangan menulis klaim performa sebelum pilot
-dilewati.
+Replace the "Status: capture and stream suspended" section with the local Mac flow status:
+`local` backend, ScreenCaptureKit, doctor/pilot/approve commands, and a note that
+Lenovo/Sunshine is a historical fallback. Do not write performance claims before the pilot
+has been passed.
 
-- [ ] **Step 6: Verifikasi akhir**
+- [ ] **Step 6: Final verification**
 
 Run: `python3 -m unittest discover -s tests -v`
-Expected: semua lulus.
+Expected: all pass.
