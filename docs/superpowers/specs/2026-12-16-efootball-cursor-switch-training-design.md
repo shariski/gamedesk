@@ -147,11 +147,15 @@ Par is computed once when the rep's scene is built and published with the rep.
 
 ### Rep state machine
 
-`DrillEngine` phases: `waiting`, `prompt`, `sampling`, `result`, `complete`, `stopped`,
-`error`.
+`DrillEngine` phases: `waiting`, `prompt`, `sampling`, `result`, `complete`; the
+controller wrapper publishes `ready` while armed and listening for X, plus `stopped`
+and `error`.
 
-1. **Start** claims the interface, resets the session, publishes `running: true`, and
-   waits `0.6 s` with a neutral stick, then begins rep 1.
+1. **Arm/Start** claims the interface and publishes `phase: "ready"`, `running: false`,
+   then listens for a rising edge of the controller's X button. Pressing X starts a
+   session: the engine resets, publishes `running: true`, waits `0.6 s` with a neutral
+   stick, then begins rep 1. A press that happened before the result (for example X
+   still held) is not reused; X must be released and pressed again.
 2. **begin_rep**: build the scene, set the cursor to `start`, `hops = 0`,
    `hop_started_at = now`, `prompt_at = now`, publish `prompt` and `par`.
 3. **prompt**: on the first report with magnitude `>= 0.5`, record the crossing time
@@ -166,17 +170,21 @@ Par is computed once when the rep's scene is built and published with the rep.
    - otherwise: continue prompting from the new cursor with `hop_started_at = now`.
 5. **Limits**: no crossing within 5 s of a prompt, or 15 s since the rep prompt, or
    `hops > MAX_HOPS` (8) ends the rep as `timeout` with score 0.
-6. **result**: the rep result is published and shown until the stick returns below 0.2
-   for 150 ms; the next prompt follows after a random 0.4–0.8 s. After rep 20 the drill
-   publishes `complete`, releases the interface, and `running` becomes false.
-7. **Stop**: publishes `stopped`, releases the interface. A new start begins a new
-   session.
+6. **result**: the rep result is published and stays on screen until the player presses
+   X (rising edge) on the controller, so every rep can be reviewed. The stick must be
+   neutral (below 0.2 held for 150 ms) before the next prompt begins; pressing X while
+   deflected waits for neutral. There is no automatic between-rep delay. After rep 20
+   the result also waits for X; pressing X publishes `complete` with `running: false`.
+   While the Training tab stays visible the listener remains armed, so pressing X again
+   starts a new session.
+7. **Stop / leave**: publishes `stopped` (or keeps `complete`), releases the interface.
+   Leaving the Training tab disarms the listener; a new Start/arm listens for X again.
 
 Outcomes per rep: `clean` (target reached, `hops == par`, every flick error
 `<= 22.5°`), `rough` (target reached otherwise), `timeout` (limits hit).
 
-The state machine advances through `observe(axes, stamp)` and `tick(now)` only; it never
-reads a clock. Both return whether the visible state changed.
+The state machine advances through `observe(axes, stamp, next_button=False)` and
+`tick(now)` only; it never reads a clock. Both return whether the visible state changed.
 
 ### Scoring
 
@@ -253,7 +261,8 @@ can both publish:
 
 - `status.json` gains `controller.drill` = `ControllerDrill.snapshot()` with `running`,
   `phase`, `error`, `rep`, `reps`.
-- App command `{"action": "controller_drill", "enabled": true|false}`.
+- App command `{"action": "controller_drill", "enabled": true|false}`: `true` arms the
+  listener (`ready`, claims the interface and waits for X); `false` stops and releases it.
 - Enabling the drill stops the input test first; enabling the input test stops the drill
   first, enforced in `Monitor.handle_commands`.
 - While the drill holds the interface, `describe()` reports it free because the owner is
@@ -263,7 +272,9 @@ can both publish:
 ### UI
 
 The **Training** tab keeps its layout: header with Start/Stop, status line, pitch card,
-prompt/result line, summary cards.
+prompt/result line, summary cards. When the tab appears and the controller is free it
+automatically sends the arm command; the header shows `Listening for X` while ready or
+complete, and pressing X starts the session (or starts again after complete).
 
 - The pitch draws the fixed teammates, the magenta target ring, the start marker, and
   the cursor as a filled yellow dot labelled `you` that moves after each hop. `path` is drawn
@@ -274,11 +285,12 @@ prompt/result line, summary cards.
   grey for `none`.
 - Rep result: `1.24 s · 2/2 hops · score 89` with `clean`/`rough`/`timeout` colouring;
   when the outcome is `rough`, the label also gives the reason (`max flick error 31°`,
-  `wasted flick`, or the hop count when above par).
+  `wasted flick`, or the hop count when above par). The result stays until X is pressed;
+  the hint says `Review the result — press X for next rep` (or `to finish` after rep 20).
 - Summary card adds `mean hops` and `perfect routes`.
-- Start is disabled when no device is attached or another app owns the interface;
-  `Start drill` also works while the input test is running, because the monitor stops
-  that test first.
+- When not listening (for example stopped or an error), `Start drill` arms the listener
+  and is disabled when no device is attached or another app owns the interface; it also
+  works while the input test is running, because the monitor stops that test first.
 - A caption states that Training reads the raw XInput interface, that eFootball must be
   closed, and that the cone/radius are a model of the game, not the game itself.
 

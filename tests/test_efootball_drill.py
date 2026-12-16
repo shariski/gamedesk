@@ -538,6 +538,11 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(state['result']['outcome'], 'rough')
         self.assertNotEqual(state['result']['score'], 0)
 
+    def press_x(self, engine, stamp):
+        engine.observe((0.0, 0.0), stamp, False)
+        engine.observe((0.0, 0.0), stamp + 0.001, True)
+        engine.tick(stamp + 0.001)
+
     def test_twentieth_rep_completes_the_session(self):
         engine = self.make(DIRECT_SCENE)
         engine.tick(1000.61)
@@ -548,19 +553,19 @@ class EngineTests(unittest.TestCase):
             self.assertEqual(state['rep'], rep)
             crossing = now + 0.3
             self.flick(engine, (1.0, 0.0), crossing)
-            now = crossing + 0.05
+            resolved = crossing + 0.05
             state = engine.state()
+            self.assertEqual(state['phase'], 'result')
             self.assertEqual(state['result']['hops'], 1)
             if rep == 20:
+                self.assertEqual(engine.state()['phase'], 'result')
+                self.press_x(engine, resolved + 0.2)
                 break
-            self.assertEqual(state['phase'], 'result')
-            engine.observe((0.0, 0.0), now + 0.01)
-            engine.tick(now + 0.16)
-            self.assertEqual(engine.state()['phase'], 'result')
-            engine.tick(now + 0.75)
-            self.assertEqual(engine.state()['phase'], 'result')
-            engine.tick(now + 0.77)
-            now = now + 0.77
+            self.press_x(engine, resolved + 0.2)
+            state = engine.state()
+            self.assertEqual(state['phase'], 'prompt')
+            self.assertEqual(state['rep'], rep + 1)
+            now = resolved + 0.201
         state = engine.state()
         self.assertEqual(state['phase'], 'complete')
         self.assertEqual(state['summary']['completed'], 20)
@@ -569,18 +574,73 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(state['summary']['mean_hops'], 1.0)
         self.assertEqual(state['summary']['perfect_routes'], 20)
 
-    def test_neutral_release_schedules_the_next_rep(self):
+    def test_result_stays_until_x_is_pressed(self):
         engine = self.make()
         engine.tick(1000.61)
         self.flick(engine, (1.0, 0.0), 1000.91)
         state = engine.state()
         self.assertEqual(state['phase'], 'result')
         engine.observe((0.0, 0.0), 1001.0)
-        engine.tick(1001.12)
+        for now in (1001.2, 1002.0, 1010.0):
+            engine.tick(now)
+            self.assertEqual(engine.state()['phase'], 'result')
+            self.assertEqual(engine.state()['rep'], 1)
+        self.press_x(engine, 1010.1)
+        state = engine.state()
+        self.assertEqual(state['phase'], 'prompt')
+        self.assertEqual(state['rep'], 2)
+
+    def test_x_press_advances_to_the_next_rep(self):
+        engine = self.make()
+        engine.tick(1000.61)
+        self.flick(engine, (1.0, 0.0), 1000.91)
         self.assertEqual(engine.state()['phase'], 'result')
-        engine.tick(1001.71)
+        engine.observe((0.0, 0.0), 1001.0)
+        engine.tick(1002.0)
         self.assertEqual(engine.state()['phase'], 'result')
-        engine.tick(1001.73)
+        engine.observe((0.0, 0.0), 1002.1, False)
+        engine.observe((0.0, 0.0), 1002.1, True)
+        engine.tick(1002.1)
+        state = engine.state()
+        self.assertEqual(state['phase'], 'prompt')
+        self.assertEqual(state['rep'], 2)
+
+    def test_pressing_x_while_stick_deflected_waits_for_neutral_before_next_rep(self):
+        engine = self.make()
+        engine.tick(1000.61)
+        engine.observe((1.0, 0.0), 1000.91)
+        engine.tick(1000.96)
+        self.assertEqual(engine.state()['phase'], 'result')
+        engine.observe((1.0, 0.0), 1001.0, False)
+        engine.observe((1.0, 0.0), 1001.01, True)
+        engine.tick(1001.01)
+        self.assertEqual(engine.state()['phase'], 'result')
+        engine.observe((1.0, 0.0), 1001.1, False)
+        engine.tick(1001.2)
+        self.assertEqual(engine.state()['phase'], 'result')
+        engine.observe((0.0, 0.0), 1001.3, False)
+        engine.tick(1001.31)
+        self.assertEqual(engine.state()['phase'], 'result')
+        engine.tick(1001.46)
+        state = engine.state()
+        self.assertEqual(state['phase'], 'prompt')
+        self.assertEqual(state['rep'], 2)
+
+    def test_holding_x_from_before_the_result_does_not_advance(self):
+        engine = self.make()
+        engine.tick(1000.61)
+        engine.observe((1.0, 0.0), 1000.91, True)
+        engine.tick(1000.96)
+        self.assertEqual(engine.state()['phase'], 'result')
+        engine.observe((0.0, 0.0), 1001.0, True)
+        for now in (1001.2, 1002.0):
+            engine.tick(now)
+            self.assertEqual(engine.state()['phase'], 'result')
+        engine.observe((0.0, 0.0), 1002.1, False)
+        engine.tick(1002.2)
+        self.assertEqual(engine.state()['phase'], 'result')
+        engine.observe((0.0, 0.0), 1002.3, True)
+        engine.tick(1002.3)
         state = engine.state()
         self.assertEqual(state['phase'], 'prompt')
         self.assertEqual(state['rep'], 2)
@@ -592,13 +652,14 @@ class EngineTests(unittest.TestCase):
         engine.tick(1000.96)
         self.assertEqual(engine.state()['phase'], 'result')
         engine.observe((1.0, 0.0), 1001.0)
+        engine.observe((1.0, 0.0), 1001.01, True)
         for now in (1001.2, 1001.8, 1002.4, 1003.0):
             engine.tick(now)
         self.assertEqual(engine.state()['phase'], 'result')
         engine.observe((0.0, 0.0), 1003.1)
-        engine.tick(1003.26)
+        engine.tick(1003.2)
         self.assertEqual(engine.state()['phase'], 'result')
-        engine.tick(1003.88)
+        engine.tick(1003.26)
         self.assertEqual(engine.state()['phase'], 'prompt')
 
     def test_deflected_stick_between_hops_blocks_the_next_flick_until_neutral(self):
@@ -721,16 +782,16 @@ class DrillTesterTests(unittest.TestCase):
         self.assertEqual(data['players'], [])
         self.assertEqual(data['summary']['completed'], 0)
 
-    def test_start_publishes_waiting_session_schema_and_stop_clears_running(self):
-        handle = FakeHandle()
+    def test_start_arms_ready_and_x_press_starts_waiting_session_and_stop_clears_running(self):
+        handle = ScriptedHandle()
         tester = drill.ControllerDrill(self.directory, FakeLibrary(handle=handle))
         self.addCleanup(tester.close)
         self.assertEqual(tester.snapshot()['phase'], 'idle')
         tester.start()
         self.assertTrue(self.wait_for(self.live.exists))
-        self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'waiting'))
+        self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'ready'))
         data = self.live_state()
-        self.assertTrue(data['running'])
+        self.assertFalse(data['running'])
         self.assertEqual(data['geometry'], 'player')
         self.assertEqual(data['reps'], 20)
         self.assertEqual(data['pitch'], {'width': 100.0, 'height': 68.0})
@@ -744,6 +805,9 @@ class DrillTesterTests(unittest.TestCase):
         self.assertEqual(data['hops'], 0)
         self.assertIn('axes', data)
         self.assertIn('summary', data)
+        handle.payload = x_report()
+        self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'waiting'
+                                      and self.live_state().get('running') is True))
         tester.stop()
         data = self.live_state()
         self.assertFalse(data['running'])
@@ -792,10 +856,12 @@ class DrillTesterTests(unittest.TestCase):
                              if thread.name.startswith('controller-drill')), 1)
 
     def test_stop_mid_prompt_publishes_stopped_and_releases_the_handle(self):
-        handle = FakeHandle()
+        handle = ScriptedHandle()
         tester = drill.ControllerDrill(self.directory, FakeLibrary(handle=handle))
         self.addCleanup(tester.close)
         tester.start()
+        self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'ready'))
+        handle.payload = x_report()
         self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'prompt'))
         tester.stop()
         data = self.live_state()
@@ -803,13 +869,15 @@ class DrillTesterTests(unittest.TestCase):
         self.assertEqual(data['phase'], 'stopped')
         self.assertTrue(handle.closed)
 
-    def test_single_rep_session_publishes_complete_and_releases_the_interface(self):
+    def test_single_rep_session_waits_for_x_then_completes_and_keeps_listening(self):
         handle = ScriptedHandle()
         tester = drill.ControllerDrill(self.directory, FakeLibrary(handle=handle),
                                        rng=FixedRandom(), reps=1)
         self.addCleanup(tester.close)
         with patch.object(drill, 'make_scene', return_value=DIRECT_SCENE):
             tester.start()
+            self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'ready'))
+            handle.payload = x_report()
             self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'prompt'))
             state = self.live_state()
             current = state['current']
@@ -818,11 +886,47 @@ class DrillTesterTests(unittest.TestCase):
             dx, dy = target['x'] - current['x'], target['y'] - current['y']
             length = math.hypot(dx, dy)
             handle.payload = stick_report(dx / length, dy / length)
+            self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'result'))
+            state = self.live_state()
+            self.assertTrue(state['running'])
+            self.assertEqual(state['result']['outcome'], 'clean')
+            handle.payload = x_report()
             self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'complete'))
         data = self.live_state()
         self.assertFalse(data['running'])
         self.assertEqual(data['result']['outcome'], 'clean')
         self.assertEqual(data['summary']['completed'], 1)
+        self.assertFalse(handle.closed)
+        tester.close()
+        self.assertTrue(handle.closed)
+
+    def test_x_press_after_complete_starts_a_new_session(self):
+        handle = ScriptedHandle()
+        tester = drill.ControllerDrill(self.directory, FakeLibrary(handle=handle),
+                                       rng=FixedRandom(), reps=1)
+        self.addCleanup(tester.close)
+        with patch.object(drill, 'make_scene', return_value=DIRECT_SCENE):
+            tester.start()
+            self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'ready'))
+            handle.payload = x_report()
+            self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'prompt'))
+            state = self.live_state()
+            current = state['current']
+            target = next(player for player in state['players']
+                          if player['label'] == state['target'])
+            dx, dy = target['x'] - current['x'], target['y'] - current['y']
+            length = math.hypot(dx, dy)
+            handle.payload = stick_report(dx / length, dy / length)
+            self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'result'))
+            handle.payload = x_report()
+            self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'complete'))
+            handle.payload = x_report(False)
+            time.sleep(0.05)
+            handle.payload = x_report(True)
+            self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'waiting'
+                                          and self.live_state().get('running') is True))
+            self.assertEqual(self.live_state()['summary']['completed'], 0)
+        tester.stop()
         self.assertTrue(handle.closed)
 
 
@@ -831,6 +935,14 @@ def stick_report(right_x, right_y):
     payload[0], payload[1] = 0x00, 0x14
     payload[10:12] = int(right_x * 32767).to_bytes(2, 'little', signed=True)
     payload[12:14] = int(right_y * 32767).to_bytes(2, 'little', signed=True)
+    return bytes(payload)
+
+
+def x_report(pressed=True):
+    payload = bytearray(20)
+    payload[0], payload[1] = 0x00, 0x14
+    if pressed:
+        payload[3] = 0x40
     return bytes(payload)
 
 
@@ -872,6 +984,8 @@ class DrillWiringTests(unittest.TestCase):
                                        rng=random.Random(4))
         self.addCleanup(tester.close)
         tester.start()
+        self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'ready'))
+        handle.payload = x_report()
         self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'prompt'))
         state = self.live_state()
         current = state['current']

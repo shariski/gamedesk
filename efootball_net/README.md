@@ -291,8 +291,13 @@ the model's edges and is shown with the prompt. The cone and radius are a model 
 the behaviour the user described, not Konami's exact algorithm; they can be tuned
 from a session.
 
-A session is 20 reps. The prompt appears 0.6 s after Start and 0.4–0.8 s after the
-previous rep's result. Per flick the app records:
+A session is 20 reps. The first prompt appears 0.6 s after the session is started.
+After each rep the result stays on screen until you press **X** on the controller, so
+you can review it; there is no automatic between-rep timer. Pressing X starts the next
+rep once the stick is neutral, and pressing X after rep 20 completes the session.
+Opening the Training tab arms the listener automatically when the controller is free:
+press X to start a session, and press X again on the complete screen to start another.
+Leaving the tab (or Stop) releases the XInput interface. Per flick the app records:
 
 - **Reaction time**: from the published prompt (or the previous cursor landing) to
   the first report where the stick crosses the deadzone (magnitude 0.5).
@@ -311,19 +316,24 @@ reached within 8 hops; a timeout scores zero. The session summary shows rounded 
 rep, completed and clean reps, median reaction, mean error over all flicks, mean
 hops, and perfect routes.
 
-The stick must return below 0.2 between flicks and for 150 ms after a rep result
-before the next prompt, so holding it cannot pre-load a flick or a rep. The pitch
+The stick must return below 0.2 between flicks and be neutral for 150 ms before a
+pressed X advances to the next rep, so holding it cannot pre-load a flick or a rep.
+Pressing or holding X before the result appears does not skip a result; release and
+press X again. The listener ignores X until it is released and pressed again. The pitch
 draws the visited path faintly, moves the `you` cursor after each hop, and shows the
 live right-stick vector from the cursor. The prompt line shows the target, par, hop
 count, and the last hop's selected player, reaction, and error colour (cyan for a
 switch, grey for no switch); the rep result shows duration, hops against par, score,
-outcome, and for `rough` the reason (worst flick error, wasted flick, or extra hop). **Again** starts a new session. The session lives only in the live file
-and the tab; it is not written to match history and cannot be exported.
+outcome, and for `rough` the reason (worst flick error, wasted flick, or extra hop).
+After each result the hint says `Review the result — press X for next rep` (or
+`to finish` after the last rep); the complete screen says to press X to start again.
+The session lives only in the live file and the tab; it is not written to match
+history and cannot be exported.
 
 Start each session with the right stick centred. The controller reports only when its
-state changes, so a stick held perfectly still before Start produces no report until
-you move it; the drill assumes the stick is centred at Start and asks for it to be
-centred between flicks and reps.
+state changes, so a stick held perfectly still while X is pressed produces no report
+until you move it; the drill assumes the stick is centred at Start and asks for it to
+be centred between flicks and reps.
 
 Training reads the raw XInput interface through libusb, exactly like the input test,
 so the two are mutually exclusive: starting one stops the other, and neither can run

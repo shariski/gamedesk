@@ -325,6 +325,15 @@ struct DrillWorkspace: View {
         guard let par = live?.par else { return "" }
         return " · par \(par) hops"
     }
+    private var resultHint: String {
+        let last = (live?.rep ?? 0) >= (live?.reps ?? 20)
+        if stickHeld {
+            return last ? "Return the stick to centre, then press X to finish…"
+                        : "Return the stick to centre, then press X for next rep…"
+        }
+        return last ? "Review the result — press X to finish"
+                    : "Review the result — press X for next rep"
+    }
 
     var body: some View {
         ScrollView {
@@ -334,14 +343,47 @@ struct DrillWorkspace: View {
                 DrillPitch(live: live)
                 prompt
                 stats
-                Text("Training reads the raw XInput interface through libusb, so eFootball must be closed before starting. The 50° flick cone, 40-unit selection range and fallback radius are a model of the game's cursor selection, not the game itself. Nothing is saved to match history or exported.")
+                Text("Training reads the raw XInput interface through libusb, so eFootball must be closed before starting. The 50° flick cone, 40-unit selection range and fallback radius are a model of the game's cursor selection, not the game itself. Press X on the controller to start and to advance. Nothing is saved to match history or exported.")
                     .font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             .padding(16)
         }
         .background(Color(red: 0.045, green: 0.06, blue: 0.085))
-        .onAppear { reader.start() }
-        .onDisappear { reader.stop() }
+        .onAppear {
+            if model.activeTab == "training" {
+                reader.start()
+                armOnAppear()
+            }
+        }
+        .onChange(of: model.activeTab) {
+            if model.activeTab == "training" {
+                reader.start()
+                armOnAppear()
+            } else {
+                reader.stop()
+                model.send("controller_drill", fields: ["enabled": false])
+            }
+        }
+        .onChange(of: model.state?.controller?.blocked) { armIfAvailable() }
+        .onChange(of: model.state?.controller?.device?.product_id) { armIfAvailable() }
+        .onDisappear {
+            reader.stop()
+            model.send("controller_drill", fields: ["enabled": false])
+        }
+    }
+
+    private func armOnAppear() {
+        guard model.activeTab == "training" else { return }
+        guard let info = model.state?.controller, info.device != nil, info.blocked != true else { return }
+        model.send("controller_drill", fields: ["enabled": true])
+    }
+
+    private func armIfAvailable() {
+        guard model.activeTab == "training" else { return }
+        guard let info = model.state?.controller, info.device != nil, info.blocked != true else { return }
+        let currentPhase = live?.phase ?? info.drill?.phase ?? "idle"
+        if currentPhase == "stopped" { return }
+        model.send("controller_drill", fields: ["enabled": true])
     }
 
     private var header: some View {
@@ -355,8 +397,11 @@ struct DrillWorkspace: View {
                     model.send("controller_drill", fields: ["enabled": false])
                 }
                 .keyboardShortcut(.cancelAction)
+            } else if phase == "ready" || phase == "complete" {
+                Label("Listening for X", systemImage: "gamecontroller")
+                    .font(.caption).foregroundStyle(.secondary)
             } else {
-                Button(completed ? "Again" : "Start drill") {
+                Button("Start drill") {
                     model.send("controller_drill", fields: ["enabled": true])
                 }
                 .keyboardShortcut(.defaultAction)
@@ -398,6 +443,14 @@ struct DrillWorkspace: View {
                 Text("Session complete").font(.headline)
                 Text("Score \(drillInt(live?.summary?.score)) · best rep \(drillInt(live?.summary?.best)) · clean \(live?.summary?.clean ?? 0)/\(live?.summary?.completed ?? 0) · mean hops \(drillOneDecimal(live?.summary?.mean_hops)) · perfect routes \(live?.summary?.perfect_routes ?? 0)")
                     .font(.callout).foregroundStyle(.secondary)
+                Text("Press X on the controller to start again")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        } else if phase == "ready" {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Press X on the controller to start").font(.title.bold())
+                Text("\(live?.reps ?? 20) reps · review each result, then press X for the next rep.")
+                    .font(.callout).foregroundStyle(.secondary)
             }
         } else if phase == "prompt", let target = live?.target {
             VStack(alignment: .leading, spacing: 6) {
@@ -429,19 +482,19 @@ struct DrillWorkspace: View {
                     Text("mean \(drillMillis(reaction)) · \(drillDegrees(error))")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Text(stickHeld ? "Return the stick to centre for the next rep…" : "Next rep coming…")
+                Text(resultHint)
                     .font(.caption).foregroundStyle(.secondary)
             }
         } else if phase == "waiting" {
             if running {
-                Text(stickHeld ? "Return the stick to centre to start…" : "Get ready…")
+                Text(stickHeld ? "Return the stick to centre for the first rep…" : "Get ready…")
                     .font(.callout).foregroundStyle(.secondary)
             } else {
-                Text("Start a session: 20 reps, flick the right stick to reach the highlighted teammate; the cursor hops to the best-aligned teammate in the flick's cone and 40-unit range.")
+                Text("Press X on the controller to start a session: 20 reps, flick the right stick to reach the highlighted teammate; the cursor hops to the best-aligned teammate in the flick's cone and 40-unit range. Review each result, then press X for the next rep.")
                     .font(.callout).foregroundStyle(.secondary)
             }
         } else if phase == "stopped" {
-            Text("Session stopped.").font(.callout).foregroundStyle(.secondary)
+            Text("Session stopped. Press Start drill to listen for X again.").font(.callout).foregroundStyle(.secondary)
         } else if phase == "error" {
             Text("The drill stopped. Resolve the error above, then start again.")
                 .font(.callout).foregroundStyle(.secondary)

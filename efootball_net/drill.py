@@ -215,7 +215,6 @@ DEADZONE = 0.5
 RELEASE = 0.2
 NEUTRAL_SECONDS = 0.15
 FIRST_DELAY = 0.6
-PROMPT_DELAY = (0.4, 0.8)
 SAMPLE_SECONDS = 0.05
 DRILL_REPS = 20
 
@@ -258,7 +257,8 @@ class DrillEngine:
         self.armed = False
         self.neutral_since = now
         self.next_prompt_at = now + FIRST_DELAY
-        self.next_rep_at = None
+        self.previous_x = False
+        self.advance_requested = False
 
     def _signature(self):
         return (self.phase, self.rep, self.hops, self.target,
@@ -281,8 +281,11 @@ class DrillEngine:
         return (stamp - self.hop_started_at >= PROMPT_SECONDS
                 or stamp - self.rep_started_at >= REP_SECONDS)
 
-    def observe(self, axes, stamp):
+    def observe(self, axes, stamp, next_button=False):
         before = self._signature()
+        phase_at_start = self.phase
+        pressed = bool(next_button) and not self.previous_x
+        self.previous_x = bool(next_button)
         if self.phase == 'sampling' and stamp >= self.sampling_until:
             self._resolve_hop(stamp)
         self.axes = {'x': round(axes[0], 3), 'y': round(axes[1], 3)}
@@ -313,6 +316,11 @@ class DrillEngine:
                     self.neutral_since = stamp
             else:
                 self.neutral_since = None
+            if pressed and phase_at_start == 'result':
+                if self.rep >= self.reps:
+                    self.phase = 'complete'
+                else:
+                    self.advance_requested = True
         return self._signature() != before
 
     def tick(self, now):
@@ -324,12 +332,9 @@ class DrillEngine:
             if now >= self.sampling_until:
                 self._resolve_hop(now)
         elif self.phase == 'result':
-            if (self.neutral_since is not None
-                    and now - self.neutral_since >= NEUTRAL_SECONDS
-                    and self.next_rep_at is None):
-                self.next_rep_at = now + self.rng.uniform(*PROMPT_DELAY)
-            if (self.next_rep_at is not None and now >= self.next_rep_at
-                    and self.neutral_since is not None):
+            if (self.advance_requested and self.neutral_since is not None
+                    and now - self.neutral_since >= NEUTRAL_SECONDS):
+                self.advance_requested = False
                 self._begin_rep(now)
         elif self.phase == 'waiting':
             if (self.next_prompt_at is not None and now >= self.next_prompt_at
@@ -358,7 +363,7 @@ class DrillEngine:
         self.armed = True
         self.neutral_since = None
         self.next_prompt_at = None
-        self.next_rep_at = None
+        self.advance_requested = False
         self.rep_started_at = now
         self.hop_started_at = now
         self.phase = 'prompt'
@@ -442,8 +447,8 @@ class DrillEngine:
         self.results.append(result)
         self.neutral_since = (now if math.hypot(self.axes['x'], self.axes['y']) < RELEASE
                               else None)
-        self.next_rep_at = None
-        self.phase = 'complete' if self.rep >= self.reps else 'result'
+        self.advance_requested = False
+        self.phase = 'result'
 
     def state(self):
         return {'phase': self.phase, 'rep': self.rep, 'reps': self.reps,
@@ -480,6 +485,7 @@ class ControllerDrill:
         self.error = None
         self.started_at = None
         self.phase_override = None
+        self.session = False
         self.engine = DrillEngine(rng=self.rng, reps=self.reps)
         self.last_publish = 0.0
         self.lock = threading.Lock()
@@ -494,17 +500,29 @@ class ControllerDrill:
             return
         self.stop_event.clear()
         self.error = None
-        self.phase_override = None
+        self.phase_override = 'ready'
         self.engine = DrillEngine(rng=self.rng, reps=self.reps)
         self.started_at = time.time()
         self.last_publish = 0.0
+        self.active = False
+        self.session = False
         self.thread = threading.Thread(target=self.run, name='controller-drill', daemon=True)
         self.thread.start()
+
+    def _begin_session(self, now):
+        self.engine = DrillEngine(rng=self.rng, reps=self.reps)
+        self.engine.reset(now)
+        self.active = True
+        self.session = True
+        self.phase_override = None
+        self.started_at = time.time()
+        self.last_publish = 0.0
 
     def run(self):
         library = self.library or controller.Library()
         self.library = library
         handle = None
+        previous_x = False
         try:
             devices = library.devices()
             if not devices:
@@ -512,21 +530,44 @@ class ControllerDrill:
                     'No XInput controller is attached. Connect the controller by USB.')
             device = devices[0]
             handle = library.open(device, device['interface_number'])
-            self.active = True
+            if self.stop_event.is_set():
+                return
+            self.engine = DrillEngine(rng=self.rng, reps=self.reps)
             self.engine.reset(self.clock())
+            self.active = False
+            self.session = False
+            self.phase_override = 'ready'
             self.publish(force=True)
             while not self.stop_event.is_set():
                 payload = handle.read(DRILL_READ_TIMEOUT_MS)
                 stamp = self.clock()
-                changed = False
-                if payload is not None:
-                    state = controller.decode_report(payload)
+                state = controller.decode_report(payload) if payload is not None else None
+                axes = state['axes'] if state is not None else None
+                x_down = bool(state['buttons']['x']) if state is not None else False
+                if not self.session:
                     if state is not None:
-                        axes = state['axes']
-                        changed = self.engine.observe((axes['right_x'], axes['right_y']), stamp)
+                        self.engine.axes = {'x': round(axes['right_x'], 3),
+                                            'y': round(axes['right_y'], 3)}
+                        if x_down and not previous_x:
+                            self._begin_session(stamp)
+                            self.engine.observe((axes['right_x'], axes['right_y']), stamp, False)
+                            previous_x = True
+                            self.publish(force=True)
+                            continue
+                        previous_x = x_down
+                        self.publish(force=False)
+                    continue
+                changed = False
+                if state is not None:
+                    changed = self.engine.observe((axes['right_x'], axes['right_y']),
+                                                  stamp, x_down)
                 changed = self.engine.tick(stamp) or changed
                 if self.engine.phase == 'complete':
-                    break
+                    self.session = False
+                    self.active = False
+                    previous_x = x_down
+                    self.publish(force=True)
+                    continue
                 self.publish(force=changed)
         except controller.ControllerBusy as error:
             self.finish(str(error))
@@ -538,12 +579,14 @@ class ControllerDrill:
             if handle is not None:
                 handle.close()
             self.active = False
+            self.session = False
             self.publish(force=True)
 
     def finish(self, message):
         self.error = message
         self.phase_override = 'error'
         self.active = False
+        self.session = False
         self.publish(force=True)
 
     def stop(self):
