@@ -7,7 +7,7 @@ Status: awaiting approval
 
 eFootball's manual cursor change is performed by flicking the right stick toward a
 teammate. The cursor moves to the **teammate best aligned with the flick inside its direction
-cone and 30-unit selection range** (smallest angle to the flick; a nearer teammate
+cone and 40-unit selection range** (smallest angle to the flick; a nearer teammate
 breaks an angle tie), and a teammate directly behind another on the same bearing
 therefore has to be reached in several flicks. With **Manual Cursor Change
 Type = Player-oriented** the direction is measured from the player currently under the
@@ -28,7 +28,7 @@ holds the controller.
 - A **Training** tab with a 20-rep drill: a full mini pitch, ten teammates, one target
   per rep, and a cursor that visibly moves from player to player.
 - A selection model that reproduces the behaviour the user described: the teammate
-  with the smallest angle to the flick inside the cone and 30-unit selection range
+  with the smallest angle to the flick inside the cone and 40-unit selection range
   wins (a nearer teammate breaks angle ties, so a collinear player still blocks);
   when the cone is empty, the nearest teammate within a fallback radius wins; otherwise
   the cursor does not move. Holding the stick longer has no extra effect and never
@@ -81,7 +81,7 @@ holds the controller.
 - The selection model is calibrated to the user's description of the game: best-aligned
   inside the cone and selection range (smallest angular separation, ties by nearest
   distance), nearest inside the fallback radius when the cone is empty. Constants are
-  `CONE_DEG = 50`, `MAX_RANGE = 30`, `FALLBACK_RADIUS = 30` pitch units (pitch is
+  `CONE_DEG = 50`, `MAX_RANGE = 40`, `FALLBACK_RADIUS = 30` pitch units (pitch is
   100 x 68).
 
 ## Approaches considered
@@ -296,7 +296,7 @@ prompt/result line, summary cards.
 
 - Selection model: a farther better-aligned player inside the cone and range beats a
   nearer off-axis player; a nearer collinear player still blocks; a farther player
-  beyond 30 units is not selected directly even when best aligned; empty cone falls back
+  beyond 40 units is not selected directly even when best aligned; empty cone falls back
   to the nearest within the radius; empty cone and radius returns `None`; ties are
   deterministic.
 - Route: a scene with a blocker has `par == 2`; a clear scene has `par == 1`; par is the

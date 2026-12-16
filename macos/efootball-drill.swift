@@ -317,7 +317,7 @@ struct DrillWorkspace: View {
                 DrillPitch(live: live)
                 prompt
                 stats
-                Text("Training reads the raw XInput interface through libusb, so eFootball must be closed before starting. The 50° flick cone, 30-unit selection range and fallback radius are a model of the game's cursor selection, not the game itself. Nothing is saved to match history or exported.")
+                Text("Training reads the raw XInput interface through libusb, so eFootball must be closed before starting. The 50° flick cone, 40-unit selection range and fallback radius are a model of the game's cursor selection, not the game itself. Nothing is saved to match history or exported.")
                     .font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             .padding(16)
@@ -330,7 +330,7 @@ struct DrillWorkspace: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
             Label("Cursor switch training", systemImage: "scope").font(.title2.bold())
-            Text("Flick the right stick; the cursor hops to the best-aligned teammate in the flick's cone and 30-unit range. Reach the cyan ring.")
+            Text("Flick the right stick; the cursor hops to the best-aligned teammate in the flick's cone and 40-unit range. Reach the cyan ring.")
                 .font(.caption).foregroundStyle(.secondary)
             Spacer()
             if running {
@@ -420,7 +420,7 @@ struct DrillWorkspace: View {
                 Text(stickHeld ? "Return the stick to centre to start…" : "Get ready…")
                     .font(.callout).foregroundStyle(.secondary)
             } else {
-                Text("Start a session: 20 reps, flick the right stick to reach the highlighted teammate; the cursor hops to the best-aligned teammate in the flick's cone and 30-unit range.")
+                Text("Start a session: 20 reps, flick the right stick to reach the highlighted teammate; the cursor hops to the best-aligned teammate in the flick's cone and 40-unit range.")
                     .font(.callout).foregroundStyle(.secondary)
             }
         } else if phase == "stopped" {
@@ -431,7 +431,7 @@ struct DrillWorkspace: View {
         } else if running {
             Text("Get ready…").font(.callout).foregroundStyle(.secondary)
         } else {
-            Text("Start a session: 20 reps, flick the right stick to reach the highlighted teammate; the cursor hops to the best-aligned teammate in the flick's cone and 30-unit range.")
+            Text("Start a session: 20 reps, flick the right stick to reach the highlighted teammate; the cursor hops to the best-aligned teammate in the flick's cone and 40-unit range.")
                 .font(.callout).foregroundStyle(.secondary)
         }
     }

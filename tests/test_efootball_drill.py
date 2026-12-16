@@ -47,13 +47,18 @@ class SelectionTests(unittest.TestCase):
 
     def test_far_player_outside_the_range_is_not_selected_even_in_the_cone(self):
         players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
-                   {'label': '9', 'x': 40.0, 'y': 0.0}]
+                   {'label': '9', 'x': 45.0, 'y': 0.0}]
         self.assertIsNone(drill.resolve_selection(players, 'start', (1, 0)))
+
+    def test_player_at_36_units_is_still_selectable(self):
+        players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
+                   {'label': '9', 'x': 36.0, 'y': 0.0}]
+        self.assertEqual(drill.resolve_selection(players, 'start', (1, 0)), '9')
 
     def test_far_better_aligned_player_outside_range_loses_to_a_nearer_player_in_range(self):
         players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
                    {'label': '2', 'x': 12.0, 'y': 6.0},
-                   {'label': '9', 'x': 30.0, 'y': 30.0}]
+                   {'label': '9', 'x': 35.0, 'y': 35.0}]
         self.assertEqual(drill.resolve_selection(players, 'start', (1, 1)), '2')
 
     def test_intervening_player_on_the_same_bearing_still_blocks(self):

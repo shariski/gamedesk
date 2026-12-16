@@ -276,9 +276,9 @@ the cursor according to the drill's selection model, and the rep ends only when 
 cursor reaches the target. It assumes **Manual Cursor Change Type = Player-oriented**,
 so the direction is measured from the player currently under the cursor.
 
-The selection model is explicit: inside a `50°` cone and a `30`-unit selection range,
+The selection model is explicit: inside a `50°` cone and a `40`-unit selection range,
 the teammate with the smallest angle to the flick wins, and a nearer teammate breaks
-an angle tie (so a collinear player still blocks); players farther than `30` units are
+an angle tie (so a collinear player still blocks); players farther than `40` units are
 never selected directly. When the cone is empty, the nearest teammate within the `30`
 pitch-unit fallback radius wins; otherwise the cursor does not move and the flick is
 recorded as a wasted hop. Holding the stick longer has no extra effect and never skips
