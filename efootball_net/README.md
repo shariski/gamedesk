@@ -276,9 +276,12 @@ the cursor according to the drill's selection model, and the rep ends only when 
 cursor reaches the target. It assumes **Manual Cursor Change Type = Player-oriented**,
 so the direction is measured from the player currently under the cursor.
 
-The selection model is explicit: the nearest teammate within a `50°` cone around the
-flick wins; when the cone is empty, the nearest teammate within `30` pitch units wins;
-otherwise the cursor does not move and the flick is recorded as a wasted hop. The
+The selection model is explicit: inside a `50°` cone around the flick, the teammate
+with the smallest angle to the flick wins, and a nearer teammate breaks an angle tie
+(so a collinear player still blocks); when the cone is empty, the nearest teammate
+within `30` pitch units wins; otherwise the cursor does not move and the flick is
+recorded as a wasted hop. Holding the stick longer has no extra effect and never skips
+an intervening player. The
 pitch is `100 x 68` units with a jittered 4-3-3, and each rep's start player is placed
 in the team's own half at least `14` units from every teammate. The target is
 reachable within `3` hops, prefers a route of at least `2` hops when one exists, and
@@ -300,8 +303,8 @@ Per rep it records hops taken against par, total time, and a score:
 `40% accuracy + 30% speed + 30% route efficiency`. Accuracy per flick is
 `max(0, 1 - error / 45°)`; speed is full at 200 ms, zero at 800 ms; route efficiency
 is `par / max(hops, par)`, so a wasted flick or a detour lowers it. A rep is **clean**
-when it reaches the target with `hops <= par` (par can be beaten by aiming just
-outside a blocker's cone) and every flick error is at most `22.5°`, **rough** when it reaches the target otherwise, and **timeout** when no
+when it reaches the target with `hops <= par` and every flick error is at most
+`22.5°`, **rough** when it reaches the target otherwise, and **timeout** when no
 flick arrives within 5 s of a prompt, the rep passes 15 s, or the target is not
 reached within 8 hops; a timeout scores zero. The session summary shows rounded mean score, best
 rep, completed and clean reps, median reaction, mean error over all flicks, mean

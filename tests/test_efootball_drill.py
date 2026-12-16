@@ -39,6 +39,18 @@ class SelectionTests(unittest.TestCase):
                    {'label': '3', 'x': 0.0, 'y': -40.0}]
         self.assertIsNone(drill.resolve_selection(players, 'start', (1, 0)))
 
+    def test_farther_better_aligned_player_beats_a_nearer_off_axis_player(self):
+        players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
+                   {'label': '2', 'x': 5.0, 'y': 0.0},
+                   {'label': '9', 'x': 12.0, 'y': 12.0}]
+        self.assertEqual(drill.resolve_selection(players, 'start', (1, 1)), '9')
+
+    def test_intervening_player_on_the_same_bearing_still_blocks(self):
+        players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
+                   {'label': '2', 'x': 5.0, 'y': 0.0},
+                   {'label': '9', 'x': 15.0, 'y': 0.0}]
+        self.assertEqual(drill.resolve_selection(players, 'start', (1, 0)), '2')
+
     def test_ties_are_broken_by_label_order(self):
         players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
                    {'label': '3', 'x': 10.0, 'y': 0.0},
@@ -269,7 +281,7 @@ DIRECT_SCENE = scene((10.0, 10.0), [('9', 60.0, 10.0)], '9', 1)
 TWO_HOP_SCENE = scene((10.0, 10.0), [('2', 20.0, 10.0), ('9', 30.0, 10.0)], '9', 2)
 PEAK_SCENE = scene((10.0, 10.0), [('9', 20.0, 20.0)], '9', 1)
 CYCLE_SCENE = scene((10.0, 10.0), [('2', 20.0, 10.0), ('9', 90.0, 10.0)], '9', 2)
-OFF_AXIS_SCENE = scene((10.0, 10.0), [('2', 15.0, 14.0), ('9', 25.0, 10.0)], '9', 2)
+ALIGN_SCENE = scene((10.0, 10.0), [('2', 15.0, 14.0), ('9', 25.0, 10.0)], '9', 1)
 
 
 class EngineTests(unittest.TestCase):
@@ -467,19 +479,18 @@ class EngineTests(unittest.TestCase):
                 self.assertEqual(state['result']['score'], 0)
                 self.assertEqual(state['result']['hops'], 8)
 
-    def test_off_axis_flick_can_beat_par_and_still_be_clean(self):
+    def test_better_aligned_far_teammate_beats_a_nearer_offset_teammate(self):
         self.assertEqual(drill.reachable_hops(
-            [OFF_AXIS_SCENE['start']] + OFF_AXIS_SCENE['players'], 'start', '9'), 2)
-        engine = self.make(OFF_AXIS_SCENE)
+            [ALIGN_SCENE['start']] + ALIGN_SCENE['players'], 'start', '9'), 1)
+        engine = self.make(ALIGN_SCENE)
         engine.tick(1000.61)
-        angle = math.radians(-15)
-        self.flick(engine, (math.cos(angle), math.sin(angle)), 1000.91)
+        self.flick(engine, (1.0, 0.0), 1000.91)
         state = engine.state()
         self.assertEqual(state['phase'], 'result')
         self.assertEqual(state['hops'], 1)
-        self.assertEqual(state['par'], 2)
+        self.assertEqual(state['current']['label'], '9')
         self.assertEqual(state['result']['outcome'], 'clean')
-        self.assertEqual(state['result']['error_deg'], 15.0)
+        self.assertEqual(state['result']['error_deg'], 0.0)
 
     def test_target_reached_on_the_eighth_hop_finishes_the_rep(self):
         engine = self.make(CYCLE_SCENE)

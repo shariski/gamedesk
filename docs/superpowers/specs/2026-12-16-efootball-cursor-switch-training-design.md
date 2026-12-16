@@ -1,14 +1,15 @@
 # Right-stick cursor switch training — design
 
-Date: 2026-12-16 (revised: chained cursor switching)
+Date: 2026-12-16 (revised: chained cursor switching; angle-first cone selection)
 Status: awaiting approval
 
 ## Intent
 
 eFootball's manual cursor change is performed by flicking the right stick toward a
-teammate. The cursor does not jump to the player you aimed at: it moves to the
-**nearest teammate inside the flick's direction cone**, and a distant teammate behind
-another one therefore has to be reached in several flicks. With **Manual Cursor Change
+teammate. The cursor moves to the **teammate best aligned with the flick inside its direction
+cone** (smallest angle to the flick; a nearer teammate breaks an angle tie), and a
+teammate directly behind another on the same bearing therefore has to be reached in
+several flicks. With **Manual Cursor Change
 Type = Player-oriented** the direction is measured from the player currently under the
 cursor.
 
@@ -26,9 +27,11 @@ holds the controller.
 
 - A **Training** tab with a 20-rep drill: a full mini pitch, ten teammates, one target
   per rep, and a cursor that visibly moves from player to player.
-- A selection model that reproduces the behaviour the user described: the nearest
-  teammate within the flick cone wins; when the cone is empty, the nearest teammate
-  within a fallback radius wins; otherwise the cursor does not move.
+- A selection model that reproduces the behaviour the user described: the teammate
+  with the smallest angle to the flick inside the cone wins (a nearer teammate breaks
+  angle ties, so a collinear player still blocks); when the cone is empty, the nearest
+  teammate within a fallback radius wins; otherwise the cursor does not move. Holding
+  the stick longer has no extra effect and never skips an intervening player.
 - Measure per flick, at report rate: reaction time (last cursor landing or prompt →
   deadzone crossing) and direction error (flick angle vs the player who was actually
   selected). Require the stick to return to neutral between flicks.
@@ -74,9 +77,10 @@ holds the controller.
   reaction and documented.
 - XInput Y is positive when the stick is pushed up; confirmed on the hardware with the
   Controller tab and the Training pitch before this revision.
-- The selection model is calibrated to the user's description of the game: nearest
-  inside the cone, nearest inside the fallback radius when the cone is empty. Constants
-  are `CONE_DEG = 50`, `FALLBACK_RADIUS = 30` pitch units (pitch is 100 x 68).
+- The selection model is calibrated to the user's description of the game: best-aligned
+  inside the cone (smallest angular separation, ties by nearest distance), nearest
+  inside the fallback radius when the cone is empty. Constants are `CONE_DEG = 50`,
+  `FALLBACK_RADIUS = 30` pitch units (pitch is 100 x 68).
 
 ## Approaches considered
 
@@ -103,7 +107,9 @@ All bearings are measured from the current cursor player, `x` right, `y` up.
 1. For every other player compute `distance` and `separation` = folded angle between the
    direction and the bearing to that player (`0–180`).
 2. `cone = [p for p in others if separation <= CONE_DEG]`; if non-empty, the selection is
-   the **nearest by distance** (ties broken by label order for determinism).
+   the player with the **smallest separation** (best aligned with the flick). Ties in
+   separation are broken by nearest distance, then by label order for determinism, so a
+   nearer teammate on the same bearing still blocks a farther one.
 3. Otherwise `near = [p for p in others if distance <= FALLBACK_RADIUS]`; if non-empty,
    the selection is the **nearest by distance**.
 4. Otherwise `None`: the cursor does not move and the flick is recorded as a wasted hop.
@@ -285,9 +291,10 @@ prompt/result line, summary cards.
 
 ## Testing
 
-- Selection model: nearest-in-cone beats a farther on-axis player; on-axis player wins
-  when it is also nearest; empty cone falls back to the nearest within the radius; empty
-  cone and radius returns `None`; ties are deterministic.
+- Selection model: a farther better-aligned player inside the cone beats a nearer
+  off-axis player; a nearer collinear player still blocks; empty cone falls back to the
+  nearest within the radius; empty cone and radius returns `None`; ties are
+  deterministic.
 - Route: a scene with a blocker has `par == 2`; a clear scene has `par == 1`; par is the
   BFS distance and is None when unreachable.
 - Scene: deterministic per seed, ten unique labels, coordinates on the pitch, start in
