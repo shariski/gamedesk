@@ -24,6 +24,8 @@ ERRORS = {-3: 'LIBUSB_ERROR_ACCESS', -4: 'LIBUSB_ERROR_NO_DEVICE', -6: 'LIBUSB_E
 MISSING_MESSAGE = (f'libusb-1.0 was not found at {LIBUSB_PATH}. Install it with '
                    '"brew install libusb" to test the controller.')
 _OWNER_CACHE = {}
+_describe_library = None
+_describe_lock = threading.Lock()
 _PROPERTY = re.compile(r'"([^"]+)"\s*=\s*(?:"([^"]*)"|([^"\n]+))')
 
 
@@ -365,7 +367,12 @@ def device_view(device, library=None):
 
 def describe(library=None, owner_reader=None):
     """Descriptor, link speed, polling interval, and current interface owner."""
-    library = Library() if library is None else library
+    global _describe_library
+    if library is None:
+        with _describe_lock:
+            if _describe_library is None:
+                _describe_library = Library()
+            library = _describe_library
     owner_reader = owner_reader or cached_owner
     result = {'available': False, 'error': None, 'blocked': False, 'owner': None,
               'message': None, 'device': None}

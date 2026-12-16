@@ -196,6 +196,22 @@ class DescriptorTests(unittest.TestCase):
         self.assertIsNone(info['owner'])
         self.assertIsNone(info['message'])
 
+    def test_describe_reuses_one_libusb_library_between_polls(self):
+        class CountingLibrary(FakeLibrary):
+            created = 0
+
+            def __init__(self):
+                CountingLibrary.created += 1
+                super().__init__([fake_device()])
+
+        with patch.object(controller, 'Library', CountingLibrary), \
+                patch.object(controller, '_describe_library', None):
+            first = controller.describe(owner_reader=lambda *_: None)
+            second = controller.describe(owner_reader=lambda *_: None)
+        self.assertTrue(first['available'])
+        self.assertTrue(second['available'])
+        self.assertEqual(CountingLibrary.created, 1)
+
     def test_busy_message_names_the_owner(self):
         self.assertIn('winedevice', controller.busy_message('winedevice'))
         self.assertIn('in use', controller.busy_message('winedevice'))

@@ -81,6 +81,7 @@ final class DrillReader: ObservableObject {
     @Published private(set) var live: ControllerDrillLive?
     private let directory: URL
     private var timer: Timer?
+    private var lastData: Data?
 
     init(directory: URL) {
         self.directory = directory
@@ -100,7 +101,10 @@ final class DrillReader: ObservableObject {
 
     private func poll() {
         let url = directory.appendingPathComponent("controller-drill.json")
-        guard let data = try? Data(contentsOf: url),
+        let data = try? Data(contentsOf: url)
+        if data == lastData { return }
+        lastData = data
+        guard let data,
               let decoded = try? JSONDecoder().decode(ControllerDrillLive.self, from: data) else {
             live = nil
             return
@@ -310,16 +314,20 @@ struct DrillWorkspace: View {
 
     private var info: ControllerInfo? { model.state?.controller }
     private var live: ControllerDrillLive? { reader.live }
-    private var running: Bool { live?.running ?? info?.drill?.running ?? false }
-    private var phase: String { live?.phase ?? info?.drill?.phase ?? "idle" }
-    private var errorText: String? { live?.error ?? info?.drill?.error ?? info?.error }
+    private var monitorFailed: Bool { model.error != nil && !model.engineRunning }
+    private var running: Bool { !monitorFailed && (live?.running ?? info?.drill?.running ?? false) }
+    private var phase: String { monitorFailed ? "error" : (live?.phase ?? info?.drill?.phase ?? "idle") }
+    private var errorText: String? {
+        if monitorFailed { return model.error }
+        return live?.error ?? info?.drill?.error ?? info?.error
+    }
     private var completed: Bool { phase == "complete" }
     private var stickHeld: Bool {
         guard let axes = live?.axes else { return false }
         return (axes.x * axes.x + axes.y * axes.y).squareRoot() >= 0.2
     }
     private var startDisabled: Bool {
-        info?.device == nil || info?.blocked == true
+        monitorFailed || info?.device == nil || info?.blocked == true
     }
     private var parSuffix: String {
         guard let par = live?.par else { return "" }
