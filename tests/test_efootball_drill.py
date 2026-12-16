@@ -1,9 +1,14 @@
 """Cursor switch drill geometry, scoring, engine, and live file behaviour."""
+import json
 import math
 import random
+from pathlib import Path
+import tempfile
+import threading
+import time
 import unittest
 
-from efootball_net import drill
+from efootball_net import controller, drill
 
 
 class SceneTests(unittest.TestCase):
@@ -258,3 +263,125 @@ class EngineTests(unittest.TestCase):
         result = engine.state()['result']
         self.assertEqual(result['outcome'], 'clean')
         self.assertEqual(result['error_deg'], 0.0)
+
+
+def fake_device():
+    return {'vendor_id': 0x3537, 'product_id': 0x103D, 'speed': 'high',
+            'interface_number': 0, 'interface_class': 0xFF,
+            'interface_subclass': 0x5D, 'interface_protocol': 0x01,
+            'endpoint': 0x82, 'packet_size': 32, 'binterval': 1, 'endpoints': [0x82]}
+
+
+class FakeLibrary:
+    def __init__(self, devices=None, handle=None, error=None):
+        self.found = list(devices if devices is not None else [fake_device()])
+        self.handle = handle or FakeHandle()
+        self.error = error
+
+    def available(self):
+        return True
+
+    def devices(self):
+        if self.error:
+            raise self.error
+        return self.found
+
+    def speed(self, device):
+        return device['speed']
+
+    def open(self, device, interface_number):
+        return self.handle
+
+
+class FakeHandle:
+    def __init__(self, error=None):
+        self.error = error
+        self.closed = False
+
+    def read(self, timeout_ms):
+        time.sleep(0.005)
+        if self.error:
+            raise self.error
+        return None
+
+    def close(self):
+        self.closed = True
+
+
+class DrillTesterTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.directory = Path(self.temporary.name)
+        self.live = self.directory / 'controller-drill.json'
+
+    def wait_for(self, predicate, timeout=2.0):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if predicate():
+                return True
+            time.sleep(0.01)
+        return False
+
+    def live_state(self):
+        try:
+            return json.loads(self.live.read_text())
+        except (FileNotFoundError, json.JSONDecodeError):
+            return {}
+
+    def test_start_publishes_a_waiting_session_and_stop_clears_running(self):
+        handle = FakeHandle()
+        tester = drill.ControllerDrill(self.directory, FakeLibrary(handle=handle))
+        self.addCleanup(tester.close)
+        self.assertEqual(tester.snapshot()['phase'], 'idle')
+        tester.start()
+        self.assertTrue(self.wait_for(self.live.exists))
+        self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'waiting'))
+        data = json.loads(self.live.read_text())
+        self.assertTrue(data['running'])
+        self.assertEqual(data['geometry'], 'player')
+        self.assertEqual(data['reps'], 20)
+        tester.stop()
+        data = json.loads(self.live.read_text())
+        self.assertFalse(data['running'])
+        self.assertEqual(data['phase'], 'stopped')
+        self.assertTrue(handle.closed)
+
+    def test_busy_interface_publishes_the_owner_message(self):
+        class Busy(FakeLibrary):
+            def open(self, device, interface_number):
+                raise controller.ControllerBusy(controller.busy_message('winedevice'))
+
+        tester = drill.ControllerDrill(self.directory, Busy())
+        self.addCleanup(tester.close)
+        tester.start()
+        self.assertTrue(self.wait_for(lambda: self.live.exists()))
+        self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'error'))
+        data = json.loads(self.live.read_text())
+        self.assertFalse(data['running'])
+        self.assertIn('winedevice', data['error'])
+
+    def test_disconnect_publishes_one_error_and_releases_the_handle(self):
+        handle = FakeHandle(controller.ControllerUnavailable('The controller was disconnected.'))
+        tester = drill.ControllerDrill(self.directory, FakeLibrary(handle=handle))
+        self.addCleanup(tester.close)
+        tester.start()
+        self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'error'))
+        self.assertFalse(tester.snapshot()['running'])
+        self.assertIn('disconnected', tester.snapshot()['error'])
+        self.assertTrue(handle.closed)
+
+    def test_repeated_start_does_not_create_a_second_reader(self):
+        tester = drill.ControllerDrill(self.directory, FakeLibrary())
+        self.addCleanup(tester.close)
+        tester.start()
+        tester.start()
+        self.assertEqual(sum(1 for thread in threading.enumerate()
+                             if thread.name.startswith('controller-drill')), 1)
+
+    def test_missing_controller_degrades_to_an_error(self):
+        tester = drill.ControllerDrill(self.directory, FakeLibrary(devices=[]))
+        self.addCleanup(tester.close)
+        tester.start()
+        self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'error'))
+        self.assertIn('No XInput controller', tester.snapshot()['error'])

@@ -6,8 +6,13 @@ agree, and every coordinate is relative to the player currently under the
 cursor (the player-oriented Manual Cursor Change rule).
 """
 import math
+from pathlib import Path
 import random
 import statistics
+import threading
+import time
+
+from . import controller
 
 PITCH_WIDTH = 100.0
 PITCH_HEIGHT = 68.0
@@ -223,3 +228,132 @@ class DrillEngine:
                 'result': dict(self.result) if self.result else None,
                 'axes': dict(self.axes),
                 'summary': summarize(self.results)}
+
+
+DRILL_READ_TIMEOUT_MS = 50
+PUBLISH_INTERVAL = 1 / 30
+
+
+class ControllerDrill:
+    """Claims the XInput interface and publishes the drill state."""
+
+    def __init__(self, directory, library=None, rng=None, reps=DRILL_REPS, clock=time.monotonic):
+        self.directory = Path(directory)
+        self.live_path = self.directory / 'controller-drill.json'
+        self.library = library
+        self.rng = rng
+        self.reps = reps
+        self.clock = clock
+        self.thread = None
+        self.stop_event = threading.Event()
+        self.active = False
+        self.error = None
+        self.started_at = None
+        self.phase_override = None
+        self.engine = DrillEngine(rng=self.rng, reps=self.reps)
+        self.last_publish = 0.0
+        self.published = {**self.engine.state(),
+                          'running': False, 'phase': 'idle', 'error': None,
+                          'started_at': None, 'updated_at': None, 'geometry': 'player',
+                          'pitch': {'width': PITCH_WIDTH, 'height': PITCH_HEIGHT}}
+
+    def start(self):
+        if self.thread is not None and self.thread.is_alive():
+            return
+        self.stop_event.clear()
+        self.error = None
+        self.phase_override = None
+        self.engine = DrillEngine(rng=self.rng, reps=self.reps)
+        self.started_at = time.time()
+        self.last_publish = 0.0
+        self.thread = threading.Thread(target=self.run, name='controller-drill', daemon=True)
+        self.thread.start()
+
+    def run(self):
+        library = self.library or controller.Library()
+        self.library = library
+        handle = None
+        try:
+            devices = library.devices()
+            if not devices:
+                raise controller.ControllerUnavailable(
+                    'No XInput controller is attached. Connect the controller by USB.')
+            device = devices[0]
+            handle = library.open(device, device['interface_number'])
+            self.active = True
+            self.engine.reset(self.clock())
+            self.publish(force=True)
+            while not self.stop_event.is_set():
+                payload = handle.read(DRILL_READ_TIMEOUT_MS)
+                stamp = self.clock()
+                changed = False
+                if payload is not None:
+                    state = controller.decode_report(payload)
+                    if state is not None:
+                        axes = state['axes']
+                        changed = self.engine.observe((axes['right_x'], axes['right_y']), stamp)
+                changed = self.engine.tick(stamp) or changed
+                if self.engine.phase == 'complete':
+                    self.publish(force=True)
+                    break
+                self.publish(force=changed)
+        except controller.ControllerBusy as error:
+            self.finish(str(error))
+        except controller.ControllerUnavailable as error:
+            self.finish(str(error))
+        except Exception as error:
+            self.finish(f'The drill stopped: {error}')
+        finally:
+            if handle is not None:
+                handle.close()
+            self.active = False
+            self.publish(force=True)
+
+    def finish(self, message):
+        self.error = message
+        self.phase_override = 'error'
+        self.active = False
+        self.publish(force=True)
+
+    def stop(self):
+        if self.started_at is None and self.thread is None:
+            return
+        self.active = False
+        self.stop_event.set()
+        thread = self.thread
+        if thread is not None and thread.is_alive() and thread is not threading.current_thread():
+            thread.join(timeout=1.0)
+        self.thread = None
+        if self.phase_override != 'error' and self.engine.phase != 'complete':
+            self.phase_override = 'stopped'
+        self.publish(force=True)
+
+    def set_enabled(self, enabled):
+        if enabled:
+            self.start()
+        else:
+            self.stop()
+
+    def publish(self, force=False):
+        now = self.clock()
+        if not force and now - self.last_publish < PUBLISH_INTERVAL:
+            return
+        self.last_publish = now
+        self.published = {**self.engine.state(),
+                          'running': self.active,
+                          'phase': self.phase_override or self.engine.phase,
+                          'error': self.error,
+                          'started_at': self.started_at,
+                          'updated_at': time.time(),
+                          'geometry': 'player',
+                          'pitch': {'width': PITCH_WIDTH, 'height': PITCH_HEIGHT}}
+        try:
+            controller.save_live(self.live_path, self.published)
+        except OSError as error:
+            self.error = self.error or f'The drill could not write its live file: {error}'
+
+    def snapshot(self):
+        return dict(self.published)
+
+    def close(self):
+        self.stop()
