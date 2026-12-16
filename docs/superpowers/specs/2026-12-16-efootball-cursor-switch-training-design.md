@@ -243,7 +243,8 @@ can both publish:
 - `path` is the players visited this rep, in order, for the pitch trail.
 - `hop` is the last resolved flick; `outcome` is `switch` or `none`.
 - `result` appears when the rep ends: `{outcome, score, hops, par, duration_ms,
-  reaction_ms, error_deg}` where the times/errors are means over the rep's flicks.
+  reaction_ms, error_deg, max_error_deg}` where the times/errors are means over the
+  rep's flicks and `max_error_deg` is the worst flick error (null when no flick).
 - During `waiting`, `start`/`current`/`hop` are `null`, `players` and `path` are empty,
   `target` and `result` are `null`.
 - Published immediately on prompt, each hop, and each result, and at 30 Hz in between.
@@ -271,7 +272,9 @@ prompt/result line, summary cards.
 - While prompting: `Switch to 9 · par 2 hops` and `hop 1/2` if a hop already happened.
 - After a hop: `→ 7 · 312 ms · 6°` with the hop number, coloured cyan for `switch`,
   grey for `none`.
-- Rep result: `1.24 s · 2/2 hops · score 89` with `clean`/`rough`/`timeout` colouring.
+- Rep result: `1.24 s · 2/2 hops · score 89` with `clean`/`rough`/`timeout` colouring;
+  when the outcome is `rough`, the label also gives the reason (`max flick error 31°`,
+  `wasted flick`, or the hop count when above par).
 - Summary card adds `mean hops` and `perfect routes`.
 - Start is disabled when no device is attached or another app owns the interface;
   `Start drill` also works while the input test is running, because the monitor stops

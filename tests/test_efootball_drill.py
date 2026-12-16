@@ -371,13 +371,29 @@ class EngineTests(unittest.TestCase):
                                         'outcome': 'switch'})
         self.assertEqual(state['result'], {'outcome': 'clean', 'score': 95, 'hops': 2,
                                            'par': 2, 'duration_ms': 700.0,
-                                           'reaction_ms': 300.0, 'error_deg': 0.0})
+                                           'reaction_ms': 300.0, 'error_deg': 0.0,
+                                           'max_error_deg': 0.0})
         self.assertEqual(state['summary']['completed'], 1)
         self.assertEqual(state['summary']['clean'], 1)
         self.assertEqual(state['summary']['score'], 95)
         self.assertEqual(state['summary']['mean_hops'], 2.0)
         self.assertEqual(state['summary']['perfect_routes'], 1)
         self.assertEqual(state['summary']['median_reaction_ms'], 300.0)
+
+    def test_result_reports_max_flick_error_when_only_one_flick_is_inaccurate(self):
+        engine = self.make(TWO_HOP_SCENE)
+        engine.tick(1000.61)
+        first = math.radians(15)
+        self.flick(engine, (math.cos(first), math.sin(first)), 1000.91)
+        self.assertEqual(engine.state()['hop']['error_deg'], 15.0)
+        second = math.radians(-30)
+        self.flick(engine, (math.cos(second), math.sin(second)), 1001.26)
+        state = engine.state()
+        self.assertEqual(state['result']['outcome'], 'rough')
+        self.assertEqual(state['result']['hops'], 2)
+        self.assertEqual(state['result']['par'], 2)
+        self.assertEqual(state['result']['error_deg'], 22.5)
+        self.assertEqual(state['result']['max_error_deg'], 30.0)
 
     def test_peak_vector_beats_the_crossing_report(self):
         engine = self.make(PEAK_SCENE)

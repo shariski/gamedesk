@@ -317,7 +317,7 @@ draws the visited path faintly, moves the `you` cursor after each hop, and shows
 live right-stick vector from the cursor. The prompt line shows the target, par, hop
 count, and the last hop's selected player, reaction, and error colour (cyan for a
 switch, grey for no switch); the rep result shows duration, hops against par, score,
-and outcome. **Again** starts a new session. The session lives only in the live file
+outcome, and for `rough` the reason (worst flick error, wasted flick, or extra hop). **Again** starts a new session. The session lives only in the live file
 and the tab; it is not written to match history and cannot be exported.
 
 Start each session with the right stick centred. The controller reports only when its

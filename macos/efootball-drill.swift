@@ -32,6 +32,7 @@ struct DrillResult: Decodable {
     var duration_ms: Double?
     var reaction_ms: Double?
     var error_deg: Double?
+    var max_error_deg: Double?
 }
 
 struct DrillSummary: Decodable {
@@ -161,6 +162,19 @@ func drillResultLine(_ result: DrillResult, livePar: Int?) -> String {
     let hops = result.hops ?? 0
     let par = result.par ?? livePar ?? 0
     return "\(drillSeconds(result.duration_ms)) · \(hops)/\(par) hops · score \(drillInt(result.score))"
+}
+
+func drillOutcomeText(_ result: DrillResult, livePar: Int?) -> String {
+    let outcome = result.outcome ?? ""
+    guard outcome == "rough" else { return outcome }
+    let par = result.par ?? livePar ?? 0
+    if let hops = result.hops, par > 0, hops > par {
+        return "rough · \(hops)/\(par) hops"
+    }
+    if let maxError = result.max_error_deg, maxError > 22.5 {
+        return "rough · max flick error \(drillDegrees(maxError))"
+    }
+    return "rough · wasted flick"
 }
 
 struct DrillPitch: View {
@@ -404,7 +418,7 @@ struct DrillWorkspace: View {
                 HStack(spacing: 10) {
                     Text(drillResultLine(result, livePar: live?.par))
                         .font(.title3.monospaced())
-                    Text(result.outcome ?? "")
+                    Text(drillOutcomeText(result, livePar: live?.par))
                         .font(.callout.bold())
                         .foregroundStyle(drillOutcomeColor(result.outcome))
                 }

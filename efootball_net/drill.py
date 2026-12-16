@@ -417,6 +417,7 @@ class DrillEngine:
             'duration_ms': round((now - self.rep_started_at) * 1000, 1),
             'reaction_ms': round(statistics.fmean(reactions), 1) if reactions else None,
             'error_deg': round(statistics.fmean(errors), 1) if errors else None,
+            'max_error_deg': round(max(errors), 1) if errors else None,
         }, now)
 
     def _timeout_rep(self, now):
@@ -433,6 +434,7 @@ class DrillEngine:
             'duration_ms': round((now - self.rep_started_at) * 1000, 1),
             'reaction_ms': round(statistics.fmean(reactions), 1) if reactions else None,
             'error_deg': round(statistics.fmean(errors), 1) if errors else None,
+            'max_error_deg': round(max(errors), 1) if errors else None,
         }, now)
 
     def _record_result(self, result, now):
