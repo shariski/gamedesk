@@ -1,0 +1,250 @@
+{
+  "date": "2026-11-22",
+  "method": "Same animated AppKit source, three sequential 12 second H.264/AAC recordings at 720p60 target. Pacing measured from sorted packet PTS between seconds 1 and 11, excluding initial startup. CPU time/RSS sampled with ps; 100 percent CPU means one core.",
+  "limitations": [
+    "Synthetic source, not eFootball gameplay; not a guarantee of no stutter under GPU saturation.",
+    "Single short run per setting; CPU/RSS differences are descriptive, not statistically established improvements.",
+    "RSS excludes some shared video surfaces and is not total process footprint. GPU cost is not isolated.",
+    "A roughly 335 ms gap remained in the longer display-cadence run. Steady cadence improved, but this is not a complete fix for all source/capture stalls."
+  ],
+  "runs": [
+    {
+      "label": "cadence-baseline-q3",
+      "pacing": {
+        "steady_fps": 55.237,
+        "median_ms": 16.667,
+        "p95_ms": 20.0,
+        "p99_ms": 21.667,
+        "max_ms": 350.0,
+        "gaps_over_25ms": 2
+      },
+      "processes": {
+        "GameDeskCapture": {
+          "peak_rss_mib": 36.73,
+          "cpu_percent_one_core": 2.72
+        },
+        "Python": {
+          "peak_rss_mib": 27.14,
+          "cpu_percent_one_core": 0.43
+        },
+        "WindowServer": {
+          "peak_rss_mib": 110.17,
+          "cpu_percent_one_core": 43.13
+        }
+      },
+      "events": [
+        {
+          "capture_interval_seconds": 0.016666666666666666,
+          "capture_pid": 56649,
+          "display_refresh_rates": [
+            60
+          ],
+          "frame_diagnostics": false,
+          "height": 720,
+          "microphone": false,
+          "output": "/var/folders/5r/rgj02zcn5kz69hl7n21y1r240000gn/T/gamedesk-record-audit-pre63fj5/cadence-baseline-q3.mp4",
+          "pacing": "capped",
+          "phase": "recording",
+          "pixel_format": "BGRA",
+          "queue_depth": 3,
+          "seconds": 12,
+          "target_fps": 60,
+          "width": 1280,
+          "window_id": 10982
+        },
+        {
+          "bytes": 228268,
+          "capture_pid": 56649,
+          "duration": 12,
+          "output": "/var/folders/5r/rgj02zcn5kz69hl7n21y1r240000gn/T/gamedesk-record-audit-pre63fj5/cadence-baseline-q3.mp4",
+          "phase": "finished",
+          "reason": "duration_limit",
+          "screen_callbacks": 0
+        }
+      ]
+    },
+    {
+      "label": "cadence-control-q5",
+      "pacing": {
+        "steady_fps": 55.21,
+        "median_ms": 16.667,
+        "p95_ms": 20.0,
+        "p99_ms": 21.667,
+        "max_ms": 353.333,
+        "gaps_over_25ms": 2
+      },
+      "processes": {
+        "GameDeskCapture": {
+          "peak_rss_mib": 36.73,
+          "cpu_percent_one_core": 2.73
+        },
+        "Python": {
+          "peak_rss_mib": 27.16,
+          "cpu_percent_one_core": 0.43
+        },
+        "WindowServer": {
+          "peak_rss_mib": 110.28,
+          "cpu_percent_one_core": 43.52
+        }
+      },
+      "events": [
+        {
+          "capture_interval_seconds": 0.016666666666666666,
+          "capture_pid": 56676,
+          "display_refresh_rates": [
+            60
+          ],
+          "frame_diagnostics": false,
+          "height": 720,
+          "microphone": false,
+          "output": "/var/folders/5r/rgj02zcn5kz69hl7n21y1r240000gn/T/gamedesk-record-audit-pre63fj5/cadence-control-q5.mp4",
+          "pacing": "capped",
+          "phase": "recording",
+          "pixel_format": "BGRA",
+          "queue_depth": 5,
+          "seconds": 12,
+          "target_fps": 60,
+          "width": 1280,
+          "window_id": 10982
+        },
+        {
+          "bytes": 240798,
+          "capture_pid": 56676,
+          "duration": 12,
+          "output": "/var/folders/5r/rgj02zcn5kz69hl7n21y1r240000gn/T/gamedesk-record-audit-pre63fj5/cadence-control-q5.mp4",
+          "phase": "finished",
+          "reason": "duration_limit",
+          "screen_callbacks": 0
+        }
+      ]
+    },
+    {
+      "label": "cadence-display-q5",
+      "pacing": {
+        "steady_fps": 60.0,
+        "median_ms": 16.667,
+        "p95_ms": 18.334,
+        "p99_ms": 20.0,
+        "max_ms": 23.333,
+        "gaps_over_25ms": 0
+      },
+      "processes": {
+        "GameDeskCapture": {
+          "peak_rss_mib": 36.73,
+          "cpu_percent_one_core": 3.11
+        },
+        "Python": {
+          "peak_rss_mib": 27.05,
+          "cpu_percent_one_core": 0.43
+        },
+        "WindowServer": {
+          "peak_rss_mib": 110.27,
+          "cpu_percent_one_core": 44.13
+        }
+      },
+      "events": [
+        {
+          "capture_interval_seconds": 0,
+          "capture_pid": 56702,
+          "display_refresh_rates": [
+            60
+          ],
+          "frame_diagnostics": false,
+          "height": 720,
+          "microphone": false,
+          "output": "/var/folders/5r/rgj02zcn5kz69hl7n21y1r240000gn/T/gamedesk-record-audit-pre63fj5/cadence-display-q5.mp4",
+          "pacing": "display",
+          "phase": "recording",
+          "pixel_format": "BGRA",
+          "queue_depth": 5,
+          "seconds": 12,
+          "target_fps": 60,
+          "width": 1280,
+          "window_id": 10982
+        },
+        {
+          "bytes": 234871,
+          "capture_pid": 56702,
+          "duration": 12,
+          "output": "/var/folders/5r/rgj02zcn5kz69hl7n21y1r240000gn/T/gamedesk-record-audit-pre63fj5/cadence-display-q5.mp4",
+          "phase": "finished",
+          "reason": "duration_limit",
+          "screen_callbacks": 0
+        }
+      ]
+    }
+  ],
+  "resource_confirmation_runs": [
+    {
+      "label": "cadence-resource-old",
+      "pacing": {
+        "steady_fps": 56.062,
+        "p95_ms": 20.0,
+        "p99_ms": 21.667,
+        "max_ms": 331.667,
+        "gaps_over_25ms": 1
+      },
+      "processes": {
+        "GameDeskCapture": {
+          "peak_rss_mib": 36.72,
+          "cpu_percent_one_core": 2.67
+        },
+        "Python": {
+          "peak_rss_mib": 27.14,
+          "cpu_percent_one_core": 0.2
+        },
+        "WindowServer": {
+          "peak_rss_mib": 110.17,
+          "cpu_percent_one_core": 42.37
+        }
+      },
+      "device_wide_gpu": {
+        "average_percent": 44.47,
+        "max_percent": 49
+      },
+      "note": "GPU values cover the whole desktop; sequential runs are not an isolated GPU benchmark."
+    },
+    {
+      "label": "cadence-resource-new",
+      "pacing": {
+        "steady_fps": 58.949,
+        "p95_ms": 20.0,
+        "p99_ms": 20.0,
+        "max_ms": 335.0,
+        "gaps_over_25ms": 1
+      },
+      "processes": {
+        "GameDeskCapture": {
+          "peak_rss_mib": 36.78,
+          "cpu_percent_one_core": 2.88
+        },
+        "Python": {
+          "peak_rss_mib": 27.22,
+          "cpu_percent_one_core": 0.2
+        },
+        "WindowServer": {
+          "peak_rss_mib": 110.22,
+          "cpu_percent_one_core": 43.68
+        }
+      },
+      "device_wide_gpu": {
+        "average_percent": 42.74,
+        "max_percent": 47
+      },
+      "note": "GPU values cover the whole desktop; sequential runs are not an isolated GPU benchmark."
+    }
+  ],
+  "applied_profile": {
+    "capture_width": 1280,
+    "capture_height": 720,
+    "capture_fps": 60,
+    "capture_queue_depth": 5,
+    "capture_pacing": "display",
+    "frame_diagnostics": false,
+    "upload_raw": true
+  },
+  "regression_validation": {
+    "python_tests_passed": 74,
+    "native_pacing_guards_passed": true
+  }
+}

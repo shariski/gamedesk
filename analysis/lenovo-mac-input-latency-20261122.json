@@ -1,0 +1,120 @@
+{
+  "date": "2026-11-22",
+  "windows_device": "Lenovo i7-7700HQ GTX 1050 Ti/Intel HD 630",
+  "windows_output": "2560x1600 at 60 Hz",
+  "windows_controller": "Xbox 360-compatible device, VID 0284 PID 028C",
+  "windows_presentmon_baseline": {
+    "version": "2.6.0",
+    "duration_seconds": 8,
+    "scene": "Initial active eFootball session, before Training.",
+    "present_mode": {
+      "Hardware Composed: Independent Flip": 475
+    },
+    "present_to_display": {
+      "count": 475,
+      "median_ms": 24.94,
+      "p95_ms": 34.65
+    },
+    "present_interval": {
+      "count": 475,
+      "median_ms": 16.65,
+      "p95_ms": 17.82
+    },
+    "display_change": {
+      "count": 475,
+      "median_ms": 16.6,
+      "p95_ms": 16.63
+    }
+  },
+  "mac_presentation_report": "mac-latency-stages-20261122.json",
+  "mac_presentation_median_ms": 48.38,
+  "limitations": [
+    "Different machines, graphics stacks, displays, and scenes.",
+    "Windows PresentMon present-to-display and the macOS tracing boundary are analogous platform-specific measurements."
+  ],
+  "windows_training": {
+    "without_software_capture_before": {
+      "frames": 324,
+      "not_displayed": 0,
+      "present_modes": {
+        "Hardware Composed: Independent Flip": 324
+      },
+      "present_to_display": {
+        "median_ms": 33.13,
+        "p95_ms": 40.91
+      },
+      "present_interval": {
+        "median_ms": 16.96,
+        "p95_ms": 28.5
+      },
+      "display_change": {
+        "median_ms": 16.6,
+        "p95_ms": 33.21
+      }
+    },
+    "with_windows_graphics_capture": {
+      "frames": 702,
+      "not_displayed": 0,
+      "present_modes": {
+        "Hardware: Independent Flip": 40,
+        "Hardware Composed: Independent Flip": 662
+      },
+      "present_to_display": {
+        "median_ms": 37.98,
+        "p95_ms": 48.56
+      },
+      "present_interval": {
+        "median_ms": 40.33,
+        "p95_ms": 49.4
+      },
+      "display_change": {
+        "median_ms": 33.34,
+        "p95_ms": 49.89
+      }
+    },
+    "without_software_capture_after": {
+      "frames": 428,
+      "not_displayed": 0,
+      "present_modes": {
+        "Hardware Composed: Independent Flip": 428
+      },
+      "present_to_display": {
+        "median_ms": 36.76,
+        "p95_ms": 43.08
+      },
+      "present_interval": {
+        "median_ms": 17.04,
+        "p95_ms": 28.96
+      },
+      "display_change": {
+        "median_ms": 16.6,
+        "p95_ms": 33.21
+      }
+    },
+    "conclusion": "WGC reduced the game presentation cadence from roughly 59 FPS to 25 FPS, and the original cadence returned after it stopped.",
+    "end_to_end_measurement_status": "Windows software-capture trials are confounded by capture-induced frame pacing changes. No uninstrumented input-to-visible-motion latency is claimed."
+  },
+  "windows_later_fps_drop": {
+    "screen_capture_active": false,
+    "seconds": 10,
+    "frames": 429,
+    "present_frame_median_ms": 21.7,
+    "median_instantaneous_fps": 46.1,
+    "cpu_busy_median_ms": 21.28,
+    "gpu_busy_median_ms": 20.2,
+    "present_modes": [
+      "Hardware Composed: Independent Flip"
+    ],
+    "working_set_game_mb": 2768,
+    "available_ram_observed_mb": [
+      339,
+      430
+    ],
+    "nvidia_gpu_temp_c": [
+      80,
+      81
+    ],
+    "nvidia_thermal_or_power_slowdown_active": false,
+    "limitations": "Scene at time of later measurement was not verified. CPU temperature and precise in-game render resolution were not measured."
+  }
+}

@@ -1,0 +1,43 @@
+.united-report .audit-hero h1 {
+  font-size: clamp(2.85rem, 5.5vw, 5.5rem);
+  line-height: .92;
+}
+.united-report .report-image {
+  display: block;
+  margin-top: .65rem;
+}
+.united-report .united-goal {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(.8rem, 2.5vw, 2rem);
+}
+.united-report .united-goal .film-key {
+  margin-top: .2rem;
+}
+.united-report .film-key li + li {
+  margin-top: .55rem;
+}
+.united-report .frame-sequence {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .7rem;
+  padding: 0;
+  margin-top: 1rem;
+}
+.united-report .support-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.united-report :target.film-card {
+  border-color: var(--lime);
+}
+@media (max-width: 850px) {
+  .united-report .support-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 710px) {
+  .united-report .united-goal,
+  .united-report .frame-sequence,
+  .united-report .support-grid {
+    grid-template-columns: 1fr;
+  }
+}

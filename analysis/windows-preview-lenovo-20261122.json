@@ -1,0 +1,128 @@
+{
+  "date": "2026-11-22",
+  "machine": {
+    "windows_build": 19045,
+    "cpu": "Intel Core i7-7700HQ",
+    "memory_gib": 7.9,
+    "graphics": ["NVIDIA GeForce GTX 1050 Ti", "Intel HD Graphics 630"]
+  },
+  "network_loopback": [
+    {
+      "family": "IPv4",
+      "detected_gap_ms": 658.2748,
+      "time_to_sample_after_packet_return_ms": 366.732,
+      "lost_trace_events": 0,
+      "steady_before_and_after": true
+    },
+    {
+      "family": "IPv6",
+      "detected_gap_ms": 700.6834,
+      "time_to_sample_after_packet_return_ms": 361.6883,
+      "lost_trace_events": 0,
+      "steady_before_and_after": true
+    }
+  ],
+  "desktop": {
+    "collector_pipe_started_and_stopped": true,
+    "hotkeys_registered": true,
+    "overlay_width_pixels": 508,
+    "overlay_height_pixels": 133,
+    "scale_percent": 175
+  },
+  "synthetic_capture": [
+    {"target_fps": 30, "width": 1280, "height": 720, "decoded_frames": 340, "duration_s": 12.068667, "buffer_drops": 4},
+    {"target_fps": 60, "width": 1280, "height": 720, "decoded_frames": 511, "duration_s": 10.0267, "buffer_drops": 35}
+  ],
+  "initial_efootball_window": {
+    "presentmon_version": "2.6.0",
+    "sample_seconds_per_profile": 12,
+    "scene": "Initial eFootball window, with no match started by the test",
+    "limitations": "One run per profile. Foreground focus was not verified during measurements. A later check found eFootball in the background. The overlay used demo samples and the collector was idle.",
+    "presentation_mode": "Composed: Flip",
+    "metrics": [
+      {"profile": "baseline", "frames": 652, "p95_ms": 35.377, "p99_ms": 47.2605, "displayed_p99_ms": 50.1971},
+      {"profile": "overlay_demo", "frames": 645, "p95_ms": 34.9263, "p99_ms": 47.9036, "displayed_p99_ms": 50.1781},
+      {"profile": "wgc_capture_30_fps_target", "frames": 547, "p95_ms": 45.189, "p99_ms": 68.7716, "displayed_p99_ms": 66.6736}
+    ],
+    "capture_submitted_frames": 35,
+    "capture_buffer_drops": 685,
+    "capture_frame_span_seconds": 17.5135963
+  },
+  "window_capture_hardware_probe": {
+    "ffmpeg": "9.1 Gyan essentials Windows x64",
+    "capture": "Windows Graphics Capture on the pattern window",
+    "encoder": "h264_mf with hardware encoding required",
+    "width": 1280,
+    "height": 720,
+    "frames_decoded": 240,
+    "duration_seconds": 8,
+    "fps": 30,
+    "video_only": true,
+    "gameplay_frame_time_verified": false,
+    "limitations": "The GPU resizes the frame before download for NV12 conversion. Direct GPU texture paths failed on the current Lenovo driver combination."
+  },
+  "window_capture_hardware_game_measurement": {
+    "scene": "eFootball menu",
+    "presentmon_version": "2.6.0",
+    "seconds_per_frame_time_sample": 12,
+    "foreground_verified": false,
+    "limitations": "The interactive PowerShell test runner took foreground focus. These results verify video output and describe a focus-confounded performance run. Use the focused tests for frame-time comparisons.",
+    "capture_video": {
+      "width": 1280,
+      "height": 720,
+      "frames_decoded": 600,
+      "duration_seconds": 20,
+      "fps": 30
+    },
+    "game_metrics": [
+      {"profile": "baseline", "frames": 714, "p50_ms": 16.6989, "p95_ms": 20.7565, "p99_ms": 24.1013},
+      {"profile": "window_recording", "frames": 366, "p50_ms": 34.0583, "p95_ms": 49.9903, "p99_ms": 60.6632},
+      {"profile": "baseline_after", "frames": 715, "p50_ms": 16.7247, "p95_ms": 19.9857, "p99_ms": 23.2644},
+      {"profile": "intel_window_capture_without_encoding", "frames": 303, "p50_ms": 38.3235, "p95_ms": 54.4582, "p99_ms": 64.9616},
+      {"profile": "nvidia_window_capture_without_encoding", "frames": 426, "p50_ms": 26.6348, "p95_ms": 38.0016, "p99_ms": 49.5568}
+    ]
+  },
+  "focused_desktop_duplication_measurement": {
+    "scene": "eFootball menu",
+    "game_window_px": [2560, 1600],
+    "capture_size_px": [1152, 720],
+    "capture_target_fps": 30,
+    "foreground_verified": true,
+    "capture": "Desktop Duplication through the Intel adapter with Quick Sync H.264 encoding",
+    "output": "Encoded to null for the benchmark. No screen recording was saved.",
+    "seconds_per_frame_time_sample": 12,
+    "metrics": [
+      {"profile": "baseline", "frames": 715, "p50_ms": 16.6769, "p95_ms": 18.5612, "p99_ms": 23.3607, "displayed_p99_ms": 16.8533},
+      {"profile": "duplication_with_encoding", "frames": 394, "p50_ms": 31.0824, "p95_ms": 46.1567, "p99_ms": 57.4774, "displayed_p99_ms": 49.9718}
+    ]
+  },
+  "focused_window_capture_without_encoding": {
+    "scene": "eFootball menu",
+    "foreground_at_start_and_end": true,
+    "capture": "Windows Graphics Capture on the NVIDIA adapter at a 720p30 output target",
+    "output": "GPU frames to null. No encoder or output file.",
+    "seconds_per_frame_time_sample": 12,
+    "metrics": {"frames": 466, "p50_ms": 24.2848, "p95_ms": 34.472, "p99_ms": 37.7918, "displayed_p99_ms": 33.8304}
+  },
+  "focused_low_rate_desktop_duplication_measurement": {
+    "scene": "eFootball menu",
+    "game_window_px": [2560, 1600],
+    "capture_size_px": [864, 540],
+    "capture_target_fps": 15,
+    "foreground_verified": true,
+    "capture": "Desktop Duplication capped at the source, with Quick Sync H.264 encoding",
+    "output": "Encoded to null. The encoder completed 270 frames without errors.",
+    "seconds_per_frame_time_sample": 12,
+    "metrics": [
+      {"profile": "baseline", "frames": 715, "p50_ms": 16.6859, "p95_ms": 18.5682, "p99_ms": 23.4347, "displayed_p99_ms": 16.8313},
+      {"profile": "duplication_with_encoding", "frames": 454, "p50_ms": 25.7248, "p95_ms": 46.9606, "p99_ms": 54.1041, "displayed_p99_ms": 49.8505}
+    ]
+  },
+  "quick_sync_encoder": {
+    "input": "FFmpeg testsrc2 1280x720 at 60 FPS",
+    "encoder": "h264_qsv on a D3D11 device selected by Intel vendor ID",
+    "frames": 240,
+    "elapsed_seconds": 3.17,
+    "includes_desktop_capture": false
+  }
+}

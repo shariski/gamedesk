@@ -1,0 +1,114 @@
+.film-audit {
+  --film-accent: #a4e8cd;
+}
+
+.film-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  align-items: center;
+  gap: clamp(1.2rem, 4vw, 3rem);
+  padding-top: clamp(2.2rem, 6vw, 5rem);
+}
+
+.film-hero h1 em, .film-hero .kicker { color: var(--film-accent); }
+.film-source-panel, .film-insight, .film-case, .film-case-group {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.film-source-panel, .film-insight, .film-case-group { padding: clamp(.95rem, 2.2vw, 1.4rem); }
+.film-source-panel { border-top: 3px solid var(--film-accent); }
+.film-source-panel h2 { font-size: clamp(2.05rem, 4vw, 3.15rem); }
+.film-source-panel p + p, .film-source-panel h2 + p { margin-top: .65rem; }
+.film-source-panel p:not(.kicker), .film-note, .film-case dd, .film-chapter > p { color: var(--muted); }
+.film-note { margin-top: .8rem; }
+.film-audit .metrics { margin-top: 1.5rem; }
+
+.film-chapter { margin-top: clamp(1.9rem, 5vw, 3.6rem); }
+.film-chapter > h3 { font: 700 clamp(2rem, 4vw, 2.7rem)/1.05 var(--display); }
+.film-chapter > p { max-width: 64ch; margin: .5rem 0 1rem; }
+.film-insight {
+  margin: 1rem 0;
+  border-left: 3px solid var(--film-accent);
+}
+.film-insight > header { margin-bottom: .85rem; }
+.film-insight h4 { margin: .25rem 0 .4rem; font: 700 clamp(1.5rem, 3vw, 2rem)/1.12 var(--display); }
+.film-eyebrow { color: var(--film-accent); font-size: .8rem; font-weight: 650; }
+.film-scene-layout {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: clamp(.85rem, 2.8vw, 1.6rem);
+}
+.film-media { margin: 0; }
+.film-media video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #080c09;
+  border-radius: 6px;
+}
+.film-media figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .25rem .85rem;
+  margin-top: .38rem;
+  color: var(--muted);
+  font-size: .82rem;
+}
+.film-reading { max-width: 58ch; }
+.film-reading p { margin: 0 0 .65rem; line-height: 1.6; color: var(--muted); }
+.film-reading strong { color: var(--text); }
+.film-reading > a { display: inline-block; padding-block: .22rem; font-size: .86rem; }
+.film-audit caption { padding: .58rem .82rem; text-align: left; background: var(--raised); font-weight: 700; }
+.film-audit th[scope="row"] { background: var(--panel); }
+.film-audit td { font-variant-numeric: tabular-nums; }
+.film-audit td, .film-audit th { vertical-align: top; }
+.film-audit table td a { white-space: nowrap; }
+.film-audit .film-cards-table td { min-width: 12rem; }
+
+.film-case-group { margin-top: 1rem; }
+.film-case-group > summary, .film-case > summary {
+  cursor: pointer;
+  padding-block: .55rem;
+  font-weight: 750;
+}
+.film-case-group > summary { font-size: 1.14rem; color: var(--film-accent); }
+.film-case-group > p { margin: .35rem 0 .65rem; }
+.film-case {
+  margin: .6rem 0;
+  background: var(--bg);
+  padding-inline: .85rem;
+}
+.film-case:target { outline: 2px solid var(--film-accent); outline-offset: 2px; }
+.film-case > summary small { color: var(--muted); font-weight: 500; }
+.film-media-label {
+  display: inline-block;
+  padding: .08rem .35rem;
+  border: 1px solid var(--line);
+  border-radius: .25rem;
+  color: var(--film-accent);
+  font-size: .76rem;
+}
+.film-case dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: .35rem .7rem;
+  margin: 0;
+}
+.film-case dt { color: var(--film-accent); font-weight: 700; }
+.film-case dd { margin: 0; }
+.film-case .film-scene-layout { padding: .35rem 0 .85rem; }
+.film-case .film-case-link { margin: .5rem 0 .8rem; }
+.film-case-link code { overflow-wrap: anywhere; }
+.film-audit .methodology details { margin-block: 1rem; }
+.film-audit .methodology summary { cursor: pointer; color: var(--lime); font-weight: 700; }
+
+@media (max-width: 760px) {
+  .film-scene-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .film-hero { grid-template-columns: 1fr; }
+}

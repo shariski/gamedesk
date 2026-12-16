@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "width": 320,
+  "height": 180,
+  "patterns": [
+    {
+      "name": "opponent_intro",
+      "min_correlation": 0.77,
+      "max_error": 18,
+      "patches": [
+        {
+          "rect": [
+            112,
+            114,
+            149,
+            120
+          ],
+          "gray": "AQEAAQAAAgMFCAgICAkJCQgICAgICAkICAgICAgICAgICQoJCAEOJg8FCSUfBwkLDRweFwkLDQkOKB8dEAwLDAwNCQ0OHiIcDAgCMCYbODI9OTY1NDFIOD0qNj4hG0UqSDg2NTs3Pic9QEtBRycIAjMdIjVBQEFJO0EZOTM9S0NGJxIxQDw1K0g+PzQ7TjU6NjU0CAIWMR4wJCorLCUpKygqITUfNBgTNConKxoqLiciMkpCLCsjIwkBAgMEAwMEAwMDCQsJCQkKCQsKCQoKCgoKCgsKCxIqIQsKCwoI"
+        },
+        {
+          "rect": [
+            172,
+            114,
+            209,
+            120
+          ],
+          "gray": "CQoKCgoKCwoHAgICAwIAAAAAAgIDAgABBwsLBwEAAgIBAQAAABUrFg0TKiYODAcIGRkSAgMEAQcjGRcIBQcODQoCBQkYHBYDAAA0LCE9N0M+OzYzLkc0OCUxOhwVQiVENDIxOzc7Izc7Rj1DIQEANyIoOkRERk09QBQ2MDlIP0MjCiw8ODEkRT4/MThLMDUwLy4CAB02JTQoLi4yKionIyYcMBgvFA4vJiImEiMsJR0vSD8mJhscAgAJCgoLCwsLCwsLBwMDAgICAwICBAMCAwIEBAQEDCUcBQMCAgEA"
+        },
+        {
+          "rect": [
+            31,
+            142,
+            43,
+            148
+          ],
+          "gray": "Hx8fHx8fHyAfHx8fHx8fHx8fHx8/cU0mHx8fHx8fHx9psKR2Hx8fHx8fHx9qwp2WHx8fHx8fHx5LX2x3Hx8fHx8fHx8gICAg"
+        },
+        {
+          "rect": [
+            259,
+            142,
+            271,
+            148
+          ],
+          "gray": "Hx8gHx8fHx8gHx8gKCddOiQlJFtKV2BUmI6WkFlmKYaMrraIn5+ovk1EIWOMsbhOaWhpZ1heI0dbc344ISEgICEiHiAgICEf"
+        }
+      ]
+    },
+    {
+      "name": "post_match",
+      "min_correlation": 0.77,
+      "max_error": 22,
+      "patches": [
+        {
+          "rect": [
+            190,
+            11,
+            209,
+            16
+          ],
+          "gray": "FTQaBAgtLQ0uLyoJBAMBAwEAAD1rOzQ/Z2UTXVtTVF5XNlMlAwBAcklaZWlnDUFAZW5pY315QQMBLjEfZVpUWxMxMkxRSURTYygDAAcJBgsKCQwGBwcJCQgICg4GAwE="
+        },
+        {
+          "rect": [
+            34,
+            31,
+            50,
+            48
+          ],
+          "gray": "/////////fr+/v7+/v///////////Ni56vv8/f3+//////////Ssk67q+/z9/f7////////93J6OrOr5/P3+/////////vramour6fz9/v/+/v39/f39+tmaiKnt+/7+/fn4+Pj5+Pf115ab5Pj9/vS1o6SkpKOkpsfa2sG17v3wlX1+fX5+fYCd57yCiOL8+NDGxsbGxsbH27h/frr4//z7/Pz8/Pv68rh7erfz/v/+/v39/f389LZ4ebX0/v///v7+/v7+87NzdLT0/f7////////9+LRycLP2/////////////vKXcrPz/v/////////////+5MXz/f7//////////////vv7/f3///////8="
+        },
+        {
+          "rect": [
+            37,
+            49,
+            48,
+            55
+          ],
+          "gray": "/vf8+v7+/v/9+//yg7yw4dje48us9+5ye4qIf6J0rYr17o6DdX6XrGbAnPj40dzH0b/Oz9jI9/////7//v7+////"
+        }
+      ]
+    },
+    {
+      "name": "league_menu",
+      "min_correlation": 0.8,
+      "max_error": 22,
+      "patches": [
+        {
+          "rect": [
+            17,
+            35,
+            51,
+            50
+          ],
+          "gray": "KCgpKSkoKSkpKSgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCkoKSwsLCwpKCkoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCkqME1sWlVuTzEpKSgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoNWqIhFpVg4htOSkoKCgoKCgoKCgoKCgoKCgoKCgoKCgoL2iFZj0uLj1jhWwyKCgoKCgoKCgoKCgoKCgoKCgoKCgoKEmBZDJBNyopLl6CTyooKCgoKCgoKCgoKCgoKCgoKSkoKCtieTssYHJNMSo4d2csKDJubjUwKkdnVGAwL05BL0diLigvamowK159eWdBL2ZwMSgvjZKDlT1xzbqsd5iplZWEuYAsLmhmLipbeXdpQy9hbTAoKXJ/oKRRcKuippvDoZSVbp2bMStcbDcqV2pNMSk1aV4sKChTWWl/N1NbQHB4imdugWxqay0pRGxRLj83KiksT2xIKSgpKSkpKigpKSgpKSopKSoqKiooKC9XZ080KyszTGhZMCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoM1RlYERCX2ZXNiooKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCkvQlJGRFRDLyopKCgoKCgoKCgoKCgoKCgoKCgoKCgo"
+        },
+        {
+          "rect": [
+            114,
+            64,
+            158,
+            73
+          ],
+          "gray": "ISkoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCghKSgoKCkqKiooKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKSgoKCgoKCEoKCgqQ1dVRysoKCkpKSkpKSkqKCgqKSgpKCgoKCgoKCgoKCoqKCgoKCgoISkoKlBtgYFwUSsoLGNRZ0QwOGQzMClId1UuLy8uLi4wLC8tRWYqKCgoKCghKSgpUGtiYWtTKigwsbbNepKEkpSdQnCzqIWZjoqGfpOAnICpmSsoKCgoKCEpKChIc11ZdU8pKDGjoayOtLOiop1WcsWisaqivb2RtbKhg6CWKygoKCgoISkoKEVuWVRuSikoLW48XWiLfHBvakNSZ3FuemB8gV+LfWtOi20qKCgoKCghKSgoPVdJRVc/KCgoKikrKysrKSoqKioqKioqKysrKisrKSksKigoKCgoKCEoKCkqKyoqKyooKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCkoKCgoKCgo"
+        },
+        {
+          "rect": [
+            214,
+            61,
+            271,
+            68
+          ],
+          "gray": "AwUEAwEDBAMDBAMDAgMDAgIDAwMEAwQFAwMDAwICAgIDBAICAgECAQECAQAAAAAAAAAAAAAAAAAAHiQXHQoKHhAKFxMJCAkJBBIkGh0QCRIVCRchHgoHBxEbIAkIBgoHAgICAQAAAAAAAAAAAAAAAAAAOTc1NjEtMyo2LCw2LDM2EyQ5PDMsNjQ+NzM2QjIuKzc/NC00KTojBgMCAAAAAAAAAAAAAAAAAAAAOTM5OTk/NjJCNTk9PDw1GyQ3PzgyQjM2Nis4PEBAOzc2Oj08OTgxBgMCAAAAAAAAAAAAAAAAAAAAJi4cIB8lIB4pIR8qISMgERgyJSEfKx0nIBojLiYmLiAnJCMoHiAfBAIBAAAAAAAAAAAAAAAAAAAABAUFBAQDAwIDAwMEAwQFAwMFAwMDBAQEAwIDBQQEAgICAgMEAwQEAgEAAAAAAAAAAAAAAAAAAAAABgUDAgICAQEBAQICAgIEBAQCAwMCAgMDAgICAgIBAQEBAQICAgICAQEBAAAAAAAAAAAAAAAAAAAA"
+        }
+      ]
+    },
+    {
+      "name": "home_menu",
+      "min_correlation": 0.8,
+      "max_error": 22,
+      "patches": [
+        {
+          "rect": [
+            131,
+            10,
+            143,
+            17
+          ],
+          "gray": "KCgoKCgoKCgoKCgoKCgoKSgoKCgoKCgoLFhZWj0rLywvLikoOJFnhY9ghHSGfTMoMGKQh3WJf5KMhD4oMWxvXlJYdWmXbTAoKCopKSkpKjNLKigo"
+        },
+        {
+          "rect": [
+            170,
+            10,
+            195,
+            17
+          ],
+          "gray": "KCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgpKCgoKCgoKCgoKCgoKCgoKUJjLi4tMCswWzUvLjAwLywuKSgoKCgoKClxnVV+WXxsf5pwhXONjH5sai4oKCgoKCgukqSEclWTm4SJlo6Fe4CHl3UpKCgoKCgoMGRWYXBeeGludFtxW1ZaXINXKCgoKCgoKCgpKSkqKSopKiopKikpKSpJNCgoKA=="
+        },
+        {
+          "rect": [
+            220,
+            10,
+            240,
+            17
+          ],
+          "gray": "KCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCg2aVEvMEs1Li4uLDApKCgoKCgoKEiaX3lymHx2aH9uci8oKCgoKCgoSZdSlXV8dmF+oHWINSgoKCgoKCg9gGZmYWBkR2l3X20wKCgoKCgoKCkqKikpKSopKSopKSgoKCg="
+        },
+        {
+          "rect": [
+            91,
+            145,
+            109,
+            151
+          ],
+          "gray": "AAAAAkWShXY+QBZ9SlJJP1JJAAAAA0WIiGt/YQdfP4xxZo91AAAAAjM4K0R0QwRHKGVTZnVZAAAAAAQEAwg4FgEFAgcHBwkGAAAAAAAAAAIDAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        },
+        {
+          "rect": [
+            142,
+            145,
+            167,
+            151
+          ],
+          "gray": "AAAAAAAAAAADVF00XERfVW9gXDxbM1pjawAAAAAAAAAABGUrPGd8cGxmWl9NjHpESFkAAAAAAAAAAAI4akdtWk5NSlg+UHdSZEFYAAAAAAAAAAAAAgkECAUFBQQIBAUKBAkEBwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      ]
+    }
+  ]
+}

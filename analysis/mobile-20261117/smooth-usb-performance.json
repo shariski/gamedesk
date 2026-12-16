@@ -1,0 +1,133 @@
+{
+  "generated_at_wib": "2026-11-17T02:19:37.895431+07:00",
+  "session": "20261117-020539-c0c2cf",
+  "match_id": "fc8dad79ee81ac8f",
+  "connection": "USB via Mac Ethernet",
+  "destination": "43.218.15.254:5735",
+  "reported_experience": "Smooth with no perceived delay, per user",
+  "capture_partial": true,
+  "analysis_window_start": "2026-11-17T02:06:25.022917+07:00",
+  "analysis_window_end": "2026-11-17T02:13:15.398387+07:00",
+  "research": {
+    "metrics": {
+      "rtt_median_ms": null,
+      "rtt_p95_ms": null,
+      "rtt_peak_ms": null,
+      "rtt_variation_median_ms": null,
+      "rtt_variation_p95_ms": null,
+      "icmp_unanswered_percent": 100.0,
+      "gateway_median_ms": 1.017,
+      "incoming_pps": 24.4,
+      "outgoing_pps": 24.2,
+      "gap_p95_ms": 38.27653527259827,
+      "gap_max_ms": 39.55793380737305,
+      "gap_peak_ms": 44.011831283569336,
+      "incoming_kbps": 2.534,
+      "outgoing_kbps": 2.73225,
+      "gap_over_40_percent": 39.66848628079483,
+      "process_cpu_percent": 70.6625643445555,
+      "process_memory_mb": 618.971136,
+      "display_fps": 59.0,
+      "display_fps_min": 51,
+      "gpu_device_percent": 33.0,
+      "battery_temperature_c": 37.19,
+      "battery_temperature_max_c": 37.5,
+      "auxiliary_port443_active_percent": 46.03670567106881,
+      "game_loss_percent": null,
+      "fps": null,
+      "frame_time_ms": null
+    },
+    "quality": {
+      "window_start": 1794855985.022917,
+      "window_end": 1794856395.398387,
+      "trim_seconds": 45,
+      "snapshots": 388,
+      "icmp_samples": 192,
+      "icmp_replies": 0,
+      "timeline_coverage_percent": 100,
+      "packet_coverage_percent": 100,
+      "capture_running_percent": 100,
+      "largest_snapshot_gap_s": 1.1548810005187988,
+      "capture_counters": {
+        "headers_seen": 22793,
+        "headers_parsed": 22793,
+        "headers_truncated": 0
+      },
+      "device_observations": 387,
+      "phone_display_observations": 387,
+      "phone_battery_observations": 81,
+      "interfaces": [
+        "iPhone USB Ethernet"
+      ],
+      "gateways": [
+        "192.168.1.1"
+      ],
+      "observed_interfaces": [
+        "en2"
+      ],
+      "game_loss_status": "Unavailable: game protocol sequence/acknowledgement semantics have not been validated.",
+      "frame_timing_status": "Unavailable: no validated per-frame measurement source is attached.",
+      "capture_drop_status": "Unavailable: kernel capture drops are not measured per match."
+    },
+    "experience": {
+      "rating": "Smooth",
+      "onset": null,
+      "notes": "User reported this USB match was smooth with no perceived delay. Network capture begins partway through the match after correcting Wi-Fi/USB source selection; earlier phone performance remains in session 20261117-020034-683335.",
+      "updated_at": 1794856676.452747
+    }
+  },
+  "source_metric_summary": {
+    "display_fps": {
+      "source_observations": 407,
+      "median": 59.0,
+      "minimum": 51,
+      "maximum": 60,
+      "p05": 59.0,
+      "p95": 60.0,
+      "samples_below55": 1
+    },
+    "cpu_percent": {
+      "source_observations": 391,
+      "median": 70.56608217307863,
+      "minimum": 51.09225307018119,
+      "maximum": 116.2681517429536,
+      "p05": 59.08726986993976,
+      "p95": 76.46079149997725
+    },
+    "battery_temperature_c": {
+      "source_observations": 81,
+      "median": 37.19,
+      "minimum": 37.09,
+      "maximum": 37.5,
+      "p05": 37.09,
+      "p95": 37.29
+    }
+  },
+  "notes": [
+    "iPhone USB Ethernet capture over USB; packet timing uses the iPhone clock.",
+    "All ICMP RTT, unanswered probes and routes originate on the Mac, not the iPhone.",
+    "Connection label supplied by user: USB via Mac Ethernet. Stop and start a new recording after changing networks.",
+    "Packet arrival gaps do not establish game packet loss or controller-to-screen delay.",
+    "Display FPS is whole-display Core Animation, GPU utilization is whole-device, and CPU/RSS are filtered to the game process.",
+    "Battery temperature is not CPU temperature or a verified thermal-throttling state.",
+    "Phone telemetry is sampled approximately every second; battery/Wi-Fi diagnostics every five seconds. No per-frame input latency is measured.",
+    "Partial match recording: packet collection began around 02:05:40 WIB during an existing match after correcting the recording source from Wi-Fi to USB Ethernet. Network data before that point was not retained by the selected-source collector. Earlier phone performance samples remain in session 20261117-020034-683335."
+  ],
+  "interpretation": {
+    "finding": "First coupled phone-performance reference for a user-reported smooth match. Auxiliary port443 traffic was active around46percent of represented time despite smooth controls, so the earlier five-match association is not sufficient to explain delay.",
+    "limits": [
+      "Network beginning missed due selected-source mismatch, earlier device performance retained separately.",
+      "One-second whole-display FPS and whole-device GPU are not game simulation FPS or touch latency.",
+      "Battery temperature is not CPU temperature or verified thermal throttling.",
+      "No delayed match with the same new performance measurements is available yet.",
+      "Short post-restart activity window is not counted as a separately confirmed match."
+    ]
+  },
+  "source_sha256": {
+    "summary.json": "61fddce78e91d05f8115e14ac74a3474a43a6fecde51d413ded968cc178f5ea0",
+    "events.jsonl": "003b475de3e1783aabf571ea9ac9be33a70bd3727da7b8e382c80fc10aa77666",
+    "timeline.jsonl": "2246d3a0d1849045aa12bd0bab17f271c97a826fde66e220988043fddccc65a1",
+    "phone-telemetry.jsonl": "474469010b131dcba3d6fd5a1f06a55dfc96302c7aeb6f1bf8e74f273ea3a66d",
+    "capture-notes.json": "788b4041215f15030a2d854555363c38fd12d32ac571d6c04b2d48aac82eb44f"
+  }
+}

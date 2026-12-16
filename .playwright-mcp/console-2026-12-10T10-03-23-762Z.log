@@ -1,0 +1,3 @@
+[  202715ms] [ERROR] Failed to load resource: the server responded with a status of 404 () @ https://gamedesk.shariski.com/favicon.ico:1
+[ 2127044ms] [ERROR] Failed to load resource: the server responded with a status of 404 (File not found) @ http://127.0.0.1:8765/favicon.ico:1
+[ 3616328ms] [ERROR] Failed to load resource: the server responded with a status of 404 (File not found) @ http://127.0.0.1:8766/favicon.ico:1

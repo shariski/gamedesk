@@ -1,0 +1,95 @@
+.ngandu-report .audit-hero {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+
+.ngandu-report .audit-hero h1 {
+  font-size: clamp(2.65rem, 6.2vw, 6rem);
+  line-height: .94;
+  overflow-wrap: anywhere;
+}
+
+.ngandu-report .report-jump { margin-top: 1rem; }
+
+.ngandu-report .film-card {
+  scroll-margin-top: calc(var(--masthead-height) + .8rem);
+}
+
+.ngandu-report .film-card:target { border-color: var(--lime); }
+
+.ngandu-report .film-card h3 {
+  font-family: var(--display);
+  font-size: clamp(1.45rem, 2.6vw, 2rem);
+  line-height: 1.15;
+  margin: .25rem 0 .5rem;
+}
+
+.ngandu-report .scene-meta {
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.ngandu-report .scene-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem .9rem;
+  margin-top: .75rem;
+}
+
+.ngandu-report .series-table table { min-width: 690px; }
+.ngandu-report .series-table tfoot { font-weight: 700; }
+
+.defence-comparison { scroll-margin-top: calc(var(--masthead-height) + .8rem); }
+.defence-pair + .defence-pair,
+.comparison-summary { margin-top: 1.5rem; }
+
+.defence-pair > h3 {
+  font-family: var(--display);
+  font-size: clamp(1.6rem, 3vw, 2.3rem);
+  line-height: 1.12;
+}
+
+.defence-pair .film-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.defence-pair .film-card h4 {
+  font-size: 1.1rem;
+  margin: .3rem 0 .45rem;
+}
+
+.defence-pair .film-card > p:last-of-type { margin-bottom: .85rem; }
+
+.defence-pair video {
+  aspect-ratio: 16 / 9;
+  margin-top: auto;
+  background: var(--bg);
+  border-radius: 5px;
+}
+
+.defence-comparison > .audit-details { margin-top: .85rem; }
+
+.ngandu-local {
+  display: grid;
+  gap: .55rem;
+}
+
+.ngandu-local select,
+.ngandu-local input {
+  max-width: 100%;
+  width: fit-content;
+}
+
+.ngandu-local video { width: 100%; }
+
+.ngandu-local p,
+.recording-files code {
+  overflow-wrap: anywhere;
+}
+
+.recording-files { margin-top: .75rem; }
+.recording-files ul { margin: 0 1rem .75rem 2rem; }
+
+@media (max-width: 710px) {
+  .ngandu-report .audit-hero { grid-template-columns: minmax(0, 1fr); }
+}

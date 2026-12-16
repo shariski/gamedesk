@@ -1,0 +1,218 @@
+{
+  "date": "2026-11-22",
+  "comparison": "Bridgeplay NOTPROTON_VSYNC=1 versus 0, eFootball Free Training, Fantech USB left-stick direction to first visible movement of Marcelo.",
+  "verification": "Bridgeplay launch log shows gamefix applied NOTPROTON_VSYNC=0 and graphics backend remained D3DMetal. Original per-game override restored on disk after launch.",
+  "baseline_report": "mac-input-latency-20261122.json",
+  "baseline": {
+    "bridgeplay_vsync_override": 1,
+    "trial_count": 13,
+    "median_ms": 120.48,
+    "min_ms": 110.62,
+    "max_ms": 192.61,
+    "median_ms_to_48_percent_stick_deflection": 32.02,
+    "median_ms_from_48_percent_stick_deflection_to_frame": 87.52,
+    "median_capture_frame_interval_ms": 16.67
+  },
+  "temporary_override": {
+    "bridgeplay_vsync_override": 0,
+    "trial_count": 15,
+    "median_ms": 107.43,
+    "min_ms": 86.45,
+    "max_ms": 172.98,
+    "median_ms_to_48_percent_stick_deflection": 23.99,
+    "median_ms_from_48_percent_stick_deflection_to_frame": 80.53,
+    "median_capture_frame_interval_ms": 16.64
+  },
+  "median_difference_ms": -13.05,
+  "median_difference_from_48_percent_deflection_ms": -6.99,
+  "excluded_trial_events": [
+    {
+      "trial": 14,
+      "reason": "No sequence of three frames exceeded the original movement threshold."
+    },
+    {
+      "trial": 17,
+      "reason": "Horizontal deflection after the vertical sequence."
+    }
+  ],
+  "measurement": {
+    "input": "IOHIDValueGetTimeStamp of the first left-stick event outside 4.5% of the nominal center, for a motion that subsequently reaches 48%.",
+    "output": "ScreenCaptureKit displayTime of the first of three consecutive game-window frames with lower-body luma changes over threshold, checked visually against the movement sequence.",
+    "frame_threshold": "Mean absolute frame-to-frame change in a 15×15 pixel lower-body crop, at least 4.5 luma levels or 1.2 times the pre-input peak, whichever is larger.",
+    "frame_size": [
+      640,
+      360
+    ],
+    "clock": "mach absolute time, 24000 ticks per millisecond",
+    "frame_interval_median_ms": 16.64,
+    "scope": "Starts at the Mac HID event and ends at window-server presentation. Includes stick travel after the onset threshold, game processing, animation and frame presentation. Physical controller time before the OS event and monitor scanout are outside this interval."
+  },
+  "limitations": "Separate sessions and manual stick gestures. The game and system presentation pipeline may also synchronize frames. The observed median difference is smaller than one captured frame interval. The player reported no perceptible improvement.",
+  "temporary_override_trials": [
+    {
+      "trial": 1,
+      "direction": "up",
+      "hid_onset_ticks": 57519293731184,
+      "frame_index": 1168,
+      "frame_display_ticks": 57519296561191,
+      "input_to_frame_ms": 117.92,
+      "previous_frame_after_input_ms": 101.3,
+      "time_to_48_percent_deflection_ms": 20.0,
+      "48_percent_deflection_to_frame_ms": 97.92
+    },
+    {
+      "trial": 2,
+      "direction": "down",
+      "hid_onset_ticks": 57519320708760,
+      "frame_index": 1237,
+      "frame_display_ticks": 57519324144176,
+      "input_to_frame_ms": 143.14,
+      "previous_frame_after_input_ms": 128.0,
+      "time_to_48_percent_deflection_ms": 59.95,
+      "48_percent_deflection_to_frame_ms": 83.19
+    },
+    {
+      "trial": 3,
+      "direction": "up",
+      "hid_onset_ticks": 57519365924538,
+      "frame_index": 1350,
+      "frame_display_ticks": 57519369364814,
+      "input_to_frame_ms": 143.34,
+      "previous_frame_after_input_ms": 126.58,
+      "time_to_48_percent_deflection_ms": 31.99,
+      "48_percent_deflection_to_frame_ms": 111.36
+    },
+    {
+      "trial": 4,
+      "direction": "down",
+      "hid_onset_ticks": 57519438405016,
+      "frame_index": 1529,
+      "frame_display_ticks": 57519440968473,
+      "input_to_frame_ms": 106.81,
+      "previous_frame_after_input_ms": 89.64,
+      "time_to_48_percent_deflection_ms": 20.01,
+      "48_percent_deflection_to_frame_ms": 86.8
+    },
+    {
+      "trial": 5,
+      "direction": "up",
+      "hid_onset_ticks": 57519496389718,
+      "frame_index": 1674,
+      "frame_display_ticks": 57519498967947,
+      "input_to_frame_ms": 107.43,
+      "previous_frame_after_input_ms": 90.98,
+      "time_to_48_percent_deflection_ms": 27.99,
+      "48_percent_deflection_to_frame_ms": 79.44
+    },
+    {
+      "trial": 6,
+      "direction": "down",
+      "hid_onset_ticks": 57519536518410,
+      "frame_index": 1774,
+      "frame_display_ticks": 57519538946008,
+      "input_to_frame_ms": 101.15,
+      "previous_frame_after_input_ms": 86.51,
+      "time_to_48_percent_deflection_ms": 23.99,
+      "48_percent_deflection_to_frame_ms": 77.16
+    },
+    {
+      "trial": 7,
+      "direction": "up",
+      "hid_onset_ticks": 57519596806075,
+      "frame_index": 1926,
+      "frame_display_ticks": 57519599762792,
+      "input_to_frame_ms": 123.2,
+      "previous_frame_after_input_ms": 106.89,
+      "time_to_48_percent_deflection_ms": 28.06,
+      "48_percent_deflection_to_frame_ms": 95.14
+    },
+    {
+      "trial": 8,
+      "direction": "down",
+      "hid_onset_ticks": 57519641638921,
+      "frame_index": 2041,
+      "frame_display_ticks": 57519645790388,
+      "input_to_frame_ms": 172.98,
+      "previous_frame_after_input_ms": 154.97,
+      "time_to_48_percent_deflection_ms": 24.01,
+      "48_percent_deflection_to_frame_ms": 148.96
+    },
+    {
+      "trial": 9,
+      "direction": "up",
+      "hid_onset_ticks": 57519691751880,
+      "frame_index": 2162,
+      "frame_display_ticks": 57519694164521,
+      "input_to_frame_ms": 100.53,
+      "previous_frame_after_input_ms": 83.86,
+      "time_to_48_percent_deflection_ms": 19.99,
+      "48_percent_deflection_to_frame_ms": 80.53
+    },
+    {
+      "trial": 10,
+      "direction": "down",
+      "hid_onset_ticks": 57519769128496,
+      "frame_index": 2355,
+      "frame_display_ticks": 57519771378552,
+      "input_to_frame_ms": 93.75,
+      "previous_frame_after_input_ms": 76.67,
+      "time_to_48_percent_deflection_ms": 20.01,
+      "48_percent_deflection_to_frame_ms": 73.75
+    },
+    {
+      "trial": 11,
+      "direction": "up",
+      "hid_onset_ticks": 57519809833100,
+      "frame_index": 2457,
+      "frame_display_ticks": 57519812173752,
+      "input_to_frame_ms": 97.53,
+      "previous_frame_after_input_ms": 81.02,
+      "time_to_48_percent_deflection_ms": 23.99,
+      "48_percent_deflection_to_frame_ms": 73.53
+    },
+    {
+      "trial": 12,
+      "direction": "down",
+      "hid_onset_ticks": 57519859177834,
+      "frame_index": 2581,
+      "frame_display_ticks": 57519861760048,
+      "input_to_frame_ms": 107.59,
+      "previous_frame_after_input_ms": 91.18,
+      "time_to_48_percent_deflection_ms": 28.0,
+      "48_percent_deflection_to_frame_ms": 79.59
+    },
+    {
+      "trial": 13,
+      "direction": "up",
+      "hid_onset_ticks": 57519914090529,
+      "frame_index": 2717,
+      "frame_display_ticks": 57519916165278,
+      "input_to_frame_ms": 86.45,
+      "previous_frame_after_input_ms": 70.16,
+      "time_to_48_percent_deflection_ms": 19.99,
+      "48_percent_deflection_to_frame_ms": 66.46
+    },
+    {
+      "trial": 15,
+      "direction": "up",
+      "hid_onset_ticks": 57520032363842,
+      "frame_index": 3010,
+      "frame_display_ticks": 57520034583193,
+      "input_to_frame_ms": 92.47,
+      "previous_frame_after_input_ms": 74.76,
+      "time_to_48_percent_deflection_ms": 19.99,
+      "48_percent_deflection_to_frame_ms": 72.48
+    },
+    {
+      "trial": 16,
+      "direction": "down",
+      "hid_onset_ticks": 57520096012561,
+      "frame_index": 3173,
+      "frame_display_ticks": 57520099783047,
+      "input_to_frame_ms": 157.1,
+      "previous_frame_after_input_ms": 140.29,
+      "time_to_48_percent_deflection_ms": 20.01,
+      "48_percent_deflection_to_frame_ms": 137.09
+    }
+  ]
+}

@@ -1,0 +1,214 @@
+.triangle-figure {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+}
+
+.triangle-stage {
+  position: relative;
+  width: 100%;
+  min-height: 275px;
+  aspect-ratio: 1.65;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 46%, #223326, var(--panel) 68%);
+}
+
+.triangle-stage::before,
+.triangle-stage::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+}
+
+.triangle-stage::before {
+  background: var(--lime);
+  opacity: .42;
+  clip-path: polygon(50% 16%, 81% 71%, 19% 71%);
+}
+
+.triangle-stage::after {
+  background: #1d2a20;
+  clip-path: polygon(50% 17%, 80.4% 70.4%, 19.6% 70.4%);
+}
+
+.triangle-node,
+.triangle-score {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+}
+
+.triangle-node {
+  z-index: 1;
+  padding: .28rem clamp(.48rem, 1.4vw, 1rem);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: clamp(.78rem, 2vw, 1.08rem);
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.node-dortmund {
+  inset: 16% auto auto 50%;
+}
+
+.node-ngandu {
+  inset: 71% auto auto 19%;
+}
+
+.node-wenger {
+  inset: 71% auto auto 81%;
+}
+
+.triangle-score {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 60px;
+  gap: .27rem;
+  padding: .22rem .48rem;
+  border: 1px solid #647a5c;
+  border-radius: 6px;
+  background: #142019;
+  color: var(--lime);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.4rem;
+  text-decoration: none;
+}
+
+.triangle-score span {
+  font: 700 .9rem Inter, system-ui, sans-serif;
+}
+
+.triangle-score:hover {
+  border-color: var(--lime);
+  color: var(--bg);
+  background: var(--lime);
+}
+
+.score-dw {
+  inset: 44% auto auto 66%;
+}
+
+.score-wn {
+  inset: 71% auto auto 50%;
+}
+
+.score-nd {
+  inset: 44% auto auto 34%;
+}
+
+.triangle-figure figcaption {
+  padding: .65rem .8rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .88rem;
+}
+
+.triangle-jump {
+  margin-top: 1.4rem;
+}
+
+.triangle-findings {
+  display: grid;
+  gap: .85rem;
+  max-width: 99ch;
+  margin: 0 0 1.25rem;
+}
+
+.triangle-findings > div {
+  padding: .15rem 0 .15rem .9rem;
+  border-left: 2px solid var(--line);
+}
+
+.triangle-findings dt {
+  color: var(--lime);
+  font-weight: 750;
+}
+
+.triangle-findings dd {
+  margin: .18rem 0 0;
+  color: #d1ddd2;
+}
+
+.triangle-clip {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: .4rem;
+}
+
+.triangle-clip:target {
+  border-color: var(--lime);
+}
+
+.triangle-clip .triangle-meta,
+.triangle-clip h3,
+.triangle-clip p {
+  margin: 0;
+}
+
+.triangle-clip .triangle-meta {
+  color: var(--muted);
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.triangle-clip video {
+  aspect-ratio: 16/9;
+  height: auto;
+  margin-top: auto;
+  padding-top: .2rem;
+  border-radius: 5px;
+  background: #101411;
+}
+
+.triangle-clip-source {
+  font-size: .88rem;
+}
+
+@media (max-width: 420px) {
+  .triangle-stage {
+    min-height: 238px;
+  }
+
+  .triangle-score {
+    min-width: 54px;
+  }
+}
+
+.triangle-proof {
+  margin-block: 1rem;
+}
+
+.triangle-proof .audit-lineup {
+  padding: 0;
+}
+
+.triangle-proof .score-proof {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.triangle-proof .table-wrap {
+  margin: 0 .75rem .7rem;
+}
+
+.triangle-proof-note {
+  padding-inline: .75rem;
+}
+
+#adegan table,
+#kartu table {
+  min-width: 740px;
+}
+
+@media (max-width: 710px) {
+  .triangle-proof .score-proof {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,5 @@
+#!/usr/bin/env python3
+"""Run the independent eFootball network observer."""
+from efootball_net.monitor import main
+
+raise SystemExit(main())

@@ -1,0 +1,174 @@
+{
+  "date": "2026-11-22",
+  "conditions": {
+    "platform": "Mac mini M4",
+    "game": "eFootball via Bridgeplay / Wine",
+    "mode": "Free Training",
+    "player": "Marcelo, stationary with possession",
+    "controller": "Fantech Shooter II, USB (0f00:0570)",
+    "gesture": "Left stick, alternating up and down. A second run was used after repositioning Marcelo."
+  },
+  "measurement": {
+    "input": "IOHIDValueGetTimeStamp of the first left-stick event outside 4.5% of the nominal center, for a motion that subsequently reaches 48%.",
+    "output": "ScreenCaptureKit displayTime of the first of three consecutive game-window frames with lower-body luma changes over threshold, checked visually against the movement sequence.",
+    "frame_threshold": "Mean absolute frame-to-frame change in a 15×15 pixel lower-body crop, at least 4.5 luma levels or 1.2 times the pre-input peak, whichever is larger.",
+    "frame_size": [
+      640,
+      360
+    ],
+    "clock": "mach absolute time, 24000 ticks per millisecond",
+    "frame_interval_median_ms": 16.67,
+    "scope": "Starts at the Mac HID event and ends at window-server presentation. Includes stick travel after the onset threshold, game processing, animation and frame presentation. Physical controller time before the OS event and monitor scanout are outside this interval."
+  },
+  "summary": {
+    "trial_count": 13,
+    "median_ms": 120.48,
+    "min_ms": 110.62,
+    "max_ms": 192.61
+  },
+  "trials": [
+    {
+      "trial": 1,
+      "direction": "up",
+      "hid_onset_ticks": 57500041874927,
+      "frame_index": 1344,
+      "frame_display_ticks": 57500044756168,
+      "input_to_frame_ms": 120.05,
+      "previous_frame_after_input_ms": 103.27,
+      "time_to_48_percent_deflection_ms": 40.01,
+      "48_percent_deflection_to_frame_ms": 80.04
+    },
+    {
+      "trial": 2,
+      "direction": "down",
+      "hid_onset_ticks": 57500088147413,
+      "frame_index": 1464,
+      "frame_display_ticks": 57500092770015,
+      "input_to_frame_ms": 192.61,
+      "previous_frame_after_input_ms": 175.77,
+      "time_to_48_percent_deflection_ms": 76.02,
+      "48_percent_deflection_to_frame_ms": 116.59
+    },
+    {
+      "trial": 3,
+      "direction": "up",
+      "hid_onset_ticks": 57500185779410,
+      "frame_index": 1704,
+      "frame_display_ticks": 57500188758028,
+      "input_to_frame_ms": 124.11,
+      "previous_frame_after_input_ms": 106.89,
+      "time_to_48_percent_deflection_ms": 40.03,
+      "48_percent_deflection_to_frame_ms": 84.08
+    },
+    {
+      "trial": 4,
+      "direction": "down",
+      "hid_onset_ticks": 57500277460840,
+      "frame_index": 1933,
+      "frame_display_ticks": 57500280352429,
+      "input_to_frame_ms": 120.48,
+      "previous_frame_after_input_ms": 103.87,
+      "time_to_48_percent_deflection_ms": 44.03,
+      "48_percent_deflection_to_frame_ms": 76.46
+    },
+    {
+      "trial": 5,
+      "direction": "up",
+      "hid_onset_ticks": 57500363670487,
+      "frame_index": 2148,
+      "frame_display_ticks": 57500366364607,
+      "input_to_frame_ms": 112.25,
+      "previous_frame_after_input_ms": 95.8,
+      "time_to_48_percent_deflection_ms": 39.98,
+      "48_percent_deflection_to_frame_ms": 72.28
+    },
+    {
+      "trial": 6,
+      "direction": "down",
+      "hid_onset_ticks": 57500456022926,
+      "frame_index": 2377,
+      "frame_display_ticks": 57500458771189,
+      "input_to_frame_ms": 114.51,
+      "previous_frame_after_input_ms": 97.31,
+      "time_to_48_percent_deflection_ms": 31.99,
+      "48_percent_deflection_to_frame_ms": 82.52
+    },
+    {
+      "trial": 7,
+      "direction": "up",
+      "hid_onset_ticks": 57500535895512,
+      "frame_index": 2577,
+      "frame_display_ticks": 57500538754008,
+      "input_to_frame_ms": 119.1,
+      "previous_frame_after_input_ms": 102.31,
+      "time_to_48_percent_deflection_ms": 24.01,
+      "48_percent_deflection_to_frame_ms": 95.1
+    },
+    {
+      "trial": 8,
+      "direction": "down",
+      "hid_onset_ticks": 57500620953896,
+      "frame_index": 2793,
+      "frame_display_ticks": 57500625159251,
+      "input_to_frame_ms": 175.22,
+      "previous_frame_after_input_ms": 158.9,
+      "time_to_48_percent_deflection_ms": 75.95,
+      "48_percent_deflection_to_frame_ms": 99.28
+    },
+    {
+      "trial": 9,
+      "direction": "up",
+      "hid_onset_ticks": 57500710905772,
+      "frame_index": 3014,
+      "frame_display_ticks": 57500713560553,
+      "input_to_frame_ms": 110.62,
+      "previous_frame_after_input_ms": 94.8,
+      "time_to_48_percent_deflection_ms": 23.99,
+      "48_percent_deflection_to_frame_ms": 86.62
+    },
+    {
+      "trial": 10,
+      "direction": "down",
+      "hid_onset_ticks": 57500778682146,
+      "frame_index": 3185,
+      "frame_display_ticks": 57500781954205,
+      "input_to_frame_ms": 136.34,
+      "previous_frame_after_input_ms": 120.19,
+      "time_to_48_percent_deflection_ms": 20.01,
+      "48_percent_deflection_to_frame_ms": 116.33
+    },
+    {
+      "trial": 11,
+      "direction": "up",
+      "hid_onset_ticks": 57500843676636,
+      "frame_index": 3346,
+      "frame_display_ticks": 57500846351528,
+      "input_to_frame_ms": 111.45,
+      "previous_frame_after_input_ms": 95.19,
+      "time_to_48_percent_deflection_ms": 23.93,
+      "48_percent_deflection_to_frame_ms": 87.52
+    },
+    {
+      "trial": 12,
+      "direction": "down",
+      "hid_onset_ticks": 57500927292344,
+      "frame_index": 3558,
+      "frame_display_ticks": 57500931160263,
+      "input_to_frame_ms": 161.16,
+      "previous_frame_after_input_ms": 144.69,
+      "time_to_48_percent_deflection_ms": 28.0,
+      "48_percent_deflection_to_frame_ms": 133.17
+    },
+    {
+      "trial": 13,
+      "direction": "up",
+      "hid_onset_ticks": 57500972220065,
+      "frame_index": 3668,
+      "frame_display_ticks": 57500975152959,
+      "input_to_frame_ms": 122.2,
+      "previous_frame_after_input_ms": 105.88,
+      "time_to_48_percent_deflection_ms": 32.02,
+      "48_percent_deflection_to_frame_ms": 90.18
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+.tridatu-report .audit-hero h1 {
+  font-size: clamp(3rem, 6.6vw, 6.35rem);
+  line-height: .91;
+}
+
+.tridatu-report .audit-hero h1 em { color: var(--loss); }
+
+.tridatu-report .tridatu-timeline {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: .4rem;
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.tridatu-timeline a {
+  display: grid;
+  align-content: start;
+  gap: .25rem;
+  min-height: 100%;
+  padding: .56rem .6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.tridatu-timeline a:hover,
+.tridatu-report .film-card:target { border-color: var(--lime); }
+
+.tridatu-timeline strong {
+  font: 700 2rem/1 var(--display);
+  color: var(--lime);
+}
+
+.tridatu-timeline .against strong { color: var(--loss); }
+.tridatu-timeline span { color: var(--muted); font-size: .875rem; }
+.tridatu-report .film-card { scroll-margin-top: calc(var(--masthead-height) + .8rem); }
+.tridatu-report .film-card .kicker { letter-spacing: .04em; }
+.tridatu-report .film-card .event-actions { align-items: center; }
+.tridatu-report .evidence-image { display: block; margin-top: .65rem; }
+.tridatu-report .table-wrap table { min-width: 375px; }
+.tridatu-report .match-player { margin-top: .8rem; }
+.tridatu-report .match-player iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  border: 0;
+  background: var(--bg);
+}
+
+@media (max-width: 950px) {
+  .tridatu-report .tridatu-timeline { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+@media (max-width: 610px) {
+  .tridatu-report .tridatu-timeline { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

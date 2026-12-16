@@ -1,0 +1,173 @@
+{
+  "date": "2026-11-18",
+  "hardware": {
+    "chip": "Apple M4",
+    "cpu_cores": 10,
+    "ram_gb": 16,
+    "macos": "27.0.1"
+  },
+  "method": {
+    "source": "Animated AppKit/CoreAnimation test window, 640x360 logical points; output 1280x720 H.264 with audio, target 60 FPS; sequential 12 second runs in the same signed binary",
+    "sampling": "ps process CPU time and RSS sampled approximately once per second; CPU percentage is relative to one core",
+    "previous_settings": "BGRA, queue depth 8, frame counting enabled",
+    "current_settings": "BGRA, queue depth 3, frame counting disabled; minimal screen consumer retained"
+  },
+  "limitations": [
+    "Single short sequential run per setting; no confidence intervals or causal performance guarantee.",
+    "Test bypasses local_backend.record_worker; its Python process is not included in the process measurements.",
+    "Process RSS excludes some shared/system video surfaces; it is not total recorder memory.",
+    "WindowServer measurement includes the rest of the desktop; it is not recorder-attributable CPU.",
+    "GPU load, media engine load, memory bandwidth, sustained thermal load, and game frame times were not measured.",
+    "Source produces about 56 FPS in this test; capture target 60 FPS is not a guarantee of stored or game FPS.",
+    "RSS is not Activity Monitor Memory. Follow-up top MEM snapshots show about 1 GB of WindowServer memory even with all capture stopped; no attribution of this full amount to recording is supported."
+  ],
+  "runs": {
+    "current_settings": {
+      "processes": {
+        "GameDeskCapture": {
+          "peak_rss_mib": 36.58,
+          "cpu_percent_one_core": 2.92,
+          "observed_seconds": 10.61
+        },
+        "Python": {
+          "peak_rss_mib": 27.12,
+          "cpu_percent_one_core": 0.51,
+          "observed_seconds": 11.68
+        },
+        "WindowServer": {
+          "peak_rss_mib": 133.66,
+          "cpu_percent_one_core": 42.47,
+          "observed_seconds": 12.74
+        },
+        "GameDeskBenchmark": {
+          "peak_rss_mib": 41.41,
+          "cpu_percent_one_core": 0.08,
+          "observed_seconds": 12.74
+        }
+      },
+      "video": {
+        "codec_name": "h264",
+        "width": 1280,
+        "height": 720,
+        "pix_fmt": "yuv420p",
+        "duration": "12.133333",
+        "nb_frames": "675",
+        "avg_frame_rate": "202500/3641"
+      },
+      "audio_present": true,
+      "events": [
+        {
+          "capture_pid": 89644,
+          "frame_diagnostics": false,
+          "height": 720,
+          "microphone": false,
+          "output": "/var/folders/5r/rgj02zcn5kz69hl7n21y1r240000gn/T/gamedesk-record-audit-pre63fj5/final-bgra3.mp4",
+          "phase": "recording",
+          "pixel_format": "BGRA",
+          "queue_depth": 3,
+          "seconds": 12,
+          "target_fps": 60,
+          "width": 1280,
+          "window_id": 8891
+        },
+        {
+          "bytes": 230906,
+          "capture_pid": 89644,
+          "duration": 12,
+          "output": "/var/folders/5r/rgj02zcn5kz69hl7n21y1r240000gn/T/gamedesk-record-audit-pre63fj5/final-bgra3.mp4",
+          "phase": "finished",
+          "reason": "duration_limit",
+          "screen_callbacks": 0
+        }
+      ]
+    },
+    "previous_settings": {
+      "processes": {
+        "GameDeskCapture": {
+          "peak_rss_mib": 36.55,
+          "cpu_percent_one_core": 3.01,
+          "observed_seconds": 10.63
+        },
+        "Python": {
+          "peak_rss_mib": 27.09,
+          "cpu_percent_one_core": 0.51,
+          "observed_seconds": 11.7
+        },
+        "WindowServer": {
+          "peak_rss_mib": 133.77,
+          "cpu_percent_one_core": 43.58,
+          "observed_seconds": 12.76
+        },
+        "GameDeskBenchmark": {
+          "peak_rss_mib": 41.47,
+          "cpu_percent_one_core": 0.08,
+          "observed_seconds": 12.76
+        }
+      },
+      "video": {
+        "codec_name": "h264",
+        "width": 1280,
+        "height": 720,
+        "pix_fmt": "yuv420p",
+        "duration": "12.000000",
+        "nb_frames": "667",
+        "avg_frame_rate": "667/12"
+      },
+      "audio_present": true,
+      "events": [
+        {
+          "capture_pid": 89724,
+          "frame_diagnostics": true,
+          "height": 720,
+          "microphone": false,
+          "output": "/var/folders/5r/rgj02zcn5kz69hl7n21y1r240000gn/T/gamedesk-record-audit-pre63fj5/same-build-baseline.mp4",
+          "phase": "recording",
+          "pixel_format": "BGRA",
+          "queue_depth": 8,
+          "seconds": 12,
+          "target_fps": 60,
+          "width": 1280,
+          "window_id": 8891
+        },
+        {
+          "bytes": 238718,
+          "capture_pid": 89724,
+          "duration": 12,
+          "output": "/var/folders/5r/rgj02zcn5kz69hl7n21y1r240000gn/T/gamedesk-record-audit-pre63fj5/same-build-baseline.mp4",
+          "phase": "finished",
+          "reason": "duration_limit",
+          "screen_callbacks": 667
+        }
+      ]
+    }
+  },
+  "rejected_experiment": {
+    "pixel_format": "420v",
+    "queue_depth": 3,
+    "observed_video_frames": 4,
+    "observed_video_duration_seconds": 0.066667,
+    "disposition": "Not used in the normal recording path; default remains BGRA."
+  },
+  "regression_tests": {
+    "passed": 47,
+    "suites": [
+      "test_local_backend.py",
+      "test_recording.py",
+      "test_sunshine_backend.py",
+      "test_match_recording.py"
+    ]
+  },
+  "persistent_configuration": {
+    "backend": "local",
+    "width": 1280,
+    "height": 720,
+    "target_fps": 60,
+    "match_auto": false,
+    "auto_record": false,
+    "calibration_armed": false,
+    "upload_raw": true,
+    "launchd_recording_service_disabled": true
+  },
+  "conclusion": "No material process CPU/RSS improvement demonstrated by this short run. Buffer queue reduced and unnecessary per-frame accounting disabled. The automatic recording/upload service will not restart at login. No eFootball no-lag claim.",
+  "additional_memory_measurement": "recording-memory-footprint-20261118.json"
+}

@@ -1,0 +1,83 @@
+.comeback .audit-hero h1 {
+  font-size: clamp(2.9rem, 5.5vw, 5.7rem);
+  line-height: .9;
+}
+.comeback .evidence-image {
+  display: block;
+  margin: .6rem 0;
+}
+.comeback .comeback-phases,
+.comeback .lineup-proof,
+.comeback .source-proof {
+  margin-top: 1rem;
+}
+.comeback .goal-line,
+.comeback .sub-windows {
+  display: grid;
+  gap: .65rem;
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+}
+.comeback .goal-line {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.comeback .goal-line a {
+  display: grid;
+  gap: .1rem;
+  padding: .55rem .7rem;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  text-decoration: none;
+}
+.comeback .goal-line a:hover,
+.comeback .film-card:target {
+  border-color: var(--lime);
+}
+.comeback .goal-line strong {
+  font: 700 2rem/.95 var(--display);
+}
+.comeback .goal-line span {
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+.comeback .film-card .film-frame + p,
+.comeback .supporting-clips details + p {
+  margin-top: .65rem;
+}
+.comeback .match-decider {
+  grid-column: 1 / -1;
+}
+.comeback .match-decider .film-key {
+  margin-top: 0;
+}
+.comeback .film-key li + li {
+  margin-top: .65rem;
+}
+.comeback .sub-windows {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.comeback .sub-windows h3 {
+  margin-top: .25rem;
+}
+.comeback .trigger-list {
+  margin: 0;
+  padding: 0 1rem .8rem 2rem;
+  color: var(--muted);
+}
+.comeback .trigger-list li + li {
+  margin-top: .35rem;
+}
+.comeback .source-proof {
+  padding-inline: 0;
+}
+@media (max-width: 710px) {
+  .comeback .goal-line {
+    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  }
+  .comeback .sub-windows {
+    grid-template-columns: 1fr;
+  }
+}

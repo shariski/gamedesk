@@ -1,0 +1,555 @@
+#!/opt/homebrew/bin/python3
+"""Mac CLI and local broker for DDC and auto-switch displays. Standard library only."""
+import argparse
+import base64
+import hmac
+import ipaddress
+import json
+import os
+from pathlib import Path
+import plistlib
+import secrets
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+ROOT = Path(__file__).resolve().parent
+HOME = Path.home()
+CONFIG = HOME / '.config/gamedesk/config.json'
+LABEL = 'local.gamedesk'
+PLIST = HOME / 'Library/LaunchAgents' / (LABEL + '.plist')
+PORT = 48732
+LAN_RANGES = tuple(ipaddress.IPv4Network(value) for value in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'))
+TAILSCALE_RANGE = ipaddress.IPv4Network('100.64.0.0/10')
+
+
+def write_private(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + '.tmp')
+    fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w') as stream:
+        stream.write(data)
+    temporary.chmod(0o600)
+    temporary.replace(path)
+
+
+def load_config():
+    if not CONFIG.exists():
+        raise RuntimeError('Belum dikonfigurasi. Jalankan gamedesk init.')
+    return json.loads(CONFIG.read_text())
+
+
+def lan_address():
+    for interface in ('en0', 'en1'):
+        result = subprocess.run(['/usr/sbin/ipconfig', 'getifaddr', interface],
+                                capture_output=True, text=True)
+        address = result.stdout.strip()
+        if result.returncode == 0 and ipaddress.ip_address(address).is_private:
+            return address
+    raise RuntimeError('IP LAN tidak ditemukan. Gunakan gamedesk init --lan-ip IP_MAC.')
+
+
+def ps_quote(value):
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def validate_address(value, network):
+    address = ipaddress.IPv4Address(value)
+    ranges = (TAILSCALE_RANGE,) if network == 'tailscale' else LAN_RANGES
+    if not any(address in item for item in ranges):
+        raise ValueError('Gunakan IP Tailscale 100.64.0.0/10.' if network == 'tailscale'
+                         else 'Gunakan IP LAN privat Mac (10.x, 172.16–31.x, atau 192.168.x).')
+    return str(address)
+
+
+def tailscale_address():
+    binary = shutil.which('tailscale') or '/opt/homebrew/bin/tailscale'
+    result = subprocess.run([binary, 'ip', '-4'], capture_output=True, text=True, timeout=5)
+    if result.returncode:
+        raise RuntimeError('Tailscale Mac belum tersambung. Sambungkan atau isi --tailscale-ip.')
+    return validate_address(result.stdout.strip(), 'tailscale')
+
+
+def agent_url(config):
+    network = config.get('network', 'lan')
+    address = config.get('tailscale_ip') if network == 'tailscale' else config['lan_ip']
+    if not address:
+        raise RuntimeError('IP Tailscale belum diisi. Gunakan gamedesk configure --network tailscale.')
+    return f"http://{validate_address(address, network)}:{config['port']}"
+
+
+def serve(config):
+    """Loopback is always ready; retry external binds when interfaces appear after login."""
+    broker = Broker()
+    handler = handler_class(config, broker)
+    loopback = ThreadingHTTPServer(('127.0.0.1', config['port']), handler)
+    loopback.daemon_threads = True
+    stopped = threading.Event()
+    servers = [loopback]
+    def listen_external(host):
+        while not stopped.is_set():
+            try:
+                server = ThreadingHTTPServer((host, config['port']), handler)
+                server.daemon_threads = True
+                servers.append(server)
+                print(f'GameDesk listening: {host}:{config["port"]}', flush=True)
+                server.serve_forever()
+                return
+            except OSError as error:
+                print(f'GameDesk menunggu interface {host}: {error}', flush=True)
+                stopped.wait(15)
+    try:
+        threading.Thread(target=loopback.serve_forever, daemon=True).start()
+        # Keep LAN available during migration; Tailscale mode's operation does not depend on it.
+        addresses = {validate_address(config['lan_ip'], 'lan')}
+        if config.get('tailscale_ip'):
+            addresses.add(validate_address(config['tailscale_ip'], 'tailscale'))
+        for host in addresses:
+            threading.Thread(target=listen_external, args=(host,), daemon=True).start()
+        print('Broker gamedesk berjalan.', flush=True)
+        stopped.wait()
+    finally:
+        stopped.set()
+        for server in servers:
+            server.server_close()
+
+
+class Broker:
+    """One outstanding request; never replay a claimed or expired request."""
+    def __init__(self):
+        self.condition = threading.Condition()
+        self.job = None
+        self.last_agent = None
+        self.agent_info = {}
+        self.last_request = None
+        self.switch_lock = threading.Lock()
+
+    def agent_online(self):
+        return self.last_agent is not None and time.monotonic() - self.last_agent < 10
+
+    def poll(self, info):
+        with self.condition:
+            self.last_agent = time.monotonic()
+            self.agent_info = info
+            if self.job and self.job['state'] == 'pending':
+                if time.monotonic() >= self.job['deadline']:
+                    self.job['state'] = 'expired'
+                else:
+                    self.job['state'] = 'claimed'
+                    return {'id': self.job['id'], 'action': self.job.get('action', 'mac'),
+                            'remaining_ms': max(0, int((self.job['deadline'] - time.monotonic()) * 1000))}
+            return None
+
+    def acknowledge(self, job_id, ok, detail):
+        with self.condition:
+            if not self.job or self.job['id'] != job_id or self.job['state'] != 'claimed':
+                return False
+            self.job.update(state='done', ok=ok, detail=detail[:500])
+            if self.last_request:
+                self.last_request['detail'] = detail[:500]
+            self.condition.notify_all()
+            return True
+
+    def switch_mac(self, timeout=18):
+        return self.switch_agent('mac', timeout)
+
+    def switch_agent(self, action, timeout=18):
+        with self.condition:
+            if not self.agent_online():
+                raise RuntimeError('Agent Lenovo offline. Jalankan agent di Windows terlebih dahulu.')
+            if self.job and self.job['state'] in ('pending', 'claimed'):
+                raise RuntimeError('Ada perintah yang masih berjalan. Coba lagi setelah selesai.')
+            self.job = {'id': str(uuid.uuid4()), 'state': 'pending', 'action': action,
+                        'deadline': time.monotonic() + timeout}
+            self.last_request = {'target': action, 'time': time.strftime('%Y-%m-%d %H:%M:%S'),
+                                 'result': 'waiting'}
+            while self.job['state'] in ('pending', 'claimed'):
+                remaining = self.job['deadline'] - time.monotonic()
+                if remaining <= 0:
+                    claimed = self.job['state'] == 'claimed'
+                    self.job['state'] = 'expired'
+                    self.last_request['result'] = 'timeout'
+                    if claimed:
+                        raise RuntimeError('Timeout setelah agent menerima perintah; hasil fisik belum diketahui.')
+                    raise RuntimeError('Permintaan kedaluwarsa sebelum diterima; tidak akan dijalankan nanti.')
+                self.condition.wait(min(remaining, 0.25))
+            if self.job['state'] != 'done':
+                self.last_request['result'] = 'expired'
+                raise RuntimeError('Permintaan kedaluwarsa sebelum diterima.')
+            self.last_request['result'] = 'command completed' if self.job['ok'] else 'failed'
+            if not self.job['ok']:
+                raise RuntimeError(self.job['detail'])
+            return self.job['detail']
+
+    def switch_signal(self, config, target):
+        """Prepare the destination before releasing the source's video signal."""
+        if not self.switch_lock.acquire(blocking=False):
+            raise RuntimeError('Ada perintah yang masih berjalan.')
+        display = None
+        try:
+            if (not self.agent_online() or self.agent_info.get('signal_control') is not True
+                    or self.agent_info.get('signal_state_feedback') is not True):
+                raise RuntimeError('Agent Lenovo dengan kontrol sinyal belum online. Perbarui agent dahulu.')
+            from display_signal import MacDisplaySignal
+            display = MacDisplaySignal(config['signal_display_uuid'], CONFIG.parent / 'display-signal.json')
+            if target == 'mac':
+                display.set_enabled(True)
+                self.switch_agent('mac')
+                return 'Perintah pindah Arzopa ke Mac selesai.'
+            # Wake Windows and wait for its acknowledgement before removing Mac video.
+            self.switch_agent('lenovo')
+            if self.agent_info.get('ddc_monitor_present') is True:
+                desired_input = int(config.get('lenovo_input', 18))
+                if not 1 <= desired_input <= 255:
+                    raise ValueError('Input Lenovo harus 1–255.')
+                result = subprocess.run([config['m1ddc'], 'display', config['display_uuid'],
+                                         'set', 'input', str(desired_input)], capture_output=True,
+                                        text=True, timeout=8)
+                if result.returncode:
+                    raise RuntimeError(result.stderr.strip() or 'm1ddc gagal.')
+            display.set_enabled(False)
+            return 'Perintah pindah Arzopa ke Lenovo selesai.'
+        except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as error:
+            if display is not None:
+                try:
+                    display.set_enabled(True)
+                except (RuntimeError, OSError) as recovery_error:
+                    error = RuntimeError(f'{error} Pemulihan sinyal Mac gagal: {recovery_error}')
+            self.last_request = {'target': target, 'time': time.strftime('%Y-%m-%d %H:%M:%S'),
+                                 'result': 'failed', 'detail': str(error)[:500]}
+            raise error
+        finally:
+            self.switch_lock.release()
+
+    def status(self):
+        with self.condition:
+            return {'service': 'online', 'lenovo_agent': 'online' if self.agent_online() else 'offline',
+                    'agent_info': self.agent_info, 'last_request': self.last_request,
+                    'note': 'Status ini bukan pembacaan input fisik monitor.'}
+
+
+def handler_class(config, broker):
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass  # Never log Authorization headers or installer tokens.
+
+        def respond(self, status, value):
+            body = json.dumps(value).encode()
+            self.send_response(status)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            try:
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+        def authorized(self, role):
+            # CLI has access only from loopback; Windows has a separate limited token.
+            if role == 'cli' and self.client_address[0] != '127.0.0.1':
+                return False
+            expected = 'Bearer ' + config[role + '_token']
+            return hmac.compare_digest(self.headers.get('Authorization', '').encode(), expected.encode())
+
+        def do_GET(self):
+            if self.path == '/status' and self.authorized('cli'):
+                self.respond(200, {**broker.status(), 'network': config.get('network', 'lan'),
+                                   'agent_url': agent_url(config)})
+            elif self.path == '/agent.ps1' and self.authorized('agent'):
+                self.respond(200, {'script': (ROOT / 'windows/agent.ps1').read_text(),
+                                   'installer': (ROOT / 'windows/install.ps1').read_text(),
+                                   'uninstaller': (ROOT / 'windows/uninstall.ps1').read_text(),
+                                   'config': {'server': agent_url(config),
+                                              'token': config['agent_token'], **config['windows']}})
+            else:
+                self.respond(403, {'error': 'Akses ditolak.'})
+
+        def do_POST(self):
+            role = 'agent' if self.path in ('/agent/poll', '/agent/ack') else 'cli'
+            if not self.authorized(role):
+                self.respond(403, {'error': 'Akses ditolak.'})
+                return
+            try:
+                length = int(self.headers.get('Content-Length', '0'))
+                if not 0 < length <= 4096:
+                    raise ValueError('Ukuran permintaan tidak valid.')
+                self.connection.settimeout(5)
+                data = json.loads(self.rfile.read(length))
+                if not isinstance(data, dict):
+                    raise ValueError('Permintaan harus berupa objek JSON.')
+                if self.path == '/agent/poll':
+                    info = {k: str(data.get(k, ''))[:200] for k in ('computer', 'monitor', 'mac_input', 'server', 'agent_version')}
+                    info['source_ip'] = self.client_address[0]
+                    info['game_ready'] = data.get('game_ready') is True
+                    info['game_foreground'] = data.get('game_foreground') is True
+                    info['game_pid'] = data.get('game_pid') if type(data.get('game_pid')) is int else None
+                    info['signal_control'] = data.get('signal_control') is True
+                    info['ddc_monitor_present'] = data.get('ddc_monitor_present') is True
+                    info['signal_state_feedback'] = data.get('signal_state_feedback') is True
+                    info['display_power_state'] = data.get('display_power_state') if type(data.get('display_power_state')) is int else None
+                    self.respond(200, {'job': broker.poll(info)})
+                elif self.path == '/agent/ack':
+                    if type(data.get('ok')) is not bool:
+                        raise ValueError('Hasil agent tidak valid.')
+                    accepted = broker.acknowledge(data.get('id'), data['ok'], str(data.get('detail', '')))
+                    self.respond(200 if accepted else 409, {'accepted': accepted})
+                elif self.path == '/switch':
+                    target = data.get('target')
+                    if target not in ('mac', 'lenovo'):
+                        raise ValueError('Target harus mac atau lenovo.')
+                    if config.get('signal_display_uuid'):
+                        message = broker.switch_signal(config, target)
+                    elif target == 'mac':
+                        message = broker.switch_mac()
+                    elif target == 'lenovo':
+                        desired_input = int(config.get('lenovo_input', 18))
+                        if not 1 <= desired_input <= 255:
+                            raise ValueError('Input Lenovo harus 1–255.')
+                        # Serialise writes across both hosts to avoid concurrent switches.
+                        with broker.condition:
+                            if broker.job and broker.job['state'] in ('pending', 'claimed'):
+                                raise RuntimeError('Ada perintah yang masih berjalan.')
+                            result = subprocess.run([config['m1ddc'], 'display', config['display_uuid'],
+                                                     'set', 'input', str(desired_input)], capture_output=True,
+                                                    text=True, timeout=8)
+                            if result.returncode:
+                                raise RuntimeError(result.stderr.strip() or 'm1ddc gagal.')
+                            broker.last_request = {'target': 'lenovo', 'time': time.strftime('%Y-%m-%d %H:%M:%S'),
+                                                   'result': 'command completed'}
+                        message = f'Perintah input Lenovo ({desired_input}) dikirim lewat m1ddc.'
+                    else:
+                        raise ValueError('Target harus mac atau lenovo.')
+                    self.respond(200, {'message': message, 'note': 'Input fisik belum diverifikasi otomatis.'})
+                else:
+                    self.respond(404, {'error': 'Endpoint tidak ditemukan.'})
+            except (ValueError, TypeError) as error:
+                self.respond(400, {'error': str(error)})
+            except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+                self.respond(503, {'error': str(error)})
+    return Handler
+
+
+def api(config, path, data=None):
+    request = urllib.request.Request(f"http://127.0.0.1:{config['port']}{path}",
+                                     data=None if data is None else json.dumps(data).encode(),
+                                     headers={'Authorization': 'Bearer ' + config['cli_token'],
+                                              'Content-Type': 'application/json'})
+    # No proxy: these requests must stay on this Mac, including from SSH sessions.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(request, timeout=40 if config.get('signal_display_uuid') else 23) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as error:
+        with error:
+            message = json.load(error).get('error', str(error))
+        raise RuntimeError(message) from error
+    except urllib.error.URLError as error:
+        raise RuntimeError('Service tidak terhubung. Jalankan gamedesk service start.') from error
+
+
+def service(action):
+    domain = f'gui/{os.getuid()}'
+    target = domain + '/' + LABEL
+    if action == 'stop':
+        result = subprocess.run(['/bin/launchctl', 'bootout', target], capture_output=True, text=True)
+        if result.returncode:
+            raise RuntimeError(result.stderr.strip())
+        print('Service dihentikan.')
+        return
+    if action == 'install':
+        logs = HOME / 'Library/Logs/gamedesk'
+        logs.mkdir(parents=True, exist_ok=True)
+        payload = {'Label': LABEL, 'ProgramArguments': ['/opt/homebrew/bin/python3', str(ROOT / 'gamedesk'), 'serve'],
+                   'WorkingDirectory': str(ROOT), 'RunAtLoad': True, 'KeepAlive': True, 'ThrottleInterval': 30,
+                   'StandardOutPath': str(logs / 'service.log'), 'StandardErrorPath': str(logs / 'error.log')}
+        write_private(PLIST, plistlib.dumps(payload).decode())
+    if not PLIST.exists():
+        raise RuntimeError('Jalankan gamedesk service install terlebih dahulu.')
+    if action == 'install':
+        subprocess.run(['/bin/launchctl', 'bootout', target], capture_output=True)
+        # Unregistering can finish after bootout returns; avoid racing bootstrap/kickstart.
+        deadline = time.monotonic() + 5
+        while subprocess.run(['/bin/launchctl', 'print', target], capture_output=True).returncode == 0:
+            if time.monotonic() >= deadline:
+                raise RuntimeError('Service lama belum selesai dilepas. Coba lagi sebentar.')
+            time.sleep(0.1)
+    loaded = subprocess.run(['/bin/launchctl', 'print', target], capture_output=True)
+    if loaded.returncode:
+        result = subprocess.run(['/bin/launchctl', 'bootstrap', domain, str(PLIST)], capture_output=True, text=True)
+    else:
+        arguments = ['/bin/launchctl', 'kickstart']
+        if action == 'restart':
+            arguments.append('-k')
+        result = subprocess.run([*arguments, target], capture_output=True, text=True)
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip())
+    # launchctl returns before the process has bound its sockets.
+    deadline = time.monotonic() + 10
+    while True:
+        try:
+            api(load_config(), '/status')
+            break
+        except RuntimeError:
+            if time.monotonic() >= deadline:
+                raise RuntimeError('Service belum siap. Periksa ~/Library/Logs/gamedesk/error.log.')
+            time.sleep(0.1)
+    print('Service berjalan; otomatis aktif saat login Mac.')
+
+
+def restart_shortcuts():
+    script = (ROOT / 'windows/restart-deskflow-switcher.ps1').read_text(encoding='utf-8')
+    # Send the script over stdin to stay below the Windows command-line limit.
+    bootstrap = '& ([scriptblock]::Create([Console]::In.ReadToEnd()))'
+    encoded = base64.b64encode(bootstrap.encode('utf-16le')).decode('ascii')
+    result = subprocess.run(
+        ['ssh', '-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8',
+         '-o', 'StrictHostKeyChecking=yes', 'lenovo',
+         f'powershell.exe -NoProfile -NonInteractive -EncodedCommand {encoded}'],
+        input=script, text=True, capture_output=True, timeout=45,
+    )
+    if result.returncode == 255:
+        raise RuntimeError('SSH ke Lenovo gagal. ' + result.stderr.strip())
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip() or 'Restart shortcut Lenovo gagal.')
+    print(result.stdout.strip())
+
+
+def main():
+    if sys.argv[1:2] == ['record']:
+        sys.path.insert(0, str(ROOT))
+        import recording
+        return recording.main(sys.argv[2:])
+    parser = argparse.ArgumentParser(description='Monitor KVM switch & rekam eFootball otomatis.')
+    commands = parser.add_subparsers(dest='command', required=True)
+    init = commands.add_parser('init', help='Buat konfigurasi pribadi')
+    init.add_argument('--lan-ip')
+    init.add_argument('--network', choices=('lan', 'tailscale'), default='lan')
+    init.add_argument('--tailscale-ip')
+    init.add_argument('--windows-exe', default='')
+    init.add_argument('--windows-monitor', default='6638000001448')
+    init.add_argument('--mac-input', type=int, default=16)
+    init.add_argument('--lenovo-input', type=int, default=18)
+    init.add_argument('--display-uuid', default='EC0E500A-8365-4B44-AC12-6090FF5D1423')
+    init.add_argument('--port', type=int, default=PORT)
+    configure = commands.add_parser('configure', help='Ubah konfigurasi (IP, input monitor, network)')
+    configure.add_argument('--windows-exe')
+    configure.add_argument('--windows-monitor')
+    configure.add_argument('--mac-input', type=int)
+    configure.add_argument('--lenovo-input', type=int)
+    configure.add_argument('--display-uuid')
+    configure.add_argument('--lan-ip')
+    configure.add_argument('--network', choices=('lan', 'tailscale'))
+    configure.add_argument('--tailscale-ip')
+    configure.add_argument('--signal-display-uuid', help='UUID Arzopa yang memakai auto-switch sinyal (kosong untuk menonaktifkan)')
+    commands.add_parser('mac', help='Alihkan input monitor ke Mac')
+    commands.add_parser('lenovo', help='Alihkan input monitor ke Lenovo')
+    commands.add_parser('status', help='Status service, agent Lenovo, dan koneksi')
+    commands.add_parser('restart-shortcuts', help='Restart helper shortcut Deskflow di Lenovo lewat SSH')
+    commands.add_parser('serve', help='Jalankan broker HTTP di foreground')
+    services = commands.add_parser('service', help='Kelola service Mac (install/start/restart/stop)')
+    services.add_argument('action', choices=('install', 'start', 'restart', 'stop'))
+    setup = commands.add_parser('windows-setup', help='Buat perintah instalasi agent untuk PowerShell Windows')
+    setup.add_argument('--copy', action='store_true', help='Salin ke clipboard Mac')
+    commands.add_parser('record', help='Rekam & upload eFootball (gamedesk record -h)')
+    args = parser.parse_args()
+    try:
+        if args.command == 'restart-shortcuts':
+            restart_shortcuts()
+            return 0
+        if args.command == 'init':
+            if CONFIG.exists():
+                raise RuntimeError('Konfigurasi sudah ada. Gunakan gamedesk configure.')
+            ip = args.lan_ip or lan_address()
+            ip = validate_address(ip, 'lan')
+            if not 1 <= args.mac_input <= 255 or not 1 <= args.lenovo_input <= 255 or not 1024 <= args.port <= 65535:
+                raise RuntimeError('Input harus 1–255 dan port harus 1024–65535.')
+            config = {'lan_ip': ip, 'port': args.port,
+                      'network': args.network,
+                      'display_uuid': args.display_uuid, 'lenovo_input': args.lenovo_input,
+                      'm1ddc': shutil.which('m1ddc') or '/opt/homebrew/bin/m1ddc',
+                      'cli_token': secrets.token_urlsafe(32), 'agent_token': secrets.token_urlsafe(32),
+                      'windows': {'exe': args.windows_exe, 'monitor': args.windows_monitor,
+                                  'mac_input': args.mac_input}}
+            if args.tailscale_ip or args.network == 'tailscale':
+                config['tailscale_ip'] = validate_address(args.tailscale_ip, 'tailscale') if args.tailscale_ip else tailscale_address()
+            write_private(CONFIG, json.dumps(config, indent=2) + '\n')
+            print(f'Konfigurasi dibuat: {CONFIG}')
+            return
+        config = load_config()
+        if args.command == 'configure':
+            if args.signal_display_uuid is not None:
+                config['signal_display_uuid'] = str(uuid.UUID(args.signal_display_uuid)).upper() if args.signal_display_uuid else ''
+                config['windows']['signal_control'] = bool(args.signal_display_uuid)
+            if args.lenovo_input is not None:
+                config['lenovo_input'] = args.lenovo_input
+            if args.display_uuid is not None:
+                config['display_uuid'] = args.display_uuid
+            for arg, field in (('windows_exe', 'exe'), ('windows_monitor', 'monitor'), ('mac_input', 'mac_input')):
+                if getattr(args, arg) is not None:
+                    config['windows'][field] = getattr(args, arg)
+            if args.lan_ip:
+                config['lan_ip'] = validate_address(args.lan_ip, 'lan')
+            if args.network:
+                config['network'] = args.network
+            if args.tailscale_ip:
+                config['tailscale_ip'] = validate_address(args.tailscale_ip, 'tailscale')
+            if config.get('network') == 'tailscale' and not config.get('tailscale_ip'):
+                config['tailscale_ip'] = tailscale_address()
+            if not 1 <= config['windows']['mac_input'] <= 255 or not 1 <= config.get('lenovo_input', 18) <= 255:
+                raise RuntimeError('Input harus 1–255.')
+            write_private(CONFIG, json.dumps(config, indent=2) + '\n')
+            print('Konfigurasi disimpan. Restart service dan jalankan ulang windows-setup bila agent sudah terpasang.')
+        elif args.command == 'service':
+            service(args.action)
+        elif args.command == 'serve':
+            serve(config)
+        elif args.command == 'windows-setup':
+            api(config, '/status')
+            command = ("$ErrorActionPreference='Stop'; $d=Join-Path $env:LOCALAPPDATA 'GameDesk'; "
+                       "New-Item -ItemType Directory -Path $d -Force | Out-Null; "
+                       f"$b=Invoke-RestMethod -Uri {ps_quote(agent_url(config) + '/agent.ps1')} "
+                       f"-Headers @{{Authorization={ps_quote('Bearer ' + config['agent_token'])}}}; "
+                       "$b.script | Set-Content -Encoding UTF8 (Join-Path $d 'agent.ps1'); "
+                       "$b.installer | Set-Content -Encoding UTF8 (Join-Path $d 'install.ps1'); "
+                       "$b.uninstaller | Set-Content -Encoding UTF8 (Join-Path $d 'uninstall.ps1'); "
+                       "$b.config | ConvertTo-Json | Set-Content -Encoding UTF8 (Join-Path $d 'config.json'); "
+                       "& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $d 'install.ps1'); "
+                       "if ($LASTEXITCODE -ne 0) { throw 'Setup GameDesk gagal.' }")
+            destination = CONFIG.parent / 'windows-setup.txt'
+            write_private(destination, command + '\n')
+            if args.copy:
+                subprocess.run(['/usr/bin/pbcopy'], input=command, text=True, check=True)
+                print('Perintah disalin. Paste ke PowerShell Lenovo (pengguna biasa, bukan Administrator).')
+            else:
+                print(f'Perintah PowerShell disimpan di {destination}\nJalankan gamedesk windows-setup --copy untuk menyalinnya.')
+        elif args.command == 'status':
+            result = api(config, '/status')
+            print('Service Mac: ' + result['service'])
+            print('Agent Lenovo: ' + result['lenovo_agent'])
+            print('Endpoint untuk setup agent: ' + result['agent_url'])
+            if result['agent_info']:
+                print('Agent: ' + json.dumps(result['agent_info'], ensure_ascii=False))
+            if result['last_request']:
+                print('Permintaan terakhir: ' + json.dumps(result['last_request'], ensure_ascii=False))
+            print(result['note'])
+        else:
+            result = api(config, '/switch', {'target': args.command})
+            print(result['message'])
+            print(result['note'])
+    except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as error:
+        print('gamedesk: ' + str(error), file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        return 130
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

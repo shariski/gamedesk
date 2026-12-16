@@ -1,0 +1,473 @@
+{
+  "method": "Packet presentation timestamps from three 30-second intervals per local original. Sorted PTS; no reencoding or interpolation. Intervals may include static scenes or cutscenes; capture vs source not isolated.",
+  "recordings": [
+    {
+      "file": "efootball-20261121-211535-2d1f614e.capture.mp4",
+      "samples": [
+        {
+          "summary": {
+            "requested_start": 60,
+            "actual_start": 59.965,
+            "actual_end": 89.896667,
+            "frames": 1636,
+            "observed_fps": 54.624,
+            "median_interval_ms": 16.667,
+            "p95_interval_ms": 30.0,
+            "max_interval_ms": 100.0,
+            "intervals_over_25ms": 108,
+            "intervals_over_40ms": 3,
+            "common_intervals_ms": [
+              [
+                16.67,
+                895
+              ],
+              [
+                18.33,
+                542
+              ],
+              [
+                15.0,
+                51
+              ],
+              [
+                30.0,
+                36
+              ],
+              [
+                20.0,
+                34
+              ],
+              [
+                31.67,
+                27
+              ],
+              [
+                33.33,
+                17
+              ]
+            ]
+          },
+          "long_gaps": [
+            {
+              "at": 63.705,
+              "ms": 50.0
+            },
+            {
+              "at": 67.5583,
+              "ms": 26.667
+            },
+            {
+              "at": 67.6717,
+              "ms": 30.0
+            },
+            {
+              "at": 67.77,
+              "ms": 31.667
+            },
+            {
+              "at": 67.8867,
+              "ms": 31.666
+            },
+            {
+              "at": 68.005,
+              "ms": 30.0
+            },
+            {
+              "at": 68.1217,
+              "ms": 30.0
+            },
+            {
+              "at": 68.2217,
+              "ms": 30.0
+            },
+            {
+              "at": 68.3367,
+              "ms": 31.666
+            },
+            {
+              "at": 68.455,
+              "ms": 30.0
+            },
+            {
+              "at": 68.5717,
+              "ms": 30.0
+            },
+            {
+              "at": 68.6883,
+              "ms": 30.0
+            },
+            {
+              "at": 68.805,
+              "ms": 30.0
+            },
+            {
+              "at": 68.9217,
+              "ms": 30.0
+            },
+            {
+              "at": 69.0217,
+              "ms": 30.0
+            },
+            {
+              "at": 69.1383,
+              "ms": 30.0
+            },
+            {
+              "at": 69.2733,
+              "ms": 28.334
+            },
+            {
+              "at": 69.37,
+              "ms": 31.667
+            },
+            {
+              "at": 69.4867,
+              "ms": 31.666
+            },
+            {
+              "at": 69.605,
+              "ms": 30.0
+            },
+            {
+              "at": 69.7217,
+              "ms": 30.0
+            },
+            {
+              "at": 69.8383,
+              "ms": 30.0
+            },
+            {
+              "at": 69.955,
+              "ms": 30.0
+            },
+            {
+              "at": 70.0717,
+              "ms": 30.0
+            },
+            {
+              "at": 70.1883,
+              "ms": 30.0
+            },
+            {
+              "at": 70.305,
+              "ms": 30.0
+            },
+            {
+              "at": 70.4217,
+              "ms": 30.0
+            },
+            {
+              "at": 70.5383,
+              "ms": 30.0
+            },
+            {
+              "at": 70.655,
+              "ms": 30.0
+            },
+            {
+              "at": 70.7717,
+              "ms": 30.0
+            },
+            {
+              "at": 70.8883,
+              "ms": 30.0
+            },
+            {
+              "at": 71.0033,
+              "ms": 31.667
+            },
+            {
+              "at": 71.1217,
+              "ms": 30.0
+            },
+            {
+              "at": 71.2383,
+              "ms": 30.0
+            },
+            {
+              "at": 71.355,
+              "ms": 30.0
+            },
+            {
+              "at": 71.455,
+              "ms": 30.0
+            },
+            {
+              "at": 71.59,
+              "ms": 28.333
+            },
+            {
+              "at": 71.6883,
+              "ms": 30.0
+            },
+            {
+              "at": 71.8033,
+              "ms": 33.334
+            },
+            {
+              "at": 79.95,
+              "ms": 38.333
+            },
+            {
+              "at": 79.9883,
+              "ms": 30.0
+            },
+            {
+              "at": 80.035,
+              "ms": 31.667
+            },
+            {
+              "at": 80.0667,
+              "ms": 35.0
+            },
+            {
+              "at": 80.1017,
+              "ms": 36.666
+            },
+            {
+              "at": 80.1533,
+              "ms": 36.667
+            },
+            {
+              "at": 80.205,
+              "ms": 28.333
+            },
+            {
+              "at": 80.2517,
+              "ms": 31.666
+            },
+            {
+              "at": 80.2833,
+              "ms": 38.334
+            },
+            {
+              "at": 80.3367,
+              "ms": 35.0
+            },
+            {
+              "at": 80.3883,
+              "ms": 33.334
+            }
+          ]
+        },
+        {
+          "summary": {
+            "requested_start": 180,
+            "actual_start": 179.823333,
+            "actual_end": 209.776667,
+            "frames": 1726,
+            "observed_fps": 57.59,
+            "median_interval_ms": 16.667,
+            "p95_interval_ms": 18.334,
+            "max_interval_ms": 30.0,
+            "intervals_over_25ms": 1,
+            "intervals_over_40ms": 0,
+            "common_intervals_ms": [
+              [
+                16.67,
+                947
+              ],
+              [
+                18.33,
+                658
+              ],
+              [
+                15.0,
+                62
+              ],
+              [
+                20.0,
+                53
+              ],
+              [
+                21.67,
+                4
+              ],
+              [
+                30.0,
+                1
+              ]
+            ]
+          },
+          "long_gaps": [
+            {
+              "at": 179.9783,
+              "ms": 30.0
+            }
+          ]
+        },
+        {
+          "summary": {
+            "requested_start": 420,
+            "actual_start": 419.953333,
+            "actual_end": 449.951667,
+            "frames": 1721,
+            "observed_fps": 57.337,
+            "median_interval_ms": 16.667,
+            "p95_interval_ms": 18.334,
+            "max_interval_ms": 33.333,
+            "intervals_over_25ms": 1,
+            "intervals_over_40ms": 0,
+            "common_intervals_ms": [
+              [
+                16.67,
+                873
+              ],
+              [
+                18.33,
+                687
+              ],
+              [
+                15.0,
+                77
+              ],
+              [
+                20.0,
+                67
+              ],
+              [
+                21.67,
+                15
+              ],
+              [
+                33.33,
+                1
+              ]
+            ]
+          },
+          "long_gaps": [
+            {
+              "at": 438.1767,
+              "ms": 33.333
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "efootball-20261121-205731-dc9c6447.capture.mp4",
+      "samples": [
+        {
+          "summary": {
+            "requested_start": 60,
+            "actual_start": 59.303333,
+            "actual_end": 89.29,
+            "frames": 1731,
+            "observed_fps": 57.692,
+            "median_interval_ms": 16.667,
+            "p95_interval_ms": 18.334,
+            "max_interval_ms": 30.0,
+            "intervals_over_25ms": 1,
+            "intervals_over_40ms": 0,
+            "common_intervals_ms": [
+              [
+                16.67,
+                999
+              ],
+              [
+                18.33,
+                578
+              ],
+              [
+                20.0,
+                82
+              ],
+              [
+                15.0,
+                67
+              ],
+              [
+                21.67,
+                3
+              ],
+              [
+                30.0,
+                1
+              ]
+            ]
+          },
+          "long_gaps": [
+            {
+              "at": 87.365,
+              "ms": 30.0
+            }
+          ]
+        },
+        {
+          "summary": {
+            "requested_start": 180,
+            "actual_start": 179.356667,
+            "actual_end": 209.323333,
+            "frames": 1733,
+            "observed_fps": 57.798,
+            "median_interval_ms": 16.667,
+            "p95_interval_ms": 18.334,
+            "max_interval_ms": 21.667,
+            "intervals_over_25ms": 0,
+            "intervals_over_40ms": 0,
+            "common_intervals_ms": [
+              [
+                16.67,
+                1022
+              ],
+              [
+                18.33,
+                595
+              ],
+              [
+                20.0,
+                56
+              ],
+              [
+                15.0,
+                56
+              ],
+              [
+                21.67,
+                3
+              ]
+            ]
+          },
+          "long_gaps": []
+        },
+        {
+          "summary": {
+            "requested_start": 420,
+            "actual_start": 419.076667,
+            "actual_end": 449.068333,
+            "frames": 1725,
+            "observed_fps": 57.483,
+            "median_interval_ms": 16.667,
+            "p95_interval_ms": 18.334,
+            "max_interval_ms": 21.667,
+            "intervals_over_25ms": 0,
+            "intervals_over_40ms": 0,
+            "common_intervals_ms": [
+              [
+                16.67,
+                920
+              ],
+              [
+                18.33,
+                653
+              ],
+              [
+                20.0,
+                83
+              ],
+              [
+                15.0,
+                67
+              ],
+              [
+                21.67,
+                1
+              ]
+            ]
+          },
+          "long_gaps": []
+        }
+      ]
+    }
+  ]
+}

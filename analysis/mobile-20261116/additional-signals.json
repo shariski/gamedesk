@@ -1,0 +1,302 @@
+{
+  "generated_at_wib": "2026-11-17T01:30:49.868850+07:00",
+  "observations": [
+    {
+      "session": "20261116-145430-7b89f1",
+      "match": "a1634c635e8979c3",
+      "connection": "TP-Link_7461_5G",
+      "start_wib": "2026-11-16T14:56:47.982836+07:00",
+      "reported_experience": "Delay reported",
+      "app_version": "0.5.3",
+      "match_endpoint": "15.232.126.215",
+      "analyzed_seconds": 635.2463071346283,
+      "analyzed_snapshots": 600,
+      "auxiliary_port443_active_window_percent": 47.21702054162653,
+      "auxiliary_port443_active_window_seconds": 299.9443793296814,
+      "auxiliary_port443_peak_reported_pps": 95.51339076595053,
+      "auxiliary_endpoints_with_positive_reported_rates": [
+        {
+          "protocol": "TCP",
+          "ip": "32.184.33.7",
+          "port": 443,
+          "positive_snapshots": 188
+        },
+        {
+          "protocol": "UDP",
+          "ip": "172.217.119.4",
+          "port": 443,
+          "positive_snapshots": 126
+        },
+        {
+          "protocol": "UDP",
+          "ip": "172.217.116.4",
+          "port": 443,
+          "positive_snapshots": 67
+        },
+        {
+          "protocol": "TCP",
+          "ip": "52.26.82.204",
+          "port": 443,
+          "positive_snapshots": 60
+        },
+        {
+          "protocol": "TCP",
+          "ip": "52.36.154.235",
+          "port": 443,
+          "positive_snapshots": 25
+        },
+        {
+          "protocol": "TCP",
+          "ip": "32.189.19.104",
+          "port": 443,
+          "positive_snapshots": 19
+        },
+        {
+          "protocol": "UDP",
+          "ip": "172.217.113.4",
+          "port": 443,
+          "positive_snapshots": 14
+        },
+        {
+          "protocol": "TCP",
+          "ip": "32.190.76.88",
+          "port": 443,
+          "positive_snapshots": 14
+        },
+        {
+          "protocol": "TCP",
+          "ip": "44.236.232.186",
+          "port": 443,
+          "positive_snapshots": 10
+        },
+        {
+          "protocol": "TCP",
+          "ip": "34.223.194.13",
+          "port": 443,
+          "positive_snapshots": 5
+        },
+        {
+          "protocol": "TCP",
+          "ip": "54.244.122.174",
+          "port": 443,
+          "positive_snapshots": 5
+        }
+      ],
+      "whole_game_peak_recorded_payload_bytes_per_second": 12669.0,
+      "match_rx_packets_per_second": 27.031966087043266,
+      "match_tx_packets_per_second": 26.99570273212918,
+      "match_rx_minus_tx_packet_count": 23
+    },
+    {
+      "session": "20261116-150956-f222a9",
+      "match": "b48b6b8fbb995b3b",
+      "connection": "Falah_5G",
+      "start_wib": "2026-11-16T15:10:07.513601+07:00",
+      "reported_experience": "Delay reported",
+      "app_version": "0.5.3",
+      "match_endpoint": "34.101.227.186",
+      "analyzed_seconds": 594.5939829349518,
+      "analyzed_snapshots": 558,
+      "auxiliary_port443_active_window_percent": 36.82986209176887,
+      "auxiliary_port443_active_window_seconds": 218.98814392089844,
+      "auxiliary_port443_peak_reported_pps": 26.0,
+      "auxiliary_endpoints_with_positive_reported_rates": [
+        {
+          "protocol": "TCP",
+          "ip": "35.84.112.119",
+          "port": 443,
+          "positive_snapshots": 178
+        },
+        {
+          "protocol": "TCP",
+          "ip": "32.189.19.104",
+          "port": 443,
+          "positive_snapshots": 53
+        },
+        {
+          "protocol": "TCP",
+          "ip": "44.241.247.195",
+          "port": 443,
+          "positive_snapshots": 18
+        },
+        {
+          "protocol": "TCP",
+          "ip": "32.190.76.88",
+          "port": 443,
+          "positive_snapshots": 9
+        },
+        {
+          "protocol": "TCP",
+          "ip": "54.188.111.149",
+          "port": 443,
+          "positive_snapshots": 6
+        },
+        {
+          "protocol": "TCP",
+          "ip": "44.236.232.186",
+          "port": 443,
+          "positive_snapshots": 5
+        }
+      ],
+      "whole_game_peak_recorded_payload_bytes_per_second": 5355.5,
+      "match_rx_packets_per_second": 26.968359623334727,
+      "match_tx_packets_per_second": 26.958259114112504,
+      "match_rx_minus_tx_packet_count": 6
+    },
+    {
+      "session": "20261116-155359-8b57be",
+      "match": "8a8b23d680a188c8",
+      "connection": "USB via Mac Ethernet",
+      "start_wib": "2026-11-16T15:56:37.144397+07:00",
+      "reported_experience": "Less delay, not fully responsive",
+      "app_version": "0.6.0",
+      "match_endpoint": "15.232.126.215",
+      "analyzed_seconds": 646.4973418712616,
+      "analyzed_snapshots": 612,
+      "auxiliary_port443_active_window_percent": 48.48706476365148,
+      "auxiliary_port443_active_window_seconds": 313.46758484840393,
+      "auxiliary_port443_peak_reported_pps": 103.42675545190592,
+      "auxiliary_endpoints_with_positive_reported_rates": [
+        {
+          "protocol": "TCP",
+          "ip": "52.40.2.201",
+          "port": 443,
+          "positive_snapshots": 188
+        },
+        {
+          "protocol": "UDP",
+          "ip": "172.217.113.4",
+          "port": 443,
+          "positive_snapshots": 98
+        },
+        {
+          "protocol": "UDP",
+          "ip": "172.217.117.4",
+          "port": 443,
+          "positive_snapshots": 65
+        },
+        {
+          "protocol": "TCP",
+          "ip": "32.189.143.110",
+          "port": 443,
+          "positive_snapshots": 27
+        },
+        {
+          "protocol": "TCP",
+          "ip": "34.223.194.13",
+          "port": 443,
+          "positive_snapshots": 26
+        },
+        {
+          "protocol": "UDP",
+          "ip": "172.217.119.4",
+          "port": 443,
+          "positive_snapshots": 19
+        },
+        {
+          "protocol": "TCP",
+          "ip": "54.148.86.3",
+          "port": 443,
+          "positive_snapshots": 19
+        },
+        {
+          "protocol": "UDP",
+          "ip": "172.217.112.4",
+          "port": 443,
+          "positive_snapshots": 15
+        },
+        {
+          "protocol": "UDP",
+          "ip": "172.217.115.4",
+          "port": 443,
+          "positive_snapshots": 11
+        },
+        {
+          "protocol": "UDP",
+          "ip": "172.217.114.4",
+          "port": 443,
+          "positive_snapshots": 9
+        },
+        {
+          "protocol": "TCP",
+          "ip": "54.71.189.186",
+          "port": 443,
+          "positive_snapshots": 5
+        },
+        {
+          "protocol": "TCP",
+          "ip": "13.35.0.170",
+          "port": 443,
+          "positive_snapshots": 4
+        },
+        {
+          "protocol": "TCP",
+          "ip": "35.84.112.119",
+          "port": 443,
+          "positive_snapshots": 4
+        }
+      ],
+      "whole_game_peak_recorded_payload_bytes_per_second": 13166.5,
+      "match_rx_packets_per_second": 27.003206819042653,
+      "match_tx_packets_per_second": 26.987727766695823,
+      "match_rx_minus_tx_packet_count": 10
+    },
+    {
+      "session": "20261116-163759-3d8980",
+      "match": "f55a9c78565151e6",
+      "connection": "TP-Link_7461_5G",
+      "start_wib": "2026-11-16T17:24:03.317320+07:00",
+      "reported_experience": "Tentatively responsive",
+      "app_version": "0.6.0",
+      "match_endpoint": "43.218.15.254",
+      "analyzed_seconds": 520.616532087326,
+      "analyzed_snapshots": 494,
+      "auxiliary_port443_active_window_percent": 0.0,
+      "auxiliary_port443_active_window_seconds": 0,
+      "auxiliary_port443_peak_reported_pps": 0,
+      "auxiliary_endpoints_with_positive_reported_rates": [],
+      "whole_game_peak_recorded_payload_bytes_per_second": 5100.5,
+      "match_rx_packets_per_second": 26.98518545064408,
+      "match_tx_packets_per_second": 26.92929555076773,
+      "match_rx_minus_tx_packet_count": 29
+    },
+    {
+      "session": "20261117-005531-6e43d3",
+      "match": "75d19b0becdba410",
+      "connection": "TP-Link_7461_5G",
+      "start_wib": "2026-11-17T00:55:32.052705+07:00",
+      "reported_experience": "Completely smooth, no perceived delay",
+      "app_version": "0.6.0",
+      "match_endpoint": "34.101.147.10",
+      "analyzed_seconds": 388.3136339187622,
+      "analyzed_snapshots": 368,
+      "auxiliary_port443_active_window_percent": 0.0,
+      "auxiliary_port443_active_window_seconds": 0,
+      "auxiliary_port443_peak_reported_pps": 0,
+      "auxiliary_endpoints_with_positive_reported_rates": [],
+      "whole_game_peak_recorded_payload_bytes_per_second": 3420.0,
+      "match_rx_packets_per_second": 26.985112540614093,
+      "match_tx_packets_per_second": 27.008411275539796,
+      "match_rx_minus_tx_packet_count": -9
+    }
+  ],
+  "definition": "Time-weighted retained snapshots whose summed incoming/outgoing rate on game-owned/effective-process non-match port443 connections reaches at least1packet/sec. First/last45seconds excluded. This is not the fraction of bandwidth or lost packets.",
+  "finding": "Auxiliary port443 activity is visible in each of the three delayed/partially responsive observations and absent from the two responsive observation windows.",
+  "limits": [
+    "Post-hoc association in five captures; not causal proof.",
+    "Port443 TCP/UDP suggests HTTPS/QUIC but neither encrypted contents nor purpose was decoded.",
+    "Capture only includes the game and attributed effective-process traffic, not every app or household device.",
+    "Short-window rates can be biased by USB batching; presence/absence and packet-count totals are distinguished.",
+    "Peak retained whole-game payload rates are small; this is not evidence that the internet uplink was saturated.",
+    "CPU/frame timing/thermal data were not retained historically, so a main-thread/workload explanation is untested.",
+    "Different times, opponents, endpoints, warm/cold app states and recording start points can confound the association.",
+    "Rx/Tx packet-count differences are not validated game packet loss or acknowledgement latency."
+  ],
+  "missing_measurements": [
+    "Phone-side TCP seq/ACK timing (future capture headers), with delayed-ACK/retransmission ambiguity handled.",
+    "Phone display/frame pacing and process CPU/GPU, subject to developer-service availability.",
+    "Battery temperature/charging and available Wi-Fi diagnostics, to be verified on the paired phone.",
+    "AP signal/retry/channel-utilization and household WAN queue data, if exposed by the router.",
+    "Timestamped perceived-lag events and touch-to-screen response."
+  ]
+}

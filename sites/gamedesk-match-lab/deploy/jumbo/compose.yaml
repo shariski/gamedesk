@@ -1,0 +1,23 @@
+name: gamedesk-match-lab
+
+services:
+  site:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    environment:
+      VIRTUAL_HOST: gamedesk.shariski.com
+      VIRTUAL_PORT: "80"
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+    networks:
+      - web
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+networks:
+  web:
+    name: deploy_web
+    external: true

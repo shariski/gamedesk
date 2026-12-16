@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-22",
+  "conditions": "eFootball Free Training on Mac mini M4 via Bridgeplay/Wine, Fantech Shooter II USB",
+  "power_gauge_method": "Same mach absolute clock for IOHID button-down and ScreenCaptureKit displayTime. First frame with a visible fill in the power gauge below the player name, verified visually. Game-window frame interval approximately 16.7 ms.",
+  "receiver_method": "Player name displayed after control switched, reviewed on the game-window frames.",
+  "limitations": "One almost-simultaneous trial. The long-lead and near-simultaneous passes used different target players and field positions. The input-to-frame readings do not isolate the game\u2019s internal direction sampling time.",
+  "trials": [
+    {
+      "trial": 1,
+      "passer": "Marcelo",
+      "receiving_player_observed": "Lionel Messi",
+      "hid_press_ticks": 57508129008136,
+      "first_visible_power_gauge_frame": 4573,
+      "frame_before_power_gauge_ms_after_press": 93.32,
+      "power_gauge_ms_after_press": 110.15,
+      "stick_8_percent_threshold_ms_before_press": 1224.02,
+      "stick_deflection_at_press_percent_of_nominal_axis_maximum": 99.8,
+      "frame_confirming_receiving_player": 4606
+    },
+    {
+      "trial": 2,
+      "passer": "Lionel Messi",
+      "receiving_player_observed": "Marcelo",
+      "hid_press_ticks": 57508992826060,
+      "first_visible_power_gauge_frame": 6728,
+      "frame_before_power_gauge_ms_after_press": 100.85,
+      "power_gauge_ms_after_press": 117.74,
+      "stick_8_percent_threshold_ms_before_press": 864.02,
+      "stick_deflection_at_press_percent_of_nominal_axis_maximum": 99.5,
+      "frame_confirming_receiving_player": 6760
+    },
+    {
+      "trial": 3,
+      "passer": "Marcelo",
+      "receiving_player_observed": "Florian Wirtz",
+      "hid_press_ticks": 57509694977810,
+      "first_visible_power_gauge_frame": 8480,
+      "frame_before_power_gauge_ms_after_press": 95.28,
+      "power_gauge_ms_after_press": 111.98,
+      "stick_8_percent_threshold_ms_before_press": 8.0,
+      "stick_deflection_at_press_percent_of_nominal_axis_maximum": 45.3,
+      "frame_confirming_receiving_player": 8500
+    }
+  ]
+}

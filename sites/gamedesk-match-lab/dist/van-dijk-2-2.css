@@ -1,0 +1,21 @@
+.van-dijk-report .audit-hero h1 {
+  font-size: clamp(3rem, 7.2vw, 7rem);
+  line-height: .93;
+}
+
+.van-dijk-report .report-jump { margin-top: 1rem; }
+
+.van-dijk-report section[id],
+.van-dijk-report article[id] {
+  scroll-margin-top: calc(var(--masthead-height) + .8rem);
+}
+
+.van-dijk-report .film-card:target { border-color: var(--lime); }
+.van-dijk-report .comparison-notes { margin-top: .85rem; }
+.van-dijk-report .film-card > video { margin-top: .85rem; }
+.van-dijk-report .film-card > .scene-meta { margin-top: .55rem; }
+.van-dijk-report .film-card > a { margin-top: .6rem; }
+
+.van-dijk-report .ngandu-local label {
+  overflow-wrap: anywhere;
+}

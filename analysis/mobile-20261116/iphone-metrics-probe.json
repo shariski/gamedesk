@@ -1,0 +1,21 @@
+{
+  "at_wib": "2026-11-17T01:43:39.891338+07:00",
+  "historical_data": false,
+  "device_connected": true,
+  "wifi_numeric_metrics": {
+    "IO80211Channel": 161,
+    "IO80211ChannelBandwidth": 80,
+    "IO80211ChannelFrequency": 5805
+  },
+  "battery": {
+    "temperature": 36.89,
+    "level": 89,
+    "is_charging": false,
+    "external_connected": true,
+    "instant_amperage": -164
+  },
+  "developer_mode": true,
+  "errors": [],
+  "fps_cpu_gpu": "Not queried; developer-service compatibility must be verified separately.",
+  "battery_note": "BatteryInfo values as normalized by the installed library; battery temperature is not CPU temperature or proof of throttling."
+}

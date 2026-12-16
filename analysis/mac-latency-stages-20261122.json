@@ -1,0 +1,1082 @@
+{
+  "date": "2026-11-22",
+  "conditions": "Mac mini M4, eFootball through Bridgeplay/D3DMetal, 60 Hz. The test session was launched with the temporary Bridgeplay VSYNC=0 override.",
+  "render_presentation": {
+    "method": "Instruments Game Performance trace attached to eFootball for 5 seconds. Match ca-client-present-request to displayed-surfaces-interval by reported eFootball frame number and original IOSurface ID.",
+    "matched_frames": 104,
+    "median_ms": 48.38,
+    "min_ms": 37.87,
+    "max_ms": 48.73,
+    "p90_ms": 48.65,
+    "direct_to_display_frames": 0,
+    "limitations": "Presentation data is from a separate trace on the same running session, without synchronized controller movement. Instruments includes the composited frame path in this interval. No physical panel response or internal simulation timing was measured."
+  },
+  "related_stick_to_frame_median_ms_same_launch": 107.43,
+  "related_stick_report": "mac-vsync-latency-comparison-20261122.json",
+  "wine_input": {
+    "method": "Separate xinput1_3.dll polling process in the same Wine prefix. Fantech detected in controller slot 0. QPC matched to macOS Mach clock with paired wall-clock and monotonic timestamps.",
+    "sample_status": "Confirmed on six physical movements in Free Training while eFootball was running.",
+    "clock_offset_range_ms": [
+      -0.01058,
+      0.00366
+    ],
+    "subtitle": "The probe polls XInput separately in the same prefix and does not measure eFootball\u2019s internal controller read."
+  },
+  "matched_frame_timings": [
+    {
+      "frame": 1,
+      "iosurface_id": 71,
+      "present_request_ms": 10.0812,
+      "display_ms": 58.4243,
+      "request_to_display_ms": 48.3431,
+      "instruments_cpu_to_display_ms": 48.4765,
+      "direct_to_display": false
+    },
+    {
+      "frame": 2,
+      "iosurface_id": 36,
+      "present_request_ms": 26.4467,
+      "display_ms": 75.0912,
+      "request_to_display_ms": 48.6445,
+      "instruments_cpu_to_display_ms": 48.765,
+      "direct_to_display": false
+    },
+    {
+      "frame": 3,
+      "iosurface_id": 98,
+      "present_request_ms": 43.4077,
+      "display_ms": 91.7581,
+      "request_to_display_ms": 48.3504,
+      "instruments_cpu_to_display_ms": 48.5209,
+      "direct_to_display": false
+    },
+    {
+      "frame": 4,
+      "iosurface_id": 71,
+      "present_request_ms": 60.1569,
+      "display_ms": 108.425,
+      "request_to_display_ms": 48.2682,
+      "instruments_cpu_to_display_ms": 48.4653,
+      "direct_to_display": false
+    },
+    {
+      "frame": 5,
+      "iosurface_id": 36,
+      "present_request_ms": 76.5142,
+      "display_ms": 125.0919,
+      "request_to_display_ms": 48.5777,
+      "instruments_cpu_to_display_ms": 48.6775,
+      "direct_to_display": false
+    },
+    {
+      "frame": 6,
+      "iosurface_id": 98,
+      "present_request_ms": 93.4289,
+      "display_ms": 141.7588,
+      "request_to_display_ms": 48.3299,
+      "instruments_cpu_to_display_ms": 48.4404,
+      "direct_to_display": false
+    },
+    {
+      "frame": 7,
+      "iosurface_id": 71,
+      "present_request_ms": 110.095,
+      "display_ms": 158.4257,
+      "request_to_display_ms": 48.3306,
+      "instruments_cpu_to_display_ms": 48.4872,
+      "direct_to_display": false
+    },
+    {
+      "frame": 8,
+      "iosurface_id": 36,
+      "present_request_ms": 126.9505,
+      "display_ms": 175.0925,
+      "request_to_display_ms": 48.142,
+      "instruments_cpu_to_display_ms": 48.256,
+      "direct_to_display": false
+    },
+    {
+      "frame": 9,
+      "iosurface_id": 98,
+      "present_request_ms": 143.6422,
+      "display_ms": 191.7595,
+      "request_to_display_ms": 48.1173,
+      "instruments_cpu_to_display_ms": 48.2051,
+      "direct_to_display": false
+    },
+    {
+      "frame": 10,
+      "iosurface_id": 71,
+      "present_request_ms": 160.2371,
+      "display_ms": 208.4263,
+      "request_to_display_ms": 48.1892,
+      "instruments_cpu_to_display_ms": 48.3053,
+      "direct_to_display": false
+    },
+    {
+      "frame": 11,
+      "iosurface_id": 36,
+      "present_request_ms": 176.8581,
+      "display_ms": 225.0932,
+      "request_to_display_ms": 48.2351,
+      "instruments_cpu_to_display_ms": 48.362,
+      "direct_to_display": false
+    },
+    {
+      "frame": 12,
+      "iosurface_id": 98,
+      "present_request_ms": 193.3482,
+      "display_ms": 241.7601,
+      "request_to_display_ms": 48.412,
+      "instruments_cpu_to_display_ms": 48.5857,
+      "direct_to_display": false
+    },
+    {
+      "frame": 13,
+      "iosurface_id": 71,
+      "present_request_ms": 210.6536,
+      "display_ms": 258.427,
+      "request_to_display_ms": 47.7734,
+      "instruments_cpu_to_display_ms": 47.8975,
+      "direct_to_display": false
+    },
+    {
+      "frame": 14,
+      "iosurface_id": 36,
+      "present_request_ms": 226.623,
+      "display_ms": 275.0939,
+      "request_to_display_ms": 48.4709,
+      "instruments_cpu_to_display_ms": 48.6362,
+      "direct_to_display": false
+    },
+    {
+      "frame": 15,
+      "iosurface_id": 98,
+      "present_request_ms": 243.0664,
+      "display_ms": 291.7608,
+      "request_to_display_ms": 48.6944,
+      "instruments_cpu_to_display_ms": 48.7735,
+      "direct_to_display": false
+    },
+    {
+      "frame": 16,
+      "iosurface_id": 71,
+      "present_request_ms": 259.8812,
+      "display_ms": 308.4277,
+      "request_to_display_ms": 48.5465,
+      "instruments_cpu_to_display_ms": 48.6543,
+      "direct_to_display": false
+    },
+    {
+      "frame": 17,
+      "iosurface_id": 36,
+      "present_request_ms": 276.5155,
+      "display_ms": 325.0946,
+      "request_to_display_ms": 48.5791,
+      "instruments_cpu_to_display_ms": 48.665,
+      "direct_to_display": false
+    },
+    {
+      "frame": 18,
+      "iosurface_id": 98,
+      "present_request_ms": 294.0119,
+      "display_ms": 341.7615,
+      "request_to_display_ms": 47.7496,
+      "instruments_cpu_to_display_ms": 47.8498,
+      "direct_to_display": false
+    },
+    {
+      "frame": 19,
+      "iosurface_id": 71,
+      "present_request_ms": 310.114,
+      "display_ms": 358.4284,
+      "request_to_display_ms": 48.3145,
+      "instruments_cpu_to_display_ms": 48.4028,
+      "direct_to_display": false
+    },
+    {
+      "frame": 20,
+      "iosurface_id": 36,
+      "present_request_ms": 326.7589,
+      "display_ms": 375.0953,
+      "request_to_display_ms": 48.3364,
+      "instruments_cpu_to_display_ms": 48.4428,
+      "direct_to_display": false
+    },
+    {
+      "frame": 21,
+      "iosurface_id": 98,
+      "present_request_ms": 343.8499,
+      "display_ms": 391.7622,
+      "request_to_display_ms": 47.9123,
+      "instruments_cpu_to_display_ms": 48.0448,
+      "direct_to_display": false
+    },
+    {
+      "frame": 22,
+      "iosurface_id": 71,
+      "present_request_ms": 359.819,
+      "display_ms": 408.429,
+      "request_to_display_ms": 48.6101,
+      "instruments_cpu_to_display_ms": 48.7298,
+      "direct_to_display": false
+    },
+    {
+      "frame": 23,
+      "iosurface_id": 36,
+      "present_request_ms": 376.577,
+      "display_ms": 425.0959,
+      "request_to_display_ms": 48.5189,
+      "instruments_cpu_to_display_ms": 48.6646,
+      "direct_to_display": false
+    },
+    {
+      "frame": 24,
+      "iosurface_id": 98,
+      "present_request_ms": 393.5465,
+      "display_ms": 441.7628,
+      "request_to_display_ms": 48.2163,
+      "instruments_cpu_to_display_ms": 48.3317,
+      "direct_to_display": false
+    },
+    {
+      "frame": 25,
+      "iosurface_id": 71,
+      "present_request_ms": 409.9,
+      "display_ms": 458.4297,
+      "request_to_display_ms": 48.5297,
+      "instruments_cpu_to_display_ms": 48.6039,
+      "direct_to_display": false
+    },
+    {
+      "frame": 26,
+      "iosurface_id": 36,
+      "present_request_ms": 426.5357,
+      "display_ms": 475.0966,
+      "request_to_display_ms": 48.5609,
+      "instruments_cpu_to_display_ms": 48.65,
+      "direct_to_display": false
+    },
+    {
+      "frame": 27,
+      "iosurface_id": 98,
+      "present_request_ms": 443.385,
+      "display_ms": 491.7635,
+      "request_to_display_ms": 48.3785,
+      "instruments_cpu_to_display_ms": 48.4736,
+      "direct_to_display": false
+    },
+    {
+      "frame": 28,
+      "iosurface_id": 71,
+      "present_request_ms": 460.1672,
+      "display_ms": 508.4304,
+      "request_to_display_ms": 48.2632,
+      "instruments_cpu_to_display_ms": 48.3297,
+      "direct_to_display": false
+    },
+    {
+      "frame": 29,
+      "iosurface_id": 36,
+      "present_request_ms": 476.9719,
+      "display_ms": 525.0973,
+      "request_to_display_ms": 48.1254,
+      "instruments_cpu_to_display_ms": 48.2208,
+      "direct_to_display": false
+    },
+    {
+      "frame": 30,
+      "iosurface_id": 98,
+      "present_request_ms": 493.7785,
+      "display_ms": 541.7642,
+      "request_to_display_ms": 47.9856,
+      "instruments_cpu_to_display_ms": 48.1004,
+      "direct_to_display": false
+    },
+    {
+      "frame": 31,
+      "iosurface_id": 71,
+      "present_request_ms": 510.2493,
+      "display_ms": 558.4311,
+      "request_to_display_ms": 48.1818,
+      "instruments_cpu_to_display_ms": 48.2989,
+      "direct_to_display": false
+    },
+    {
+      "frame": 32,
+      "iosurface_id": 36,
+      "present_request_ms": 526.6017,
+      "display_ms": 575.098,
+      "request_to_display_ms": 48.4963,
+      "instruments_cpu_to_display_ms": 48.614,
+      "direct_to_display": false
+    },
+    {
+      "frame": 33,
+      "iosurface_id": 98,
+      "present_request_ms": 543.1746,
+      "display_ms": 591.7648,
+      "request_to_display_ms": 48.5902,
+      "instruments_cpu_to_display_ms": 48.6886,
+      "direct_to_display": false
+    },
+    {
+      "frame": 34,
+      "iosurface_id": 71,
+      "present_request_ms": 559.8429,
+      "display_ms": 608.4317,
+      "request_to_display_ms": 48.5888,
+      "instruments_cpu_to_display_ms": 48.7242,
+      "direct_to_display": false
+    },
+    {
+      "frame": 35,
+      "iosurface_id": 36,
+      "present_request_ms": 576.4097,
+      "display_ms": 625.0986,
+      "request_to_display_ms": 48.6889,
+      "instruments_cpu_to_display_ms": 48.7827,
+      "direct_to_display": false
+    },
+    {
+      "frame": 36,
+      "iosurface_id": 98,
+      "present_request_ms": 593.1772,
+      "display_ms": 641.7655,
+      "request_to_display_ms": 48.5883,
+      "instruments_cpu_to_display_ms": 48.6722,
+      "direct_to_display": false
+    },
+    {
+      "frame": 37,
+      "iosurface_id": 71,
+      "present_request_ms": 609.8728,
+      "display_ms": 658.4324,
+      "request_to_display_ms": 48.5596,
+      "instruments_cpu_to_display_ms": 48.6296,
+      "direct_to_display": false
+    },
+    {
+      "frame": 38,
+      "iosurface_id": 36,
+      "present_request_ms": 626.82,
+      "display_ms": 675.0993,
+      "request_to_display_ms": 48.2792,
+      "instruments_cpu_to_display_ms": 48.3597,
+      "direct_to_display": false
+    },
+    {
+      "frame": 39,
+      "iosurface_id": 98,
+      "present_request_ms": 643.5435,
+      "display_ms": 691.7662,
+      "request_to_display_ms": 48.2227,
+      "instruments_cpu_to_display_ms": 48.3039,
+      "direct_to_display": false
+    },
+    {
+      "frame": 40,
+      "iosurface_id": 71,
+      "present_request_ms": 660.2782,
+      "display_ms": 708.4331,
+      "request_to_display_ms": 48.1549,
+      "instruments_cpu_to_display_ms": 48.2655,
+      "direct_to_display": false
+    },
+    {
+      "frame": 41,
+      "iosurface_id": 36,
+      "present_request_ms": 676.8805,
+      "display_ms": 725.0999,
+      "request_to_display_ms": 48.2194,
+      "instruments_cpu_to_display_ms": 48.329,
+      "direct_to_display": false
+    },
+    {
+      "frame": 42,
+      "iosurface_id": 98,
+      "present_request_ms": 693.2942,
+      "display_ms": 741.7668,
+      "request_to_display_ms": 48.4727,
+      "instruments_cpu_to_display_ms": 48.6323,
+      "direct_to_display": false
+    },
+    {
+      "frame": 43,
+      "iosurface_id": 71,
+      "present_request_ms": 709.9093,
+      "display_ms": 758.4338,
+      "request_to_display_ms": 48.5245,
+      "instruments_cpu_to_display_ms": 48.6849,
+      "direct_to_display": false
+    },
+    {
+      "frame": 44,
+      "iosurface_id": 36,
+      "present_request_ms": 726.5254,
+      "display_ms": 775.1006,
+      "request_to_display_ms": 48.5752,
+      "instruments_cpu_to_display_ms": 48.694,
+      "direct_to_display": false
+    },
+    {
+      "frame": 45,
+      "iosurface_id": 98,
+      "present_request_ms": 743.0642,
+      "display_ms": 791.7675,
+      "request_to_display_ms": 48.7033,
+      "instruments_cpu_to_display_ms": 48.7857,
+      "direct_to_display": false
+    },
+    {
+      "frame": 46,
+      "iosurface_id": 71,
+      "present_request_ms": 759.889,
+      "display_ms": 808.4344,
+      "request_to_display_ms": 48.5454,
+      "instruments_cpu_to_display_ms": 48.6171,
+      "direct_to_display": false
+    },
+    {
+      "frame": 47,
+      "iosurface_id": 36,
+      "present_request_ms": 776.6458,
+      "display_ms": 825.1013,
+      "request_to_display_ms": 48.4555,
+      "instruments_cpu_to_display_ms": 48.5303,
+      "direct_to_display": false
+    },
+    {
+      "frame": 48,
+      "iosurface_id": 98,
+      "present_request_ms": 793.6133,
+      "display_ms": 841.7682,
+      "request_to_display_ms": 48.1549,
+      "instruments_cpu_to_display_ms": 48.2563,
+      "direct_to_display": false
+    },
+    {
+      "frame": 49,
+      "iosurface_id": 71,
+      "present_request_ms": 810.4091,
+      "display_ms": 858.4351,
+      "request_to_display_ms": 48.026,
+      "instruments_cpu_to_display_ms": 48.1339,
+      "direct_to_display": false
+    },
+    {
+      "frame": 50,
+      "iosurface_id": 36,
+      "present_request_ms": 826.6723,
+      "display_ms": 875.102,
+      "request_to_display_ms": 48.4297,
+      "instruments_cpu_to_display_ms": 48.5534,
+      "direct_to_display": false
+    },
+    {
+      "frame": 51,
+      "iosurface_id": 98,
+      "present_request_ms": 843.633,
+      "display_ms": 891.7689,
+      "request_to_display_ms": 48.1359,
+      "instruments_cpu_to_display_ms": 48.2393,
+      "direct_to_display": false
+    },
+    {
+      "frame": 52,
+      "iosurface_id": 71,
+      "present_request_ms": 859.8551,
+      "display_ms": 908.4357,
+      "request_to_display_ms": 48.5807,
+      "instruments_cpu_to_display_ms": 48.6872,
+      "direct_to_display": false
+    },
+    {
+      "frame": 53,
+      "iosurface_id": 36,
+      "present_request_ms": 887.2293,
+      "display_ms": 925.1026,
+      "request_to_display_ms": 37.8733,
+      "instruments_cpu_to_display_ms": 38.1328,
+      "direct_to_display": false
+    },
+    {
+      "frame": 54,
+      "iosurface_id": 98,
+      "present_request_ms": 893.5919,
+      "display_ms": 941.7695,
+      "request_to_display_ms": 48.1776,
+      "instruments_cpu_to_display_ms": 48.3907,
+      "direct_to_display": false
+    },
+    {
+      "frame": 55,
+      "iosurface_id": 71,
+      "present_request_ms": 909.956,
+      "display_ms": 958.4364,
+      "request_to_display_ms": 48.4804,
+      "instruments_cpu_to_display_ms": 48.5686,
+      "direct_to_display": false
+    },
+    {
+      "frame": 56,
+      "iosurface_id": 36,
+      "present_request_ms": 926.6503,
+      "display_ms": 975.1033,
+      "request_to_display_ms": 48.4531,
+      "instruments_cpu_to_display_ms": 48.5541,
+      "direct_to_display": false
+    },
+    {
+      "frame": 57,
+      "iosurface_id": 98,
+      "present_request_ms": 943.4407,
+      "display_ms": 991.7702,
+      "request_to_display_ms": 48.3295,
+      "instruments_cpu_to_display_ms": 48.4132,
+      "direct_to_display": false
+    },
+    {
+      "frame": 58,
+      "iosurface_id": 71,
+      "present_request_ms": 960.2776,
+      "display_ms": 1008.4371,
+      "request_to_display_ms": 48.1595,
+      "instruments_cpu_to_display_ms": 48.2463,
+      "direct_to_display": false
+    },
+    {
+      "frame": 59,
+      "iosurface_id": 36,
+      "present_request_ms": 977.3035,
+      "display_ms": 1025.104,
+      "request_to_display_ms": 47.8005,
+      "instruments_cpu_to_display_ms": 47.8857,
+      "direct_to_display": false
+    },
+    {
+      "frame": 60,
+      "iosurface_id": 98,
+      "present_request_ms": 993.8041,
+      "display_ms": 1041.7709,
+      "request_to_display_ms": 47.9668,
+      "instruments_cpu_to_display_ms": 48.0812,
+      "direct_to_display": false
+    },
+    {
+      "frame": 61,
+      "iosurface_id": 71,
+      "present_request_ms": 1010.2067,
+      "display_ms": 1058.4378,
+      "request_to_display_ms": 48.2311,
+      "instruments_cpu_to_display_ms": 48.3341,
+      "direct_to_display": false
+    },
+    {
+      "frame": 62,
+      "iosurface_id": 36,
+      "present_request_ms": 1026.5175,
+      "display_ms": 1075.1047,
+      "request_to_display_ms": 48.5872,
+      "instruments_cpu_to_display_ms": 48.6994,
+      "direct_to_display": false
+    },
+    {
+      "frame": 63,
+      "iosurface_id": 98,
+      "present_request_ms": 1043.218,
+      "display_ms": 1091.7715,
+      "request_to_display_ms": 48.5536,
+      "instruments_cpu_to_display_ms": 48.7353,
+      "direct_to_display": false
+    },
+    {
+      "frame": 64,
+      "iosurface_id": 71,
+      "present_request_ms": 1059.8264,
+      "display_ms": 1108.4384,
+      "request_to_display_ms": 48.612,
+      "instruments_cpu_to_display_ms": 48.7245,
+      "direct_to_display": false
+    },
+    {
+      "frame": 65,
+      "iosurface_id": 36,
+      "present_request_ms": 1076.3857,
+      "display_ms": 1125.1053,
+      "request_to_display_ms": 48.7196,
+      "instruments_cpu_to_display_ms": 48.8025,
+      "direct_to_display": false
+    },
+    {
+      "frame": 66,
+      "iosurface_id": 98,
+      "present_request_ms": 1093.2541,
+      "display_ms": 1141.7722,
+      "request_to_display_ms": 48.5181,
+      "instruments_cpu_to_display_ms": 48.6205,
+      "direct_to_display": false
+    },
+    {
+      "frame": 67,
+      "iosurface_id": 71,
+      "present_request_ms": 1110.0949,
+      "display_ms": 1158.4391,
+      "request_to_display_ms": 48.3442,
+      "instruments_cpu_to_display_ms": 48.44,
+      "direct_to_display": false
+    },
+    {
+      "frame": 68,
+      "iosurface_id": 36,
+      "present_request_ms": 1126.8253,
+      "display_ms": 1175.106,
+      "request_to_display_ms": 48.2806,
+      "instruments_cpu_to_display_ms": 48.4657,
+      "direct_to_display": false
+    },
+    {
+      "frame": 69,
+      "iosurface_id": 98,
+      "present_request_ms": 1143.2881,
+      "display_ms": 1191.7729,
+      "request_to_display_ms": 48.4848,
+      "instruments_cpu_to_display_ms": 48.5663,
+      "direct_to_display": false
+    },
+    {
+      "frame": 70,
+      "iosurface_id": 71,
+      "present_request_ms": 1159.8359,
+      "display_ms": 1208.4398,
+      "request_to_display_ms": 48.6039,
+      "instruments_cpu_to_display_ms": 48.722,
+      "direct_to_display": false
+    },
+    {
+      "frame": 71,
+      "iosurface_id": 36,
+      "present_request_ms": 1176.592,
+      "display_ms": 1225.1067,
+      "request_to_display_ms": 48.5146,
+      "instruments_cpu_to_display_ms": 48.6411,
+      "direct_to_display": false
+    },
+    {
+      "frame": 72,
+      "iosurface_id": 98,
+      "present_request_ms": 1193.4446,
+      "display_ms": 1241.7735,
+      "request_to_display_ms": 48.3289,
+      "instruments_cpu_to_display_ms": 48.4967,
+      "direct_to_display": false
+    },
+    {
+      "frame": 73,
+      "iosurface_id": 71,
+      "present_request_ms": 1210.2384,
+      "display_ms": 1258.4405,
+      "request_to_display_ms": 48.2021,
+      "instruments_cpu_to_display_ms": 48.3156,
+      "direct_to_display": false
+    },
+    {
+      "frame": 74,
+      "iosurface_id": 36,
+      "present_request_ms": 1226.8712,
+      "display_ms": 1275.1073,
+      "request_to_display_ms": 48.2361,
+      "instruments_cpu_to_display_ms": 48.442,
+      "direct_to_display": false
+    },
+    {
+      "frame": 75,
+      "iosurface_id": 98,
+      "present_request_ms": 1243.072,
+      "display_ms": 1291.7742,
+      "request_to_display_ms": 48.7022,
+      "instruments_cpu_to_display_ms": 48.7803,
+      "direct_to_display": false
+    },
+    {
+      "frame": 76,
+      "iosurface_id": 71,
+      "present_request_ms": 1259.9065,
+      "display_ms": 1308.4411,
+      "request_to_display_ms": 48.5346,
+      "instruments_cpu_to_display_ms": 48.6116,
+      "direct_to_display": false
+    },
+    {
+      "frame": 77,
+      "iosurface_id": 36,
+      "present_request_ms": 1276.5702,
+      "display_ms": 1325.108,
+      "request_to_display_ms": 48.5378,
+      "instruments_cpu_to_display_ms": 48.6314,
+      "direct_to_display": false
+    },
+    {
+      "frame": 78,
+      "iosurface_id": 98,
+      "present_request_ms": 1293.877,
+      "display_ms": 1341.7749,
+      "request_to_display_ms": 47.8979,
+      "instruments_cpu_to_display_ms": 47.9785,
+      "direct_to_display": false
+    },
+    {
+      "frame": 79,
+      "iosurface_id": 71,
+      "present_request_ms": 1309.889,
+      "display_ms": 1358.4418,
+      "request_to_display_ms": 48.5528,
+      "instruments_cpu_to_display_ms": 48.6378,
+      "direct_to_display": false
+    },
+    {
+      "frame": 80,
+      "iosurface_id": 36,
+      "present_request_ms": 1326.9821,
+      "display_ms": 1375.1087,
+      "request_to_display_ms": 48.1266,
+      "instruments_cpu_to_display_ms": 48.3023,
+      "direct_to_display": false
+    },
+    {
+      "frame": 81,
+      "iosurface_id": 98,
+      "present_request_ms": 1343.6011,
+      "display_ms": 1391.7756,
+      "request_to_display_ms": 48.1745,
+      "instruments_cpu_to_display_ms": 48.2809,
+      "direct_to_display": false
+    },
+    {
+      "frame": 82,
+      "iosurface_id": 71,
+      "present_request_ms": 1360.2144,
+      "display_ms": 1408.4425,
+      "request_to_display_ms": 48.2281,
+      "instruments_cpu_to_display_ms": 48.3498,
+      "direct_to_display": false
+    },
+    {
+      "frame": 83,
+      "iosurface_id": 36,
+      "present_request_ms": 1377.1368,
+      "display_ms": 1425.1093,
+      "request_to_display_ms": 47.9725,
+      "instruments_cpu_to_display_ms": 48.0907,
+      "direct_to_display": false
+    },
+    {
+      "frame": 84,
+      "iosurface_id": 98,
+      "present_request_ms": 1393.5294,
+      "display_ms": 1441.7762,
+      "request_to_display_ms": 48.2469,
+      "instruments_cpu_to_display_ms": 48.3788,
+      "direct_to_display": false
+    },
+    {
+      "frame": 85,
+      "iosurface_id": 71,
+      "present_request_ms": 1409.7851,
+      "display_ms": 1458.4432,
+      "request_to_display_ms": 48.658,
+      "instruments_cpu_to_display_ms": 48.734,
+      "direct_to_display": false
+    },
+    {
+      "frame": 86,
+      "iosurface_id": 36,
+      "present_request_ms": 1426.5304,
+      "display_ms": 1475.11,
+      "request_to_display_ms": 48.5797,
+      "instruments_cpu_to_display_ms": 48.6532,
+      "direct_to_display": false
+    },
+    {
+      "frame": 87,
+      "iosurface_id": 98,
+      "present_request_ms": 1443.6726,
+      "display_ms": 1491.7769,
+      "request_to_display_ms": 48.1043,
+      "instruments_cpu_to_display_ms": 48.19,
+      "direct_to_display": false
+    },
+    {
+      "frame": 88,
+      "iosurface_id": 71,
+      "present_request_ms": 1460.3,
+      "display_ms": 1508.4438,
+      "request_to_display_ms": 48.1438,
+      "instruments_cpu_to_display_ms": 48.2238,
+      "direct_to_display": false
+    },
+    {
+      "frame": 89,
+      "iosurface_id": 36,
+      "present_request_ms": 1476.7963,
+      "display_ms": 1525.1107,
+      "request_to_display_ms": 48.3144,
+      "instruments_cpu_to_display_ms": 48.4062,
+      "direct_to_display": false
+    },
+    {
+      "frame": 90,
+      "iosurface_id": 98,
+      "present_request_ms": 1494.3679,
+      "display_ms": 1541.7776,
+      "request_to_display_ms": 47.4097,
+      "instruments_cpu_to_display_ms": 47.5325,
+      "direct_to_display": false
+    },
+    {
+      "frame": 91,
+      "iosurface_id": 71,
+      "present_request_ms": 1510.4407,
+      "display_ms": 1558.4445,
+      "request_to_display_ms": 48.0038,
+      "instruments_cpu_to_display_ms": 48.1227,
+      "direct_to_display": false
+    },
+    {
+      "frame": 92,
+      "iosurface_id": 36,
+      "present_request_ms": 1526.4574,
+      "display_ms": 1575.1114,
+      "request_to_display_ms": 48.654,
+      "instruments_cpu_to_display_ms": 48.7675,
+      "direct_to_display": false
+    },
+    {
+      "frame": 93,
+      "iosurface_id": 98,
+      "present_request_ms": 1543.1782,
+      "display_ms": 1591.7783,
+      "request_to_display_ms": 48.6001,
+      "instruments_cpu_to_display_ms": 48.7285,
+      "direct_to_display": false
+    },
+    {
+      "frame": 94,
+      "iosurface_id": 71,
+      "present_request_ms": 1559.7696,
+      "display_ms": 1608.4452,
+      "request_to_display_ms": 48.6755,
+      "instruments_cpu_to_display_ms": 48.7739,
+      "direct_to_display": false
+    },
+    {
+      "frame": 95,
+      "iosurface_id": 36,
+      "present_request_ms": 1576.3837,
+      "display_ms": 1625.112,
+      "request_to_display_ms": 48.7283,
+      "instruments_cpu_to_display_ms": 48.803,
+      "direct_to_display": false
+    },
+    {
+      "frame": 96,
+      "iosurface_id": 98,
+      "present_request_ms": 1593.2306,
+      "display_ms": 1641.779,
+      "request_to_display_ms": 48.5483,
+      "instruments_cpu_to_display_ms": 48.6586,
+      "direct_to_display": false
+    },
+    {
+      "frame": 97,
+      "iosurface_id": 71,
+      "present_request_ms": 1609.8884,
+      "display_ms": 1658.4458,
+      "request_to_display_ms": 48.5574,
+      "instruments_cpu_to_display_ms": 48.6561,
+      "direct_to_display": false
+    },
+    {
+      "frame": 98,
+      "iosurface_id": 36,
+      "present_request_ms": 1626.7365,
+      "display_ms": 1675.1127,
+      "request_to_display_ms": 48.3762,
+      "instruments_cpu_to_display_ms": 48.454,
+      "direct_to_display": false
+    },
+    {
+      "frame": 99,
+      "iosurface_id": 98,
+      "present_request_ms": 1644.0898,
+      "display_ms": 1691.7796,
+      "request_to_display_ms": 47.6898,
+      "instruments_cpu_to_display_ms": 47.7826,
+      "direct_to_display": false
+    },
+    {
+      "frame": 100,
+      "iosurface_id": 71,
+      "present_request_ms": 1659.9715,
+      "display_ms": 1708.4465,
+      "request_to_display_ms": 48.475,
+      "instruments_cpu_to_display_ms": 48.5695,
+      "direct_to_display": false
+    },
+    {
+      "frame": 101,
+      "iosurface_id": 36,
+      "present_request_ms": 1676.9668,
+      "display_ms": 1725.1134,
+      "request_to_display_ms": 48.1466,
+      "instruments_cpu_to_display_ms": 48.2789,
+      "direct_to_display": false
+    },
+    {
+      "frame": 102,
+      "iosurface_id": 98,
+      "present_request_ms": 1693.233,
+      "display_ms": 1741.7803,
+      "request_to_display_ms": 48.5472,
+      "instruments_cpu_to_display_ms": 48.664,
+      "direct_to_display": false
+    },
+    {
+      "frame": 103,
+      "iosurface_id": 71,
+      "present_request_ms": 1709.792,
+      "display_ms": 1758.4472,
+      "request_to_display_ms": 48.6552,
+      "instruments_cpu_to_display_ms": 48.7613,
+      "direct_to_display": false
+    },
+    {
+      "frame": 104,
+      "iosurface_id": 36,
+      "present_request_ms": 1726.546,
+      "display_ms": 1775.1141,
+      "request_to_display_ms": 48.5681,
+      "instruments_cpu_to_display_ms": 48.7078,
+      "direct_to_display": false
+    }
+  ],
+  "synchronized_stick_measurements": {
+    "trials": [
+      {
+        "trial": 1,
+        "direction": "up",
+        "input_to_first_visible_movement_ms": 181.1,
+        "hid_to_xinput_at_4_5_percent_ms": 20.92,
+        "hid_to_xinput_at_48_percent_ms": 13.154,
+        "probe_xinput_to_first_visible_movement_ms": 160.18
+      },
+      {
+        "trial": 2,
+        "direction": "down",
+        "input_to_first_visible_movement_ms": 105.45,
+        "hid_to_xinput_at_4_5_percent_ms": 6.262,
+        "hid_to_xinput_at_48_percent_ms": 1.305,
+        "probe_xinput_to_first_visible_movement_ms": 99.19
+      },
+      {
+        "trial": 3,
+        "direction": "up",
+        "input_to_first_visible_movement_ms": 141.49,
+        "hid_to_xinput_at_4_5_percent_ms": 15.264,
+        "hid_to_xinput_at_48_percent_ms": 14.191,
+        "probe_xinput_to_first_visible_movement_ms": 126.23
+      },
+      {
+        "trial": 4,
+        "direction": "down",
+        "input_to_first_visible_movement_ms": 92.82,
+        "hid_to_xinput_at_4_5_percent_ms": 29.403,
+        "hid_to_xinput_at_48_percent_ms": 5.388,
+        "probe_xinput_to_first_visible_movement_ms": 63.42
+      },
+      {
+        "trial": 5,
+        "direction": "up",
+        "input_to_first_visible_movement_ms": 129.22,
+        "hid_to_xinput_at_4_5_percent_ms": 6.299,
+        "hid_to_xinput_at_48_percent_ms": 8.091,
+        "probe_xinput_to_first_visible_movement_ms": 122.92
+      },
+      {
+        "trial": 6,
+        "direction": "down",
+        "input_to_first_visible_movement_ms": 149.27,
+        "hid_to_xinput_at_4_5_percent_ms": 13.205,
+        "hid_to_xinput_at_48_percent_ms": 14.45,
+        "probe_xinput_to_first_visible_movement_ms": 136.06
+      }
+    ],
+    "hid_to_xinput_at_4_5_percent": {
+      "median_ms": 14.23,
+      "min_ms": 6.26,
+      "max_ms": 29.4
+    },
+    "hid_to_xinput_at_48_percent": {
+      "median_ms": 10.62,
+      "min_ms": 1.3,
+      "max_ms": 14.45
+    },
+    "hid_to_visible_movement": {
+      "median_ms": 135.36,
+      "min_ms": 92.82,
+      "max_ms": 181.1
+    },
+    "xinput_probe_to_visible_movement": {
+      "median_ms": 124.58,
+      "min_ms": 63.42,
+      "max_ms": 160.18
+    }
+  },
+  "limitations": [
+    "The XInput reading is a separate fast poller in the same Wine prefix. It confirms controller state availability. Time at which the game actually reads it is unobserved.",
+    "The display phase is measured in a separate profile on the same game launch. Its steady-state median is not a frame-by-frame attribution of the six stick trials."
+  ],
+  "display_output_followup": {
+    "method": "Game Performance displayed-surfaces-interval CPU-to-display metric, eFootball-tagged frames, same game process. No stick latency data was taken in these profiles.",
+    "original_mode_after_test": [
+      3840,
+      2160,
+      60
+    ],
+    "profiles": [
+      {
+        "test": "original trace, focus not verified",
+        "output_resolution": [
+          3840,
+          2160
+        ],
+        "refresh_hz": 60,
+        "game_frames": 104,
+        "median_instruments_cpu_to_display_ms": 48.51,
+        "direct_to_display_frames": 0
+      },
+      {
+        "test": "eFootball foreground",
+        "output_resolution": [
+          3840,
+          2160
+        ],
+        "refresh_hz": 60,
+        "game_frames": 96,
+        "median_instruments_cpu_to_display_ms": 48.23,
+        "direct_to_display_frames": 0
+      },
+      {
+        "test": "eFootball foreground, 1080p display output",
+        "output_resolution": [
+          1920,
+          1080
+        ],
+        "refresh_hz": 60,
+        "game_frames": 99,
+        "median_instruments_cpu_to_display_ms": 48.64,
+        "direct_to_display_frames": 0
+      }
+    ]
+  }
+}

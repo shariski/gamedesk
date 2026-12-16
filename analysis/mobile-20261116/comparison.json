@@ -1,0 +1,310 @@
+{
+  "generated_at_wib": "2026-11-16T15:33:09.900543+07:00",
+  "matches": [
+    {
+      "session": "20261116-145430-7b89f1",
+      "match": "a1634c635e8979c3",
+      "wifi_label": "TP-Link_7461_5G",
+      "user_report": {
+        "result": "Loss",
+        "perception": "Delayed player switching",
+        "source": "User reports two losses and delayed switching in both matches; no timestamped lag markers."
+      },
+      "endpoint": "15.232.126.215",
+      "port": 5735,
+      "provider_region_estimate": {
+        "provider": "Amazon Web Services",
+        "region": "ap-southeast-3",
+        "city": "Jakarta",
+        "services": [
+          "AMAZON",
+          "EC2"
+        ],
+        "confidence": "provider IP region; does not establish a Konami machine",
+        "updated": "2026-11-08-23-17-05"
+      },
+      "connection_start_wib": "2026-11-16T14:56:47.982836+07:00",
+      "connection_end_wib": "2026-11-16T15:08:53.229143+07:00",
+      "connection_duration_seconds": 725.2463071346283,
+      "analysis_start_wib": "2026-11-16T14:57:32.982836+07:00",
+      "analysis_end_wib": "2026-11-16T15:08:08.229143+07:00",
+      "analysis_duration_seconds": 635.2463071346283,
+      "phone_incoming_rolling_p95_gap_ms": {
+        "observations": 600,
+        "available": 600,
+        "median": 38.343608379364014,
+        "p95": 38.45439314842224,
+        "maximum": 38.54933977127075,
+        "unanswered_percent": 0.0
+      },
+      "phone_incoming_rolling_max_gap_ms": {
+        "observations": 600,
+        "available": 600,
+        "median": 42.63615608215332,
+        "p95": 75.83498954772949,
+        "maximum": 76.1258602142334,
+        "unanswered_percent": 0.0
+      },
+      "phone_packet_rate_from_counter_deltas": {
+        "incoming_pps": 27.031966087043266,
+        "outgoing_pps": 26.99570273212918,
+        "incoming_packets": 17145,
+        "outgoing_packets": 17122,
+        "elapsed_seconds": 634.2490940093994,
+        "note": "Cumulative packet-count deltas avoid short-window bias from USB delivery batches."
+      },
+      "mac_default_route_destination_icmp_ms": {
+        "observations": 299,
+        "available": 0,
+        "median": null,
+        "p95": null,
+        "maximum": null,
+        "unanswered_percent": 100.0
+      },
+      "mac_interface_bound_icmp_ms": [
+        {
+          "name": "Ethernet",
+          "interface": "en0",
+          "target": "192.168.1.1",
+          "observations": 300,
+          "available": 300,
+          "median": 0.8995,
+          "p95": 1.2617500000000004,
+          "maximum": 2.474,
+          "unanswered_percent": 0.0
+        },
+        {
+          "name": "Ethernet",
+          "interface": "en0",
+          "target": "1.1.1.1",
+          "observations": 300,
+          "available": 300,
+          "median": 19.756,
+          "p95": 20.577150000000003,
+          "maximum": 26.898,
+          "unanswered_percent": 0.0
+        },
+        {
+          "name": "Wi-Fi",
+          "interface": "en1",
+          "target": "192.168.1.1",
+          "observations": 300,
+          "available": 296,
+          "median": 4.355,
+          "p95": 7.9015,
+          "maximum": 67.092,
+          "unanswered_percent": 1.3333333333333333
+        },
+        {
+          "name": "Wi-Fi",
+          "interface": "en1",
+          "target": "1.1.1.1",
+          "observations": 300,
+          "available": 295,
+          "median": 23.558,
+          "p95": 27.0927,
+          "maximum": 68.071,
+          "unanswered_percent": 1.6666666666666667
+        }
+      ],
+      "coverage": {
+        "window_start": 1794815852.982836,
+        "window_end": 1794816488.2291431,
+        "trim_seconds": 45,
+        "snapshots": 600,
+        "icmp_samples": 299,
+        "icmp_replies": 0,
+        "timeline_coverage_percent": 100,
+        "packet_coverage_percent": 100,
+        "capture_running_percent": 100,
+        "largest_snapshot_gap_s": 1.156019926071167,
+        "capture_counters": {
+          "headers_seen": 36458,
+          "headers_parsed": 36458,
+          "headers_truncated": 0
+        },
+        "device_observations": 0,
+        "interfaces": [
+          "iPhone Wi-Fi via USB"
+        ],
+        "gateways": [
+          "192.168.1.1"
+        ],
+        "observed_interfaces": [
+          "en0"
+        ],
+        "game_loss_status": "Unavailable: game protocol sequence/acknowledgement semantics have not been validated.",
+        "frame_timing_status": "Unavailable: no validated per-frame measurement source is attached.",
+        "capture_drop_status": "Unavailable: kernel capture drops are not measured per match."
+      },
+      "lag_markers": [],
+      "phone_rtt_ms": null,
+      "input_to_player_switch_delay_ms": null,
+      "validated_game_packet_loss_percent": null,
+      "source_sha256": {
+        "summary.json": "cf9030ac10e2b03c098521add5c9ad4f69ae14682fb9d6c5bdf5181dd708f007",
+        "timeline.jsonl": "da2eb2606c9f3ed0fffac14f7882758a0e300895d035bfd4cf5a0b6480dec3e5",
+        "events.jsonl": "a10dbe4be7848a0df5a196a0c50c4688f989d07f832b4daf8e932005d08dd5ab",
+        "measurements.jsonl": "0e9222156f574abecfba6b704187c83df2ee241c5a44466c1885e1e6ebf05c73",
+        "network-baselines.jsonl": "94c7fc88cacc73a89317c38a0e05ef0aca87678ac8066106a0f164eca2964d00"
+      }
+    },
+    {
+      "session": "20261116-150956-f222a9",
+      "match": "b48b6b8fbb995b3b",
+      "wifi_label": "Falah_5G",
+      "user_report": {
+        "result": "Loss",
+        "perception": "Delayed player switching",
+        "source": "User reports two losses and delayed switching in both matches; no timestamped lag markers."
+      },
+      "endpoint": "34.101.227.186",
+      "port": 5735,
+      "provider_region_estimate": {
+        "provider": "Google Cloud",
+        "region": "asia-southeast2",
+        "city": "Jakarta",
+        "services": [],
+        "confidence": "provider IP region; does not establish a Konami machine",
+        "updated": "2026-11-08T12:07:44.425621"
+      },
+      "connection_start_wib": "2026-11-16T15:10:07.513601+07:00",
+      "connection_end_wib": "2026-11-16T15:21:32.107584+07:00",
+      "connection_duration_seconds": 684.5939829349518,
+      "analysis_start_wib": "2026-11-16T15:10:52.513601+07:00",
+      "analysis_end_wib": "2026-11-16T15:20:47.107584+07:00",
+      "analysis_duration_seconds": 594.5939829349518,
+      "phone_incoming_rolling_p95_gap_ms": {
+        "observations": 558,
+        "available": 558,
+        "median": 39.291346073150635,
+        "p95": 39.644795656204224,
+        "maximum": 39.804089069366455,
+        "unanswered_percent": 0.0
+      },
+      "phone_incoming_rolling_max_gap_ms": {
+        "observations": 558,
+        "available": 558,
+        "median": 63.139915466308594,
+        "p95": 117.85101890563965,
+        "maximum": 136.83485984802246,
+        "unanswered_percent": 0.0
+      },
+      "phone_packet_rate_from_counter_deltas": {
+        "incoming_pps": 26.968359623334727,
+        "outgoing_pps": 26.958259114112504,
+        "incoming_packets": 16020,
+        "outgoing_packets": 16014,
+        "elapsed_seconds": 594.0294561386108,
+        "note": "Cumulative packet-count deltas avoid short-window bias from USB delivery batches."
+      },
+      "mac_default_route_destination_icmp_ms": {
+        "observations": 280,
+        "available": 280,
+        "median": 4.8195,
+        "p95": 5.82355,
+        "maximum": 7.914,
+        "unanswered_percent": 0.0
+      },
+      "mac_interface_bound_icmp_ms": [
+        {
+          "name": "Ethernet",
+          "interface": "en0",
+          "target": "192.168.1.1",
+          "observations": 280,
+          "available": 280,
+          "median": 0.9375,
+          "p95": 1.3637500000000005,
+          "maximum": 7.035,
+          "unanswered_percent": 0.0
+        },
+        {
+          "name": "Ethernet",
+          "interface": "en0",
+          "target": "1.1.1.1",
+          "observations": 280,
+          "available": 280,
+          "median": 19.750500000000002,
+          "p95": 20.5705,
+          "maximum": 21.401,
+          "unanswered_percent": 0.0
+        },
+        {
+          "name": "Wi-Fi",
+          "interface": "en1",
+          "target": "192.168.1.1",
+          "observations": 280,
+          "available": 279,
+          "median": 5.1,
+          "p95": 8.07,
+          "maximum": 25.715,
+          "unanswered_percent": 0.35714285714285715
+        },
+        {
+          "name": "Wi-Fi",
+          "interface": "en1",
+          "target": "1.1.1.1",
+          "observations": 280,
+          "available": 279,
+          "median": 23.347,
+          "p95": 26.9613,
+          "maximum": 46.796,
+          "unanswered_percent": 0.35714285714285715
+        }
+      ],
+      "coverage": {
+        "window_start": 1794816652.513601,
+        "window_end": 1794817247.107584,
+        "trim_seconds": 45,
+        "snapshots": 558,
+        "icmp_samples": 280,
+        "icmp_replies": 280,
+        "timeline_coverage_percent": 100,
+        "packet_coverage_percent": 100,
+        "capture_running_percent": 100,
+        "largest_snapshot_gap_s": 1.170863151550293,
+        "capture_counters": {
+          "headers_seen": 32577,
+          "headers_parsed": 32577,
+          "headers_truncated": 0
+        },
+        "device_observations": 0,
+        "interfaces": [
+          "iPhone Wi-Fi via USB"
+        ],
+        "gateways": [
+          "192.168.1.1"
+        ],
+        "observed_interfaces": [
+          "en0"
+        ],
+        "game_loss_status": "Unavailable: game protocol sequence/acknowledgement semantics have not been validated.",
+        "frame_timing_status": "Unavailable: no validated per-frame measurement source is attached.",
+        "capture_drop_status": "Unavailable: kernel capture drops are not measured per match."
+      },
+      "lag_markers": [],
+      "phone_rtt_ms": null,
+      "input_to_player_switch_delay_ms": null,
+      "validated_game_packet_loss_percent": null,
+      "source_sha256": {
+        "summary.json": "bfdcb7e4e1c56a3155a57c26e1af4bc696a2c3bf8f73bb6253187b787adae40a",
+        "timeline.jsonl": "f7bf1d24a6f70c71ad8df9c3f70886c02bab6ac5aa21098769a0b795f9e18fc2",
+        "events.jsonl": "86d75173cfd37e8889ce7a2f4cefeba282b23f909ce843d824f6e6e156c6651b",
+        "measurements.jsonl": "4fb4bda2001e503b83a8647ec0ea3acf124c9930642f5bf90404dd9ba9c4f9cf",
+        "network-baselines.jsonl": "da30316ba2bc0b1489f71f8c6050cb1b88f6ea5c2d7dae68bb6496da3f6ba743"
+      }
+    }
+  ],
+  "interpretation": {
+    "supported": "Typical rolling upper-tail packet spacing was similar. Falah/GCP had larger brief gaps in these two observations. Mac Ethernet ICMP remained stable.",
+    "not_supported": "A causal Wi-Fi or provider ranking; iPhone RTT; exact input delay; validated game UDP loss; an attribution of losses to skill or network.",
+    "limits": [
+      "One match per Wi-Fi and different servers: access point and destination changed together.",
+      "No tap timestamps, frame timing, in-game network graphs, or a known-smooth phone reference recording.",
+      "AWS destination did not answer Mac ICMP; that is not 100 percent game packet loss.",
+      "Mac Wi-Fi SSID is unverified and its probes must not be attributed to either phone SSID.",
+      "Rolling p95 statistics are summaries of retained windows, not percentiles of every raw packet.",
+      "Phone USB disconnection occurred after the analyzed match window."
+    ]
+  }
+}

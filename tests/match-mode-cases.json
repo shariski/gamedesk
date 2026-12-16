@@ -1,0 +1,14 @@
+{
+  "activity_defaults": {"id": "mode-test", "start": 1, "end": 2, "confidence": "Estimated", "trigger": "Test flow"},
+  "cases": [
+    {"name": "recorded peer", "activity": {"connection_type": "likely_p2p"}, "mode": "Friend / Quick Match", "source": "inferred"},
+    {"name": "recorded server", "activity": {"connection_type": "likely_client_server"}, "mode": "Division", "source": "inferred"},
+    {"name": "legacy Google game server", "activity": {"port": 5735, "location": {"provider": "Google Cloud"}, "connection_type": "unknown"}, "mode": "Division", "source": "inferred"},
+    {"name": "legacy AWS game server", "activity": {"port": 5735, "location": {"provider": "Amazon Web Services"}, "connection_type": "unknown"}, "mode": "Division", "source": "inferred"},
+    {"name": "unknown address is not automatically peer", "activity": {"port": 5735, "location": {"provider": "Unclassified network"}}, "mode": "Unlabeled match", "source": "unknown"},
+    {"name": "cloud NAT traversal is not Division", "activity": {"port": 3478, "location": {"provider": "Amazon Web Services"}}, "mode": "Unlabeled match", "source": "unknown"},
+    {"name": "cloud probe port is not Division", "activity": {"port": 5521, "location": {"provider": "Google Cloud"}}, "mode": "Unlabeled match", "source": "unknown"},
+    {"name": "explicit friend overrides cloud", "activity": {"port": 5735, "location": {"provider": "Google Cloud"}}, "annotation": {"mode": "Friend Match"}, "mode": "Friend Match", "source": "user"},
+    {"name": "explicit Division overrides inference", "activity": {"connection_type": "likely_p2p"}, "annotation": {"mode": "Division"}, "mode": "Division", "source": "user"}
+  ]
+}

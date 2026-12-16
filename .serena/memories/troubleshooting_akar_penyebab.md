@@ -1,0 +1,3 @@
+# Preferensi troubleshooting
+
+Gunakan gejala sebagai titik awal untuk mencari penyebab. Saat sesuatu yang sebelumnya berfungsi mulai gagal, cari tahu kapan terakhir normal dan apa yang berubah sejak itu. Jelaskan mekanisme yang menghubungkan perubahan dengan gejala, lalu uji dugaan dengan mengubah satu faktor saja jika memungkinkan. Pilih perbaikan berdasarkan penyebab yang teruji sebelum mengusulkan workaround.

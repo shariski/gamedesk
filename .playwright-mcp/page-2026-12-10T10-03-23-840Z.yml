@@ -1,0 +1,306 @@
+- generic [active] [ref=f24e1]:
+  - link "Lewati ke playbook" [ref=f24e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=f24e3]:
+    - generic [ref=f24e4]:
+      - link [ref=f24e5] [cursor=pointer]:
+        - /url: /
+        - text: GameDesk
+        - strong [ref=f24e7]: Match Lab
+      - navigation "Navigasi utama" [ref=f24e8]:
+        - link "Bukti" [ref=f24e9] [cursor=pointer]:
+          - /url: /#rekaman
+        - link "Taktik" [ref=f24e10] [cursor=pointer]:
+          - /url: /#taktik
+        - group [ref=f24e11]:
+          - generic "Laporan" [ref=f24e12] [cursor=pointer]
+        - link "Audit" [ref=f24e13] [cursor=pointer]:
+          - /url: /audit.html
+        - link "Arsip" [ref=f24e14] [cursor=pointer]:
+          - /url: /#arsip
+  - main [ref=f24e15]:
+    - generic [ref=f24e16]:
+      - generic [ref=f24e17]:
+        - paragraph [ref=f24e18]: eFootball · 16 laga · 8–10 Des 2026
+        - heading [level=1] [ref=f24e19]:
+          - text: Playbook
+          - emphasis [ref=f24e20]: bertiga.
+        - paragraph [ref=f24e21]: Kapan pindah sisi, kapan serang belakang bek, dan siapa yang harus tetap jaga tengah. Pilih sudut pandangmu, lalu buka rencana untuk lawan berikutnya.
+        - generic [ref=f24e22]:
+          - link "Pilih pemain" [ref=f24e23] [cursor=pointer]:
+            - /url: "#profil"
+          - link "Bandingkan matchup" [ref=f24e24] [cursor=pointer]:
+            - /url: "#matchup"
+          - link "Unduh laporan" [ref=f24e25] [cursor=pointer]:
+            - /url: playbook-bertiga.md
+      - complementary "Ruang yang dibuka berbeda di tiap duel." [ref=f24e26]:
+        - paragraph [ref=f24e27]: Temuan utama
+        - heading "Ruang yang dibuka berbeda di tiap duel." [level=2] [ref=f24e28]
+        - paragraph [ref=f24e29]:
+          - strong [ref=f24e30]: WengerBall_
+          - text: menang 4 dari 7 lawan Dortmund dan 4 dari 5 lawan NganduCandu. Lawan yang paling menekan gawang Dortmund justru
+          - strong [ref=f24e31]: NganduCandu
+          - text: ": 7,5 tembakan tepat sasaran per laga, dibanding 5,7 dari WengerBall_."
+        - paragraph [ref=f24e32]:
+          - link "Buka analisis dan arsip bukti 16 laga ↗" [ref=f24e33] [cursor=pointer]:
+            - /url: segitiga-matchup.html
+    - region "Kartu scouting" [ref=f24e34]:
+      - generic [ref=f24e35]:
+        - generic [ref=f24e36]:
+          - paragraph [ref=f24e37]: 01 · Profil pemain
+          - heading "Kartu scouting" [level=2] [ref=f24e38]
+        - paragraph [ref=f24e39]: M–S–K = menang–seri–kalah. Angka gol dan tepat sasaran menunjukkan jumlah untuk dan lawan dari dua seri tiap pemain.
+      - navigation "Pilih sudut pandang" [ref=f24e40]:
+        - link "Dortmund" [ref=f24e41] [cursor=pointer]:
+          - /url: "#dortmund"
+        - link "WengerBall_" [ref=f24e42] [cursor=pointer]:
+          - /url: "#wengerball"
+        - link "NganduCandu" [ref=f24e43] [cursor=pointer]:
+          - /url: "#nganducandu"
+      - generic [ref=f24e44]:
+        - article [ref=f24e45]:
+          - paragraph [ref=f24e46]: 11 laga · M–S–K 3–1–7
+          - heading "Dortmund" [level=3] [ref=f24e47]
+          - paragraph [ref=f24e48]: Alih sisi & lari di belakang bek
+          - paragraph [ref=f24e49]:
+            - strong [ref=f24e50]: 24–33
+            - text: gol ·
+            - strong [ref=f24e51]: 46–70
+            - text: tepat sasaran
+          - generic [ref=f24e52]:
+            - term [ref=f24e53]: Kelebihan
+            - definition [ref=f24e54]: Saka bisa tetap lebar di sisi jauh saat serangan ditarik ke kiri. Aubameyang atau Forlán punya jalur langsung ketika bek lawan harus berbalik.
+            - term [ref=f24e55]: Celah
+            - definition [ref=f24e56]: Saat jalur kiri dikunci, dukungan bisa ikut menumpuk di sana. Saat bertahan, dua pengejar di luar bisa meninggalkan jalur cutback dan pelari di tengah.
+            - term [ref=f24e57]: Prioritas
+            - definition [ref=f24e58]: Siapkan satu opsi umpan di sisi jauh dan jaga satu gelandang di sisi dalam sebelum full-back mendekati winger.
+          - navigation "Rencana Dortmund" [ref=f24e59]:
+            - link "vs WengerBall_" [ref=f24e60] [cursor=pointer]:
+              - /url: "#dortmund-vs-wenger"
+            - link "vs NganduCandu" [ref=f24e61] [cursor=pointer]:
+              - /url: "#dortmund-vs-ngandu"
+        - article [ref=f24e62]:
+          - paragraph [ref=f24e63]: 12 laga · M–S–K 8–1–3
+          - heading "WengerBall_" [level=3] [ref=f24e64]
+          - paragraph [ref=f24e65]: Cover di dalam & serangan dua sisi
+          - paragraph [ref=f24e66]:
+            - strong [ref=f24e67]: 38–27
+            - text: gol ·
+            - strong [ref=f24e68]: 69–57
+            - text: tepat sasaran
+          - generic [ref=f24e69]:
+            - term [ref=f24e70]: Kelebihan
+            - definition [ref=f24e71]: Full-back bisa menghadapi penggiring sementara bek lain mengambil jalur ke striker. Serangan bisa masuk dari kanan, kiri, atau tiang jauh.
+            - term [ref=f24e72]: Celah
+            - definition [ref=f24e73]: Sesaat setelah bola hilang, pemain sisi jauh bisa terlambat pulang dan bek tengah masih menghadap arah yang salah untuk mengikuti lari CF.
+            - term [ref=f24e74]: Prioritas
+            - definition [ref=f24e75]: Pertahankan cover tengah saat menekan. Begitu bola hilang, cek pemain di sisi jauh dan pelari di punggung CB sebelum mengejar perebutan kedua.
+          - navigation "Rencana WengerBall_" [ref=f24e76]:
+            - link "vs Dortmund" [ref=f24e77] [cursor=pointer]:
+              - /url: "#wenger-vs-dortmund"
+            - link "vs NganduCandu" [ref=f24e78] [cursor=pointer]:
+              - /url: "#wenger-vs-ngandu"
+        - article [ref=f24e79]:
+          - paragraph [ref=f24e80]: 9 laga · M–S–K 4–0–5
+          - heading "NganduCandu" [level=3] [ref=f24e81]
+          - paragraph [ref=f24e82]: Overload sisi & target di kotak
+          - paragraph [ref=f24e83]:
+            - strong [ref=f24e84]: 21–23
+            - text: gol ·
+            - strong [ref=f24e85]: 54–42
+            - text: tepat sasaran
+          - generic [ref=f24e86]:
+            - term [ref=f24e87]: Kelebihan
+            - definition [ref=f24e88]: Bergkamp bisa berputar ke dalam, Calafiori bisa menyusul di luar, dan pemain depan tetap tersedia. 10 dari 12 gol melawan Dortmund berawal dari aksi sisi kotak pada fase akhir, termasuk dua penalti hasil dribel.
+            - term [ref=f24e89]: Celah
+            - definition [ref=f24e90]: Kalau bek pertama menjaga dari dalam dan bek kedua sudah mengambil striker, jalur langsung ke kotak buntu. Ketika full-back naik, satu umpan setelah kehilangan bola bisa mengekspos belakangnya.
+            - term [ref=f24e91]: Prioritas
+            - definition [ref=f24e92]: Siapkan umpan balik ke gelandang dan opsi sisi jauh sebelum mengirim makin banyak pemain ke sisi bola.
+          - navigation "Rencana NganduCandu" [ref=f24e93]:
+            - link "vs Dortmund" [ref=f24e94] [cursor=pointer]:
+              - /url: "#ngandu-vs-dortmund"
+            - link "vs WengerBall_" [ref=f24e95] [cursor=pointer]:
+              - /url: "#ngandu-vs-wenger"
+    - region "Tiga duel, enam rencana" [ref=f24e96]:
+      - generic [ref=f24e97]:
+        - generic [ref=f24e98]:
+          - paragraph [ref=f24e99]: 02 · Dashboard matchup
+          - heading "Tiga duel, enam rencana" [level=2] [ref=f24e100]
+        - paragraph [ref=f24e101]: Angka mengikuti urutan nama di judul duel. Batang membagi total tembakan tepat sasaran dalam seri; lebar batang menunjukkan proporsinya.
+      - article [ref=f24e102]:
+        - generic [ref=f24e103]:
+          - generic [ref=f24e104]:
+            - paragraph [ref=f24e105]: 7 laga · M–S–K 2–1–4
+            - heading "Dortmund vs WengerBall_" [level=3] [ref=f24e106]
+          - paragraph [ref=f24e107]:
+            - strong [ref=f24e108]: 18–21
+            - text: gol ·
+            - strong [ref=f24e109]: 48–44
+            - text: tembakan
+        - generic [ref=f24e110]:
+          - generic [ref=f24e111]:
+            - text: Dortmund
+            - strong [ref=f24e112]: 4,7
+          - generic [ref=f24e113]: Tepat sasaran / laga
+          - generic [ref=f24e114]:
+            - strong [ref=f24e115]: 5,7
+            - text: WengerBall_
+        - paragraph [ref=f24e119]:
+          - strong [ref=f24e120]: "Bacaan seri:"
+          - text: Dortmund menembak lebih banyak, tetapi 33 dari 48 tepat sasaran (69%), berbanding 40 dari 44 (91%). Ini alasan untuk mengecek pilihan tembakan, termasuk sudut dan tekanan bek. Angka ini sendiri tidak mengukur kualitas peluang.
+        - generic [ref=f24e121]:
+          - generic [ref=f24e122]:
+            - heading "Dortmund · tarik blok, lalu pindah" [level=4] [ref=f24e123]
+            - generic [ref=f24e124]:
+              - term [ref=f24e125]: Pancing & manfaatkan
+              - definition [ref=f24e126]: Ketika full-back dan gelandang WengerBall_ bergeser ke Wirtz/Rabiot di kiri, buka tubuh untuk mengalirkan bola ke Saka di sisi jauh. Jika CB sudah telanjur naik dan CF mulai berlari, pilih umpan ke ruang di belakangnya.
+              - term [ref=f24e127]: Counter
+              - definition [ref=f24e128]: Saat Suárez turun menerima, pakai gelandang untuk menutup sudut umpan ke Mbappé. RB menjaga larinya dan CB kanan tetap jaga tengah selama masih bisa.
+              - term [ref=f24e129]: Kalau buntu
+              - definition [ref=f24e130]: Kalau Saka sudah dijaga dan pelari belum siap, pantulkan bola ke poros. Hindari menembak dari sudut sempit hanya karena sudah masuk dekat kotak.
+          - generic [ref=f24e131]:
+            - heading "WengerBall_ · serang celah RB–CB" [level=4] [ref=f24e132]
+            - generic [ref=f24e133]:
+              - term [ref=f24e134]: Pancing & manfaatkan
+              - definition [ref=f24e135]: Saat gelandang Dortmund telat menutup Suárez dan bek kanan ragu siapa yang mengambil Mbappé, jadikan Suárez pemantul atau pengumpan dan lepas Mbappé ke kanal itu sebelum bek merapat.
+              - term [ref=f24e136]: Counter
+              - definition [ref=f24e137]: "Ketika Wirtz menarik blok, jangan bawa penjaga sisi jauh ikut menumpuk: bek sisi jauh tetap bisa menyambut Saka; gelandang terdekat menutup waktu pengumpan untuk mengangkat kepala."
+              - term [ref=f24e138]: Kalau buntu
+              - definition [ref=f24e139]: Jika poros Dortmund sudah menutup jalur Mbappé, kembalikan bola dan cari winger di sisi seberang. Cek apakah masuk ke kotak dari sana lebih mudah.
+        - group [ref=f24e140]:
+          - 'generic "Putar bukti: Saka di sisi jauh dan Mbappé masuk di antara bek" [ref=f24e141] [cursor=pointer]'
+      - article [ref=f24e142]:
+        - generic [ref=f24e143]:
+          - generic [ref=f24e144]:
+            - paragraph [ref=f24e145]: 5 laga · M–S–K 4–0–1
+            - heading "WengerBall_ vs NganduCandu" [level=3] [ref=f24e146]
+          - paragraph [ref=f24e147]:
+            - strong [ref=f24e148]: 17–9
+            - text: gol ·
+            - strong [ref=f24e149]: 33–27
+            - text: tembakan
+        - generic [ref=f24e150]:
+          - generic [ref=f24e151]:
+            - text: WengerBall_
+            - strong [ref=f24e152]: 5,8
+          - generic [ref=f24e153]: Tepat sasaran / laga
+          - generic [ref=f24e154]:
+            - strong [ref=f24e155]: 4,8
+            - text: NganduCandu
+        - paragraph [ref=f24e159]:
+          - strong [ref=f24e160]: "Bacaan seri:"
+          - text: Dari sudut WengerBall_, tembakan paruh pertama 10–18, lalu 23–9 setelah jeda; gol berbalik dari 4–5 menjadi 13–4. Laga 2 dan 3 menyumbang 14 dari 23 tembakan paruh kedua WengerBall_, jadi ayunannya tidak merata.
+        - generic [ref=f24e161]:
+          - generic [ref=f24e162]:
+            - heading "WengerBall_ · rebut jalur, balik sisi" [level=4] [ref=f24e163]
+            - generic [ref=f24e164]:
+              - term [ref=f24e165]: Pancing & manfaatkan
+              - definition [ref=f24e166]: Ketika NganduCandu merapatkan banyak pemain ke satu sisi dan bola berpindah, keluar lewat poros. Cari winger jauh sebelum blok pulih, atau cari gelandang yang masuk kotak jika bek sisi jauh melebar terlalu cepat.
+              - term [ref=f24e167]: Counter
+              - definition [ref=f24e168]: Bek sisi bola mengarahkan Calafiori/Bergkamp ke luar. CB atau gelandang di dalam tetap di sisi gawang calon penerima dan membaca umpan rendah. Jangan kirim keduanya ke penggiring.
+              - term [ref=f24e169]: Kalau buntu
+              - definition [ref=f24e170]: Jika winger jauh sudah diikuti, tahan bola di poros dan mulai lagi. Gunakan pergantian sayap bila duel mulai kalah; catat apakah pergantian itu benar-benar memperbaiki jalur masuk.
+          - generic [ref=f24e171]:
+            - heading "NganduCandu · tunjukkan cutback, pilih jalur lain" [level=4] [ref=f24e172]
+            - generic [ref=f24e173]:
+              - term [ref=f24e174]: Pancing & manfaatkan
+              - definition [ref=f24e175]: Jika Hakimi menutup dari dalam dan Van Hecke sudah menjaga striker, pantulkan ke gelandang di belakang bola. Alihkan ke sisi jauh bila blok ikut geser; bila penjaga di dalam keluar, cari penerima yang datang belakangan ke ruang itu.
+              - term [ref=f24e176]: Counter
+              - definition [ref=f24e177]: Saat WengerBall_ merebut bola, gelandang terdekat menutup akses ke poros dan full-back sisi jauh mengecek winger seberang. Sesudah jeda, cek lagi siapa yang mengisi sisi jauh bila lawan mengganti sayap.
+              - term [ref=f24e178]: Kalau buntu
+              - definition [ref=f24e179]: Jika tidak ada umpan balik aman, jaga bola di luar dan tunggu dukungan. Jangan maju dengan dua full-back demi membuka satu sisi.
+        - group [ref=f24e180]:
+          - 'generic "Putar bukti: Van Hecke memotong umpan dan Mbappé datang dari sisi jauh" [ref=f24e181] [cursor=pointer]'
+      - article [ref=f24e182]:
+        - generic [ref=f24e183]:
+          - generic [ref=f24e184]:
+            - paragraph [ref=f24e185]: 4 laga · M–S–K 3–0–1
+            - heading "NganduCandu vs Dortmund" [level=3] [ref=f24e186]
+          - paragraph [ref=f24e187]:
+            - strong [ref=f24e188]: 12–6
+            - text: gol ·
+            - strong [ref=f24e189]: 34–17
+            - text: tembakan
+        - generic [ref=f24e190]:
+          - generic [ref=f24e191]:
+            - text: NganduCandu
+            - strong [ref=f24e192]: 7,5
+          - generic [ref=f24e193]: Tepat sasaran / laga
+          - generic [ref=f24e194]:
+            - strong [ref=f24e195]: 3,3
+            - text: Dortmund
+        - paragraph [ref=f24e199]:
+          - strong [ref=f24e200]: "Bacaan seri:"
+          - text: Bahkan tanpa laga 5–0, NganduCandu unggul 23–13 tepat sasaran dalam tiga laga lainnya. Dortmund menang 4–2 dengan empat gol dari lima tembakan, sambil tetap menghadapi sepuluh percobaan.
+        - generic [ref=f24e201]:
+          - generic [ref=f24e202]:
+            - heading "NganduCandu · paksa dua penjaga memilih" [level=4] [ref=f24e203]
+            - generic [ref=f24e204]:
+              - term [ref=f24e205]: Pancing & manfaatkan
+              - definition [ref=f24e206]: Jika dua pengejar Dortmund berada di sisi luar, putar Bergkamp ke dalam. Jika bek dalam keluar dan Calafiori lolos ke garis akhir, cari Haaland dengan bola rendah saat ia masih bisa mendahului penjaganya.
+              - term [ref=f24e207]: Counter
+              - definition [ref=f24e208]: Saat full-back ikut menyerang, jaga gelandang di belakang bola untuk menghambat umpan pertama ke Neto/Saka. CB tetap punya jarak untuk mengikuti lari Forlán alih-alih maju berdua.
+              - term [ref=f24e209]: Kalau buntu
+              - definition [ref=f24e210]: Jika Rabiot sudah berada di sisi gawang, jangan paksakan cutback. Kembalikan bola, lihat apakah pelapis bergeser, lalu uji sisi lain.
+          - generic [ref=f24e211]:
+            - heading "Dortmund · jaga dalam, keluar lewat sisi kosong" [level=4] [ref=f24e212]
+            - generic [ref=f24e213]:
+              - term [ref=f24e214]: Pancing & manfaatkan
+              - definition [ref=f24e215]: Jika serangan kiri berhenti pada Timber dan blok lawan ikut merapat, reset lewat poros untuk mencari sisi lain. Saat merebut bola dan full-back mereka masih tinggi, cari Neto/Saka lebih awal; lepas Forlán bila jalur larinya benar-benar terbuka.
+              - term [ref=f24e216]: Counter
+              - definition [ref=f24e217]: Full-back menghadapi penggiring. Gelandang sisi bola ambil jalur dari penggiring ke titik penalti sebelum ia berbelok. CB terdekat tetap di sisi gawang target di kotak.
+              - term [ref=f24e218]: Kalau buntu
+              - definition [ref=f24e219]: Jika full-back sudah dilewati, pakai gelandang untuk menjaga jalur umpan ke tengah sambil tim mundur. Pindah ke CB untuk menghadapi bola hanya saat ada rekan yang bisa mengambil targetnya.
+        - group [ref=f24e220]:
+          - 'generic "Putar bukti: Calafiori menemukan Haaland dan Rabiot menutup dari dalam" [ref=f24e221] [cursor=pointer]'
+    - region "Satu perubahan per rematch" [ref=f24e222]:
+      - generic [ref=f24e223]:
+        - generic [ref=f24e224]:
+          - paragraph [ref=f24e225]: 03 · Rekomendasi
+          - heading "Satu perubahan per rematch" [level=2] [ref=f24e226]
+        - paragraph [ref=f24e227]: Catat 10 situasi sejenis sebelum dan 10 setelah setiap perubahan. Jaga susunan awal dan instruksi lain sebisa mungkin; catat skor serta babaknya.
+      - generic [ref=f24e228]:
+        - article [ref=f24e229]:
+          - heading "Dortmund" [level=3] [ref=f24e230]
+          - paragraph [ref=f24e231]:
+            - strong [ref=f24e232]: "Uji vs NganduCandu:"
+            - text: gelandang sisi bola menutup jalur dalam sebelum penggiring bergerak ke kotak.
+          - paragraph [ref=f24e233]:
+            - strong [ref=f24e234]: "Hitung:"
+            - text: dari 10 penerimaan di sisi luar dekat kotak, berapa yang berakhir dengan dribbler masuk atau umpan ke rekan bebas di tengah? Catat sekali per penguasaan.
+        - article [ref=f24e235]:
+          - heading "WengerBall_" [level=3] [ref=f24e236]
+          - paragraph [ref=f24e237]:
+            - strong [ref=f24e238]: "Uji vs Dortmund:"
+            - text: saat blok bergeser, tahan pemain bertahan sisi jauh agar siap menyambut winger.
+          - paragraph [ref=f24e239]:
+            - strong [ref=f24e240]: "Hitung:"
+            - text: dari 10 serangan saat Dortmund menarik blok ke satu sisi, berapa yang menemukan winger jauh bebas untuk menerima menghadap gawang?
+        - article [ref=f24e241]:
+          - heading "NganduCandu" [level=3] [ref=f24e242]
+          - paragraph [ref=f24e243]:
+            - strong [ref=f24e244]: "Uji vs WengerBall_:"
+            - text: ketika penggiring dan target cutback sama-sama dijaga, pakai gelandang untuk reset sebelum mencoba sisi lain.
+          - paragraph [ref=f24e245]:
+            - strong [ref=f24e246]: "Hitung:"
+            - text: dari 10 situasi itu, berapa yang masih bisa masuk kotak dengan bola dalam penguasaan yang sama? Catat juga bola hilang sebelum masuk.
+    - region "Sumber dan batas bacaan" [ref=f24e247]:
+      - heading "Sumber dan batas bacaan" [level=2] [ref=f24e248]
+      - paragraph [ref=f24e249]: Statistik berasal dari layar jeda dan akhir 16 laga. Gol dan tepat sasaran menunjukkan hasil dan volume, bukan xG. Klip dipilih untuk memperlihatkan peluang serta aksi yang buntu; klip tidak mengukur frekuensi pola. Pemain, skor, dan keadaan transisi berbeda antarlaga. Enam rencana di atas adalah usulan rematch; efek kartu, input tombol, dan bantuan AI belum diisolasi.
+      - list [ref=f24e250]:
+        - listitem [ref=f24e251]:
+          - link "Segitiga matchup · laporan induk, Game Plan, dan rekaman" [ref=f24e252] [cursor=pointer]:
+            - /url: segitiga-matchup.html
+        - listitem [ref=f24e253]:
+          - link "Dortmund vs WengerBall_ · 7 laga" [ref=f24e254] [cursor=pointer]:
+            - /url: wengerball-20261210.html
+        - listitem [ref=f24e255]:
+          - link "NganduCandu vs WengerBall_ · 5 laga" [ref=f24e256] [cursor=pointer]:
+            - /url: arsenal-vs-kst.html
+        - listitem [ref=f24e257]:
+          - link "Dortmund vs NganduCandu · 4 laga" [ref=f24e258] [cursor=pointer]:
+            - /url: nganducandu.html
+  - contentinfo [ref=f24e259]:
+    - generic [ref=f24e260]: GameDesk Match Lab
+    - link "Kembali ke atas ↑" [ref=f24e261] [cursor=pointer]:
+      - /url: "#main"

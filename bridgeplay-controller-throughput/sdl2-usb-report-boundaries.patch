@@ -1,0 +1,33 @@
+--- a/src/joystick/darwin/SDL_iousbxinput.c
++++ b/src/joystick/darwin/SDL_iousbxinput.c
+@@ -1004,6 +1004,8 @@
+ {
+     struct joystick_hwdata *hw = joystick->hwdata;
+     uint8_t reports[IOUSBXINPUT_QUEUE_LEN][IOUSBXINPUT_REPORT_LEN];
++    const char *batch_hint = SDL_GetHint("BRIDGEPLAY_USB_XINPUT_BATCH_EVENT");
++    const Uint32 batch_event = batch_hint ? (Uint32)SDL_atoi(batch_hint) : 0;
+     uint32_t count = 0, i;
+     SDL_bool is_removed = SDL_FALSE;
+ 
+@@ -1036,7 +1038,21 @@
+         return;
+     }
+     for (i = 0; i < count; i++) {
++        SDL_Event boundary;
++        SDL_bool has_boundary = SDL_FALSE;
++
++        if (batch_event >= SDL_USEREVENT && batch_event < SDL_LASTEVENT) {
++            SDL_zero(boundary);
++            boundary.type = batch_event;
++            boundary.user.code = 1;
++            boundary.user.data1 = (void *)(intptr_t)joystick->instance_id;
++            has_boundary = SDL_PushEvent(&boundary) == 1;
++        }
+         apply_report(joystick, reports[i]);
++        if (has_boundary) {
++            boundary.user.code = 2;
++            SDL_PushEvent(&boundary);
++        }
+     }
+ }
+ 

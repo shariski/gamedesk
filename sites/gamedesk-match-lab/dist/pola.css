@@ -1,0 +1,28 @@
+.patterns-jump { margin-top: 1rem; }
+.patterns .hero-intro { max-width: 49ch; }
+.patterns .audit-hero { padding-bottom: clamp(1.4rem, 4vw, 2.7rem); }
+.patterns .report-card > p { margin-top: .55rem; }
+.patterns .report-card > a { display: inline-block; margin-top: .65rem; }
+.patterns .report-card > .report-note { margin-bottom: 0; }
+.patterns .table-wrap table { min-width: 760px; }
+.pattern-table td { color: #d1ddd2; }
+.pattern-table th[scope="row"] { min-width: 105px; }
+.pattern-table td a { display: inline-block; }
+.role-advice { margin-top: .9rem; }
+.pattern-controls { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: .35rem .9rem; }
+.pattern-controls .segments { margin-bottom: 0; }
+.pattern-selects { display: flex; gap: .55rem; flex-wrap: wrap; }
+.pattern-selects label { color: var(--muted); font-size: .875rem; }
+.pattern-selects select { width: auto; min-height: 41px; margin-left: .22rem; padding-inline: .45rem; color: var(--text); background: var(--panel); border: 1px solid #526453; border-radius: 5px; }
+.patterns .film-card[hidden] { display: none; }
+.patterns .film-card { min-width: 0; }
+.patterns .film-frame .annotation-pin { transform: translate(-50%, -48%); }
+.patterns .event-meta, .patterns .event-timing { color: var(--muted); font-size: .86rem; }
+.patterns .event-timing { font-variant-numeric: tabular-nums; }
+.event-header { display: flex; justify-content: space-between; gap: .4rem; flex-wrap: wrap; }
+.event-result { color: var(--lime); font-size: .86rem; font-weight: 750; }
+.event-result[data-result="Kebobolan"] { color: var(--loss); }
+.event-result[data-result="Terhenti"] { color: var(--lavender); }
+.event-actions { margin-top: .65rem; display: flex; flex-wrap: wrap; gap: .35rem 1rem; font-size: .88rem; }
+.comparison-grid > article > p { margin-top: .7rem; }
+.patterns .methodology li + li { margin-top: .6rem; }

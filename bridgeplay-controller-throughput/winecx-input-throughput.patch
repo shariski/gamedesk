@@ -1,0 +1,120 @@
+--- a/dlls/winebus.sys/bus_sdl.c
++++ b/dlls/winebus.sys/bus_sdl.c
+@@ -64,6 +64,7 @@
+ 
+ static void *sdl_handle = NULL;
+ static UINT quit_event = -1;
++static UINT batch_event = -1;
+ static struct list event_queue = LIST_INIT(event_queue);
+ static struct list device_list = LIST_INIT(device_list);
+ 
+@@ -141,6 +142,8 @@
+     SDL_GameController *sdl_controller;
+     SDL_JoystickID id;
+     BOOL started;
++    BOOL batching_report;
++    BOOL batched_report_changed;
+ 
+     DWORD effect_support;
+     SDL_Haptic *sdl_haptic;
+@@ -865,10 +868,20 @@
+     return FALSE;
+ }
+ 
+-static BOOL set_report_from_controller_event(struct sdl_device *impl, SDL_Event *event)
++static void queue_controller_report(struct sdl_device *impl)
+ {
+     struct unix_device *iface = &impl->unix_device;
+     struct hid_device_state *state = &iface->hid_device_state;
++
++    if (impl->batching_report)
++        impl->batched_report_changed = TRUE;
++    else
++        bus_event_queue_input_report(&event_queue, iface, state->report_buf, state->report_len);
++}
++
++static BOOL set_report_from_controller_event(struct sdl_device *impl, SDL_Event *event)
++{
++    struct unix_device *iface = &impl->unix_device;
+ 
+     switch (event->type)
+     {
+@@ -904,7 +917,7 @@
+             if (button == 13) hid_device_move_hatswitch(iface, 0, ie->state ? -1 : +1, 0);
+             if (button == 11) hid_device_move_hatswitch(iface, 0, ie->state ? +1 : -1, 0);
+             hid_device_set_button(iface, button, ie->state);
+-            bus_event_queue_input_report(&event_queue, iface, state->report_buf, state->report_len);
++            queue_controller_report(impl);
+             break;
+         }
+         case SDL_CONTROLLERAXISMOTION:
+@@ -915,14 +928,14 @@
+                 ie->value = -ie->value - 1; /* match XUSB / GIP protocol */
+ 
+             hid_device_set_abs_axis(iface, ie->axis, ie->value);
+-            bus_event_queue_input_report(&event_queue, iface, state->report_buf, state->report_len);
++            queue_controller_report(impl);
+             break;
+         }
+         default:
+             ERR("TODO: Process Report (%x)\n",event->type);
+     }
+ 
+-    check_device_effects_state(impl);
++    if (!impl->batching_report) check_device_effects_state(impl);
+     return FALSE;
+ }
+ 
+@@ -1034,6 +1047,23 @@
+ 
+     if (event->type == SDL_JOYDEVICEADDED)
+         sdl_add_device(((SDL_JoyDeviceEvent *)event)->which);
++    else if (event->type == batch_event)
++    {
++        id = (SDL_JoystickID)(INT_PTR)event->user.data1;
++        impl = find_device_from_id(id);
++        if (impl && impl->started && impl->sdl_controller)
++        {
++            /* An end marker commits this packet before any changes from the next one. */
++            impl->batching_report = FALSE;
++            if (impl->batched_report_changed)
++            {
++                queue_controller_report(impl);
++                impl->batched_report_changed = FALSE;
++            }
++            impl->batching_report = event->user.code == 1;
++            if (!impl->batching_report) check_device_effects_state(impl);
++        }
++    }
+     else if (event->type == SDL_JOYDEVICEREMOVED)
+     {
+         id = ((SDL_JoyDeviceEvent *)event)->which;
+@@ -1168,6 +1198,13 @@
+         goto failed;
+     }
+ 
++    if (getenv("TARANTULA_WINE_BATCH") && (batch_event = pSDL_RegisterEvents(1)) != -1)
++    {
++        char event_type[16];
++        snprintf(event_type, sizeof(event_type), "%u", batch_event);
++        pSDL_SetHint("BRIDGEPLAY_USB_XINPUT_BATCH_EVENT", event_type);
++    }
++
+     pSDL_JoystickEventState(SDL_ENABLE);
+     pSDL_GameControllerEventState(SDL_ENABLE);
+ 
+--- a/dlls/hidclass.sys/device.c
++++ b/dlls/hidclass.sys/device.c
+@@ -362,7 +362,11 @@
+             }
+         }
+ 
+-        status = KeWaitForSingleObject( &fdo->halt_event, Executive, KernelMode, FALSE, &delay );
++        /* Interrupt-driven reads already wait for halt while an IRP is pending. */
++        if (!delay.QuadPart)
++            status = KeReadStateEvent( &fdo->halt_event ) ? STATUS_SUCCESS : STATUS_TIMEOUT;
++        else
++            status = KeWaitForSingleObject( &fdo->halt_event, Executive, KernelMode, FALSE, &delay );
+     } while (status == STATUS_TIMEOUT);
+ 
+     if (status) WARN( "device thread exiting with status %#lx\n", status );

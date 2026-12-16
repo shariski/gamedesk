@@ -1,0 +1,158 @@
+.duel-report .audit-hero h1 {
+  font-size: clamp(3.5rem, 6.05vw, 6rem);
+  overflow-wrap: anywhere;
+}
+
+.duel-report .audit-hero + .metrics {
+  margin-top: 1.35rem;
+}
+
+.duel-jump {
+  margin-top: 1.2rem;
+}
+
+.duel-match-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.duel-analysis {
+  display: grid;
+  gap: .85rem;
+  color: #d1ddd2;
+  max-width: 78ch;
+}
+
+.duel-stats .card-stats {
+  margin: 0 0 .7rem;
+}
+
+.duel-scenes-heading {
+  margin: 1.4rem 0 .5rem;
+  font-family: var(--display);
+  font-size: 1.95rem;
+}
+
+.duel-scene {
+  display: flex;
+  flex-direction: column;
+  gap: .42rem;
+}
+
+.duel-scene .scene-meta {
+  display: flex;
+  gap: .68rem;
+  align-items: center;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-size: .86rem;
+  margin: 0;
+}
+
+.duel-scene .scene-meta strong {
+  color: var(--lime);
+}
+
+.duel-scene h4,
+.duel-scene p {
+  margin: 0;
+}
+
+.duel-scene h4 {
+  font-size: 1.14rem;
+}
+
+.duel-scene video {
+  aspect-ratio: 16/9;
+  height: auto;
+  margin-top: .28rem;
+  background: #0e130f;
+  border-radius: 5px;
+}
+
+.duel-scene .duel-source {
+  margin: .1rem 0 0;
+}
+
+.duel-scene:target {
+  border-color: var(--lime);
+}
+
+.duel-bars {
+  display: grid;
+  align-content: start;
+  gap: .55rem;
+}
+
+.duel-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-size: .86rem;
+  color: var(--muted);
+}
+
+.duel-legend span::before {
+  display: inline-block;
+  width: .66rem;
+  height: .66rem;
+  border-radius: 2px;
+  margin-right: .36rem;
+  background: var(--loss);
+  content: "";
+}
+
+.duel-legend span:last-child::before {
+  background: var(--lime);
+}
+
+.duel-bar-row > div:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .75rem;
+  font-size: .9rem;
+}
+
+.duel-bar {
+  display: flex;
+  gap: 2px;
+  height: .58rem;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: .25rem;
+}
+
+.duel-bar span {
+  flex-basis: 0;
+  background: var(--loss);
+}
+
+.duel-bar span:last-child {
+  background: var(--lime);
+}
+
+.duel-player {
+  max-width: 920px;
+}
+
+.duel-player iframe {
+  width: 100%;
+  height: auto;
+  display: block;
+  aspect-ratio: 16/9;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+@media (max-width: 710px) {
+  .duel-report .audit-hero h1 {
+    font-size: clamp(3.25rem, 10.9vw, 4.8rem);
+  }
+
+  .duel-match-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "width": 1600,
+  "height": 900,
+  "fps": 60,
+  "transport_codec": "h264_nvenc"
+}

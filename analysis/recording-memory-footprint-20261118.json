@@ -1,0 +1,49 @@
+{
+  "method": "top MEM/CMPRS, close to Activity Monitor memory accounting; raw per-process rows. Different desktop activity can influence WindowServer; differences are descriptive, not solely attributable to capture.",
+  "snapshots": [
+    {
+      "stage": "all_capture_stopped_before",
+      "process_memory_rows": [
+        "427    WindowServer     1018M 180M "
+      ],
+      "time": 1794952097.650496
+    },
+    {
+      "stage": "fixture_only_before_capture",
+      "process_memory_rows": [
+        "427    WindowServer     1050M 180M "
+      ],
+      "time": 1794952098.8272629
+    },
+    {
+      "stage": "during_capture_1",
+      "process_memory_rows": [
+        "90347  GameDeskCapture  10M   0B   ",
+        "427    WindowServer     1032M 180M "
+      ],
+      "time": 1794952100.298503
+    },
+    {
+      "stage": "during_capture_2",
+      "process_memory_rows": [
+        "90347  GameDeskCapture  10M   0B   ",
+        "427    WindowServer     1044M 180M "
+      ],
+      "time": 1794952103.5190558
+    },
+    {
+      "stage": "capture_stopped_fixture_open",
+      "process_memory_rows": [
+        "427    WindowServer     1027M 180M "
+      ],
+      "time": 1794952107.63604
+    },
+    {
+      "stage": "all_capture_stopped_after",
+      "process_memory_rows": [
+        "427    WindowServer     1052M 180M "
+      ],
+      "time": 1794952109.841124
+    }
+  ]
+}

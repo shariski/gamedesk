@@ -1,0 +1,1249 @@
+{
+  "method": "16 read-only samples at 2-second intervals (30 seconds). GPU is device-wide; ps CPU is smoothed. No frame-time measurement or screenshots.",
+  "samples": [
+    {
+      "time": "2026-11-21T20:58:10.756963+07:00",
+      "elapsed": 0.0,
+      "gpu": {
+        "Alloc system memory": 4265672704,
+        "Allocated PB Size": 355205120,
+        "Device Utilization %": 94,
+        "In use system memory": 3252617216,
+        "In use system memory (driver)": 0,
+        "Renderer Utilization %": 94,
+        "SplitSceneCount": 0,
+        "TiledSceneBytes": 24313856,
+        "Tiler Utilization %": 94,
+        "lastRecoveryTime": 0,
+        "recoveryCount": 0
+      },
+      "vm": {
+        "Pageins": 90157577,
+        "Pageouts": 36841,
+        "Swapins": 79256,
+        "Swapouts": 226176,
+        "Compressions": 125271126,
+        "Decompressions": 99646181
+      },
+      "processes": [
+        {
+          "pid": 427,
+          "ppid": 1,
+          "cpu_percent": 41.3,
+          "rss_kib": 78880,
+          "cpu_time": "3696:39.40",
+          "name": "WindowServer"
+        },
+        {
+          "pid": 613,
+          "ppid": 1,
+          "cpu_percent": 0.0,
+          "rss_kib": 22896,
+          "cpu_time": "41:21.85",
+          "name": "mds_stores"
+        },
+        {
+          "pid": 1035,
+          "ppid": 1,
+          "cpu_percent": 59.5,
+          "rss_kib": 20064,
+          "cpu_time": "857:34.03",
+          "name": "sysmond"
+        },
+        {
+          "pid": 2335,
+          "ppid": 1,
+          "cpu_percent": 1.7,
+          "rss_kib": 37616,
+          "cpu_time": "0:00.86",
+          "name": "GameDeskCapture"
+        },
+        {
+          "pid": 95549,
+          "ppid": 1,
+          "cpu_percent": 4.8,
+          "rss_kib": 123824,
+          "cpu_time": "2:28.72",
+          "name": "eFootballNet"
+        },
+        {
+          "pid": 97054,
+          "ppid": 1,
+          "cpu_percent": 11.7,
+          "rss_kib": 19432,
+          "cpu_time": "4:36.62",
+          "name": "wineserver"
+        },
+        {
+          "pid": 97089,
+          "ppid": 1,
+          "cpu_percent": 77.0,
+          "rss_kib": 2221192,
+          "cpu_time": "54:51.97",
+          "name": "S:\\steamapps\\common\\eFootball\\eFootball\\Binaries\\Win64\\eFootball.exe"
+        }
+      ],
+      "frontmost": "\"eFootball\u2122\" ASN:0x0-0x16b56b4: (in front) \n    bundleID=[ NULL ] \n    bundle path=[ NULL ] \n    executable path=[ NULL ] \n    pid = 97089 !cgsConnection !signalled type=[ NULL ]  flavor=[ NULL ]  Version=[ NULL ]  Arch=!!none"
+    },
+    {
+      "time": "2026-11-21T20:58:12.788062+07:00",
+      "elapsed": 2.004,
+      "gpu": {
+        "Alloc system memory": 4497129472,
+        "Allocated PB Size": 355205120,
+        "Device Utilization %": 80,
+        "In use system memory": 3476078592,
+        "In use system memory (driver)": 0,
+        "Renderer Utilization %": 80,
+        "SplitSceneCount": 0,
+        "TiledSceneBytes": 32309248,
+        "Tiler Utilization %": 80,
+        "lastRecoveryTime": 0,
+        "recoveryCount": 0
+      },
+      "vm": {
+        "Pageins": 90158394,
+        "Pageouts": 36841,
+        "Swapins": 79256,
+        "Swapouts": 226176,
+        "Compressions": 125271126,
+        "Decompressions": 99646753
+      },
+      "processes": [
+        {
+          "pid": 427,
+          "ppid": 1,
+          "cpu_percent": 40.5,
+          "rss_kib": 78928,
+          "cpu_time": "3696:40.25",
+          "name": "WindowServer"
+        },
+        {
+          "pid": 613,
+          "ppid": 1,
+          "cpu_percent": 0.0,
+          "rss_kib": 22896,
+          "cpu_time": "41:21.85",
+          "name": "mds_stores"
+        },
+        {
+          "pid": 2335,
+          "ppid": 1,
+          "cpu_percent": 1.8,
+          "rss_kib": 37616,
+          "cpu_time": "0:00.90",
+          "name": "GameDeskCapture"
+        },
+        {
+          "pid": 95549,
+          "ppid": 1,
+          "cpu_percent": 4.6,
+          "rss_kib": 123856,
+          "cpu_time": "2:28.86",
+          "name": "eFootballNet"
+        },
+        {
+          "pid": 97054,
+          "ppid": 1,
+          "cpu_percent": 12.1,
+          "rss_kib": 19432,
+          "cpu_time": "4:36.88",
+          "name": "wineserver"
+        },
+        {
+          "pid": 97089,
+          "ppid": 1,
+          "cpu_percent": 200.0,
+          "rss_kib": 2543800,
+          "cpu_time": "54:57.65",
+          "name": "S:\\steamapps\\common\\eFootball\\eFootball\\Binaries\\Win64\\eFootball.exe"
+        }
+      ],
+      "frontmost": "\"eFootball\u2122\" ASN:0x0-0x16b56b4: (in front) \n    bundleID=[ NULL ] \n    bundle path=[ NULL ] \n    executable path=[ NULL ] \n    pid = 97089 !cgsConnection !signalled type=[ NULL ]  flavor=[ NULL ]  Version=[ NULL ]  Arch=!!none"
+    },
+    {
+      "time": "2026-11-21T20:58:14.781854+07:00",
+      "elapsed": 4.003,
+      "gpu": {
+        "Alloc system memory": 4483825664,
+        "Allocated PB Size": 355205120,
+        "Device Utilization %": 88,
+        "In use system memory": 3427876864,
+        "In use system memory (driver)": 0,
+        "Renderer Utilization %": 88,
+        "SplitSceneCount": 0,
+        "TiledSceneBytes": 30277632,
+        "Tiler Utilization %": 88,
+        "lastRecoveryTime": 0,
+        "recoveryCount": 0
+      },
+      "vm": {
+        "Pageins": 90158602,
+        "Pageouts": 36841,
+        "Swapins": 79256,
+        "Swapouts": 226176,
+        "Compressions": 125271126,
+        "Decompressions": 99646864
+      },
+      "processes": [
+        {
+          "pid": 427,
+          "ppid": 1,
+          "cpu_percent": 41.3,
+          "rss_kib": 78864,
+          "cpu_time": "3696:41.07",
+          "name": "WindowServer"
+        },
+        {
+          "pid": 613,
+          "ppid": 1,
+          "cpu_percent": 0.0,
+          "rss_kib": 22896,
+          "cpu_time": "41:21.85",
+          "name": "mds_stores"
+        },
+        {
+          "pid": 2335,
+          "ppid": 1,
+          "cpu_percent": 1.7,
+          "rss_kib": 37648,
+          "cpu_time": "0:00.94",
+          "name": "GameDeskCapture"
+        },
+        {
+          "pid": 95549,
+          "ppid": 1,
+          "cpu_percent": 7.0,
+          "rss_kib": 123920,
+          "cpu_time": "2:29.05",
+          "name": "eFootballNet"
+        },
+        {
+          "pid": 97054,
+          "ppid": 1,
+          "cpu_percent": 11.8,
+          "rss_kib": 19432,
+          "cpu_time": "4:37.13",
+          "name": "wineserver"
+        },
+        {
+          "pid": 97089,
+          "ppid": 1,
+          "cpu_percent": 156.7,
+          "rss_kib": 2531124,
+          "cpu_time": "55:01.28",
+          "name": "S:\\steamapps\\common\\eFootball\\eFootball\\Binaries\\Win64\\eFootball.exe"
+        }
+      ],
+      "frontmost": "\"eFootball\u2122\" ASN:0x0-0x16b56b4: (in front) \n    bundleID=[ NULL ] \n    bundle path=[ NULL ] \n    executable path=[ NULL ] \n    pid = 97089 !cgsConnection !signalled type=[ NULL ]  flavor=[ NULL ]  Version=[ NULL ]  Arch=!!none"
+    },
+    {
+      "time": "2026-11-21T20:58:16.781747+07:00",
+      "elapsed": 6.001,
+      "gpu": {
+        "Alloc system memory": 4449402880,
+        "Allocated PB Size": 355205120,
+        "Device Utilization %": 90,
+        "In use system memory": 3414409216,
+        "In use system memory (driver)": 0,
+        "Renderer Utilization %": 90,
+        "SplitSceneCount": 0,
+        "TiledSceneBytes": 30212096,
+        "Tiler Utilization %": 90,
+        "lastRecoveryTime": 0,
+        "recoveryCount": 0
+      },
+      "vm": {
+        "Pageins": 90158616,
+        "Pageouts": 36841,
+        "Swapins": 79256,
+        "Swapouts": 226176,
+        "Compressions": 125271126,
+        "Decompressions": 99646890
+      },
+      "processes": [
+        {
+          "pid": 427,
+          "ppid": 1,
+          "cpu_percent": 41.8,
+          "rss_kib": 78848,
+          "cpu_time": "3696:41.91",
+          "name": "WindowServer"
+        },
+        {
+          "pid": 613,
+          "ppid": 1,
+          "cpu_percent": 0.0,
+          "rss_kib": 22896,
+          "cpu_time": "41:21.85",
+          "name": "mds_stores"
+        },
+        {
+          "pid": 2335,
+          "ppid": 1,
+          "cpu_percent": 1.6,
+          "rss_kib": 37648,
+          "cpu_time": "0:00.98",
+          "name": "GameDeskCapture"
+        },
+        {
+          "pid": 95549,
+          "ppid": 1,
+          "cpu_percent": 7.0,
+          "rss_kib": 123920,
+          "cpu_time": "2:29.25",
+          "name": "eFootballNet"
+        },
+        {
+          "pid": 97054,
+          "ppid": 1,
+          "cpu_percent": 11.5,
+          "rss_kib": 19432,
+          "cpu_time": "4:37.36",
+          "name": "wineserver"
+        },
+        {
+          "pid": 97089,
+          "ppid": 1,
+          "cpu_percent": 125.8,
+          "rss_kib": 2529884,
+          "cpu_time": "55:03.96",
+          "name": "S:\\steamapps\\common\\eFootball\\eFootball\\Binaries\\Win64\\eFootball.exe"
+        }
+      ],
+      "frontmost": "\"eFootball\u2122\" ASN:0x0-0x16b56b4: (in front) \n    bundleID=[ NULL ] \n    bundle path=[ NULL ] \n    executable path=[ NULL ] \n    pid = 97089 !cgsConnection !signalled type=[ NULL ]  flavor=[ NULL ]  Version=[ NULL ]  Arch=!!none"
+    },
+    {
+      "time": "2026-11-21T20:58:18.821534+07:00",
+      "elapsed": 8.003,
+      "gpu": {
+        "Alloc system memory": 4527669248,
+        "Allocated PB Size": 355205120,
+        "Device Utilization %": 93,
+        "In use system memory": 3574710272,
+        "In use system memory (driver)": 0,
+        "Renderer Utilization %": 92,
+        "SplitSceneCount": 0,
+        "TiledSceneBytes": 48857088,
+        "Tiler Utilization %": 93,
+        "lastRecoveryTime": 0,
+        "recoveryCount": 0
+      },
+      "vm": {
+        "Pageins": 90160256,
+        "Pageouts": 36841,
+        "Swapins": 79256,
+        "Swapouts": 226176,
+        "Compressions": 125276035,
+        "Decompressions": 99647013
+      },
+      "processes": [
+        {
+          "pid": 427,
+          "ppid": 1,
+          "cpu_percent": 36.4,
+          "rss_kib": 78928,
+          "cpu_time": "3696:42.72",
+          "name": "WindowServer"
+        },
+        {
+          "pid": 613,
+          "ppid": 1,
+          "cpu_percent": 0.0,
+          "rss_kib": 22864,
+          "cpu_time": "41:21.85",
+          "name": "mds_stores"
+        },
+        {
+          "pid": 2335,
+          "ppid": 1,
+          "cpu_percent": 1.9,
+          "rss_kib": 37648,
+          "cpu_time": "0:01.02",
+          "name": "GameDeskCapture"
+        },
+        {
+          "pid": 95549,
+          "ppid": 1,
+          "cpu_percent": 4.3,
+          "rss_kib": 122080,
+          "cpu_time": "2:29.42",
+          "name": "eFootballNet"
+        },
+        {
+          "pid": 97054,
+          "ppid": 1,
+          "cpu_percent": 14.2,
+          "rss_kib": 19420,
+          "cpu_time": "4:37.61",
+          "name": "wineserver"
+        },
+        {
+          "pid": 97089,
+          "ppid": 1,
+          "cpu_percent": 347.7,
+          "rss_kib": 2586956,
+          "cpu_time": "55:07.73",
+          "name": "S:\\steamapps\\common\\eFootball\\eFootball\\Binaries\\Win64\\eFootball.exe"
+        }
+      ],
+      "frontmost": "\"eFootball\u2122\" ASN:0x0-0x16b56b4: (in front) \n    bundleID=[ NULL ] \n    bundle path=[ NULL ] \n    executable path=[ NULL ] \n    pid = 97089 !cgsConnection !signalled type=[ NULL ]  flavor=[ NULL ]  Version=[ NULL ]  Arch=!!none"
+    },
+    {
+      "time": "2026-11-21T20:58:20.798716+07:00",
+      "elapsed": 10.003,
+      "gpu": {
+        "Alloc system memory": 4825153536,
+        "Allocated PB Size": 355205120,
+        "Device Utilization %": 100,
+        "In use system memory": 3867164672,
+        "In use system memory (driver)": 0,
+        "Renderer Utilization %": 100,
+        "SplitSceneCount": 0,
+        "TiledSceneBytes": 61014016,
+        "Tiler Utilization %": 100,
+        "lastRecoveryTime": 0,
+        "recoveryCount": 0
+      },
+      "vm": {
+        "Pageins": 90162132,
+        "Pageouts": 36841,
+        "Swapins": 79256,
+        "Swapouts": 226176,
+        "Compressions": 125295257,
+        "Decompressions": 99647055
+      },
+      "processes": [
+        {
+          "pid": 427,
+          "ppid": 1,
+          "cpu_percent": 22.8,
+          "rss_kib": 77840,
+          "cpu_time": "3696:43.17",
+          "name": "WindowServer"
+        },
+        {
+          "pid": 613,
+          "ppid": 1,
+          "cpu_percent": 0.0,
+          "rss_kib": 22576,
+          "cpu_time": "41:21.85",
+          "name": "mds_stores"
+        },
+        {
+          "pid": 2335,
+          "ppid": 1,
+          "cpu_percent": 1.9,
+          "rss_kib": 36192,
+          "cpu_time": "0:01.06",
+          "name": "GameDeskCapture"
+        },
+        {
+          "pid": 95549,
+          "ppid": 1,
+          "cpu_percent": 4.7,
+          "rss_kib": 118000,
+          "cpu_time": "2:29.58",
+          "name": "eFootballNet"
+        },
+        {
+          "pid": 97054,
+          "ppid": 1,
+          "cpu_percent": 13.8,
+          "rss_kib": 18092,
+          "cpu_time": "4:37.90",
+          "name": "wineserver"
+        },
+        {
+          "pid": 97089,
+          "ppid": 1,
+          "cpu_percent": 415.9,
+          "rss_kib": 2786668,
+          "cpu_time": "55:16.86",
+          "name": "S:\\steamapps\\common\\eFootball\\eFootball\\Binaries\\Win64\\eFootball.exe"
+        }
+      ],
+      "frontmost": "\"eFootball\u2122\" ASN:0x0-0x16b56b4: (in front) \n    bundleID=[ NULL ] \n    bundle path=[ NULL ] \n    executable path=[ NULL ] \n    pid = 97089 !cgsConnection !signalled type=[ NULL ]  flavor=[ NULL ]  Version=[ NULL ]  Arch=!!none"
+    },
+    {
+      "time": "2026-11-21T20:58:22.809979+07:00",
+      "elapsed": 12.004,
+      "gpu": {
+        "Alloc system memory": 4778393600,
+        "Allocated PB Size": 355205120,
+        "Device Utilization %": 99,
+        "In use system memory": 3817193472,
+        "In use system memory (driver)": 0,
+        "Renderer Utilization %": 99,
+        "SplitSceneCount": 0,
+        "TiledSceneBytes": 47382528,
+        "Tiler Utilization %": 99,
+        "lastRecoveryTime": 0,
+        "recoveryCount": 0
+      },
+      "vm": {
+        "Pageins": 90162637,
+        "Pageouts": 36841,
+        "Swapins": 79256,
+        "Swapouts": 226176,
+        "Compressions": 125295710,
+        "Decompressions": 99647145
+      },
+      "processes": [
+        {
+          "pid": 427,
+          "ppid": 1,
+          "cpu_percent": 28.6,
+          "rss_kib": 77808,
+          "cpu_time": "3696:43.69",
+          "name": "WindowServer"
+        },
+        {
+          "pid": 613,
+          "ppid": 1,
+          "cpu_percent": 0.0,
+          "rss_kib": 22576,
+          "cpu_time": "41:21.85",
+          "name": "mds_stores"
+        },
+        {
+          "pid": 2335,
+          "ppid": 1,
+          "cpu_percent": 1.8,
+          "rss_kib": 36192,
+          "cpu_time": "0:01.10",
+          "name": "GameDeskCapture"
+        },
+        {
+          "pid": 95549,
+          "ppid": 1,
+          "cpu_percent": 4.8,
+          "rss_kib": 117920,
+          "cpu_time": "2:29.75",
+          "name": "eFootballNet"
+        },
+        {
+          "pid": 97054,
+          "ppid": 1,
+          "cpu_percent": 14.2,
+          "rss_kib": 18092,
+          "cpu_time": "4:38.18",
+          "name": "wineserver"
+        },
+        {
+          "pid": 97089,
+          "ppid": 1,
+          "cpu_percent": 327.4,
+          "rss_kib": 2810816,
+          "cpu_time": "55:22.66",
+          "name": "S:\\steamapps\\common\\eFootball\\eFootball\\Binaries\\Win64\\eFootball.exe"
+        }
+      ],
+      "frontmost": "\"eFootball\u2122\" ASN:0x0-0x16b56b4: (in front) \n    bundleID=[ NULL ] \n    bundle path=[ NULL ] \n    executable path=[ NULL ] \n    pid = 97089 !cgsConnection !signalled type=[ NULL ]  flavor=[ NULL ]  Version=[ NULL ]  Arch=!!none"
+    },
+    {
+      "time": "2026-11-21T20:58:24.794724+07:00",
+      "elapsed": 14.001,
+      "gpu": {
+        "Alloc system memory": 4792958976,
+        "Allocated PB Size": 355205120,
+        "Device Utilization %": 80,
+        "In use system memory": 3756064768,
+        "In use system memory (driver)": 0,
+        "Renderer Utilization %": 80,
+        "SplitSceneCount": 0,
+        "TiledSceneBytes": 10125312,
+        "Tiler Utilization %": 80,
+        "lastRecoveryTime": 0,
+        "recoveryCount": 0
+      },
+      "vm": {
+        "Pageins": 90162651,
+        "Pageouts": 36841,
+        "Swapins": 79256,
+        "Swapouts": 226176,
+        "Compressions": 125296808,
+        "Decompressions": 99647171
+      },
+      "processes": [
+        {
+          "pid": 427,
+          "ppid": 1,
+          "cpu_percent": 39.6,
+          "rss_kib": 77872,
+          "cpu_time": "3696:44.53",
+          "name": "WindowServer"
+        },
+        {
+          "pid": 613,
+          "ppid": 1,
+          "cpu_percent": 0.0,
+          "rss_kib": 22576,
+          "cpu_time": "41:21.86",
+          "name": "mds_stores"
+        },
+        {
+          "pid": 2335,
+          "ppid": 1,
+          "cpu_percent": 1.8,
+          "rss_kib": 36192,
+          "cpu_time": "0:01.14",
+          "name": "GameDeskCapture"
+        },
+        {
+          "pid": 95549,
+          "ppid": 1,
+          "cpu_percent": 4.8,
+          "rss_kib": 117856,
+          "cpu_time": "2:29.90",
+          "name": "eFootballNet"
+        },
+        {
+          "pid": 97054,
+          "ppid": 1,
+          "cpu_percent": 12.4,
+          "rss_kib": 11164,
+          "cpu_time": "4:38.44",
+          "name": "wineserver"
+        },
+        {
+          "pid": 97089,
+          "ppid": 1,
+          "cpu_percent": 213.3,
+          "rss_kib": 2792404,
+          "cpu_time": "55:27.13",
+          "name": "S:\\steamapps\\common\\eFootball\\eFootball\\Binaries\\Win64\\eFootball.exe"
+        }
+      ],
+      "frontmost": "\"eFootball\u2122\" ASN:0x0-0x16b56b4: (in front) \n    bundleID=[ NULL ] \n    bundle path=[ NULL ] \n    executable path=[ NULL ] \n    pid = 97089 !cgsConnection !signalled type=[ NULL ]  flavor=[ NULL ]  Version=[ NULL ]  Arch=!!none"
+    },
+    {
+      "time": "2026-11-21T20:58:26.794981+07:00",
+      "elapsed": 16.003,
+      "gpu": {
+        "Alloc system memory": 4790452224,
+        "Allocated PB Size": 355205120,
+        "Device Utilization %": 86,
+        "In use system memory": 3762454528,
+        "In use system memory (driver)": 0,
+        "Renderer Utilization %": 86,
+        "SplitSceneCount": 0,
+        "TiledSceneBytes": 8880128,
+        "Tiler Utilization %": 86,
+        "lastRecoveryTime": 0,
+        "recoveryCount": 0
+      },
+      "vm": {
+        "Pageins": 90162660,
+        "Pageouts": 36841,
+        "Swapins": 79256,
+        "Swapouts": 226176,
+        "Compressions": 125296808,
+        "Decompressions": 99647196
+      },
+      "processes": [
+        {
+          "pid": 427,
+          "ppid": 1,
+          "cpu_percent": 39.2,
+          "rss_kib": 77760,
+          "cpu_time": "3696:45.35",
+          "name": "WindowServer"
+        },
+        {
+          "pid": 613,
+          "ppid": 1,
+          "cpu_percent": 0.0,
+          "rss_kib": 22576,
+          "cpu_time": "41:21.86",
+          "name": "mds_stores"
+        },
+        {
+          "pid": 2335,
+          "ppid": 1,
+          "cpu_percent": 1.9,
+          "rss_kib": 36192,
+          "cpu_time": "0:01.18",
+          "name": "GameDeskCapture"
+        },
+        {
+          "pid": 95549,
+          "ppid": 1,
+          "cpu_percent": 4.8,
+          "rss_kib": 117840,
+          "cpu_time": "2:30.04",
+          "name": "eFootballNet"
+        },
+        {
+          "pid": 97054,
+          "ppid": 1,
+          "cpu_percent": 12.2,
+          "rss_kib": 11164,
+          "cpu_time": "4:38.70",
+          "name": "wineserver"
+        },
+        {
+          "pid": 97089,
+          "ppid": 1,
+          "cpu_percent": 197.2,
+          "rss_kib": 2784076,
+          "cpu_time": "55:31.21",
+          "name": "S:\\steamapps\\common\\eFootball\\eFootball\\Binaries\\Win64\\eFootball.exe"
+        }
+      ],
+      "frontmost": "\"eFootball\u2122\" ASN:0x0-0x16b56b4: (in front) \n    bundleID=[ NULL ] \n    bundle path=[ NULL ] \n    executable path=[ NULL ] \n    pid = 97089 !cgsConnection !signalled type=[ NULL ]  flavor=[ NULL ]  Version=[ NULL ]  Arch=!!none"
+    },
+    {
+      "time": "2026-11-21T20:58:28.796696+07:00",
+      "elapsed": 18.004,
+      "gpu": {
+        "Alloc system memory": 4867293184,
+        "Allocated PB Size": 355205120,
+        "Device Utilization %": 81,
+        "In use system memory": 3859808256,
+        "In use system memory (driver)": 0,
+        "Renderer Utilization %": 80,
+        "SplitSceneCount": 0,
+        "TiledSceneBytes": 30081024,
+        "Tiler Utilization %": 81,
+        "lastRecoveryTime": 0,
+        "recoveryCount": 0
+      },
+      "vm": {
+        "Pageins": 90162941,
+        "Pageouts": 36841,
+        "Swapins": 79256,
+        "Swapouts": 226176,
+        "Compressions": 125301650,
+        "Decompressions": 99647668
+      },
+      "processes": [
+        {
+          "pid": 427,
+          "ppid": 1,
+          "cpu_percent": 41.6,
+          "rss_kib": 76544,
+          "cpu_time": "3696:46.17",
+          "name": "WindowServer"
+        },
+        {
+          "pid": 613,
+          "ppid": 1,
+          "cpu_percent": 0.0,
+          "rss_kib": 22384,
+          "cpu_time": "41:21.86",
+          "name": "mds_stores"
+        },
+        {
+          "pid": 2335,
+          "ppid": 1,
+          "cpu_percent": 1.8,
+          "rss_kib": 36192,
+          "cpu_time": "0:01.22",
+          "name": "GameDeskCapture"
+        },
+        {
+          "pid": 95549,
+          "ppid": 1,
+          "cpu_percent": 4.9,
+          "rss_kib": 117824,
+          "cpu_time": "2:30.19",
+          "name": "eFootballNet"
+        },
+        {
+          "pid": 97054,
+          "ppid": 1,
+          "cpu_percent": 12.4,
+          "rss_kib": 11164,
+          "cpu_time": "4:38.96",
+          "name": "wineserver"
+        },
+        {
+          "pid": 97089,
+          "ppid": 1,
+          "cpu_percent": 213.3,
+          "rss_kib": 2826912,
+          "cpu_time": "55:35.85",
+          "name": "S:\\steamapps\\common\\eFootball\\eFootball\\Binaries\\Win64\\eFootball.exe"
+        }
+      ],
+      "frontmost": "\"eFootball\u2122\" ASN:0x0-0x16b56b4: (in front) \n    bundleID=[ NULL ] \n    bundle path=[ NULL ] \n    executable path=[ NULL ] \n    pid = 97089 !cgsConnection !signalled type=[ NULL ]  flavor=[ NULL ]  Version=[ NULL ]  Arch=!!none"
+    },
+    {
+      "time": "2026-11-21T20:58:30.780261+07:00",
+      "elapsed": 20.002,
+      "gpu": {
+        "Alloc system memory": 4833902592,
+        "Allocated PB Size": 355205120,
+        "Device Utilization %": 68,
+        "In use system memory": 3765927936,
+        "In use system memory (driver)": 0,
+        "Renderer Utilization %": 68,
+        "SplitSceneCount": 0,
+        "TiledSceneBytes": 30015488,
+        "Tiler Utilization %": 68,
+        "lastRecoveryTime": 0,
+        "recoveryCount": 0
+      },
+      "vm": {
+        "Pageins": 90162987,
+        "Pageouts": 36841,
+        "Swapins": 79256,
+        "Swapouts": 226176,
+        "Compressions": 125301650,
+        "Decompressions": 99647976
+      },
+      "processes": [
+        {
+          "pid": 427,
+          "ppid": 1,
+          "cpu_percent": 41.2,
+          "rss_kib": 76432,
+          "cpu_time": "3696:46.99",
+          "name": "WindowServer"
+        },
+        {
+          "pid": 613,
+          "ppid": 1,
+          "cpu_percent": 0.0,
+          "rss_kib": 22384,
+          "cpu_time": "41:21.86",
+          "name": "mds_stores"
+        },
+        {
+          "pid": 2335,
+          "ppid": 1,
+          "cpu_percent": 1.7,
+          "rss_kib": 36192,
+          "cpu_time": "0:01.26",
+          "name": "GameDeskCapture"
+        },
+        {
+          "pid": 95549,
+          "ppid": 1,
+          "cpu_percent": 4.3,
+          "rss_kib": 117824,
+          "cpu_time": "2:30.33",
+          "name": "eFootballNet"
+        },
+        {
+          "pid": 97054,
+          "ppid": 1,
+          "cpu_percent": 10.6,
+          "rss_kib": 11164,
+          "cpu_time": "4:39.19",
+          "name": "wineserver"
+        },
+        {
+          "pid": 97089,
+          "ppid": 1,
+          "cpu_percent": 130.1,
+          "rss_kib": 2760316,
+          "cpu_time": "55:38.60",
+          "name": "S:\\steamapps\\common\\eFootball\\eFootball\\Binaries\\Win64\\eFootball.exe"
+        }
+      ],
+      "frontmost": "\"eFootball\u2122\" ASN:0x0-0x16b56b4: (in front) \n    bundleID=[ NULL ] \n    bundle path=[ NULL ] \n    executable path=[ NULL ] \n    pid = 97089 !cgsConnection !signalled type=[ NULL ]  flavor=[ NULL ]  Version=[ NULL ]  Arch=!!none"
+    },
+    {
+      "time": "2026-11-21T20:58:32.789278+07:00",
+      "elapsed": 22.004,
+      "gpu": {
+        "Alloc system memory": 4801527808,
+        "Allocated PB Size": 355205120,
+        "Device Utilization %": 77,
+        "In use system memory": 3770761216,
+        "In use system memory (driver)": 0,
+        "Renderer Utilization %": 77,
+        "SplitSceneCount": 0,
+        "TiledSceneBytes": 7667712,
+        "Tiler Utilization %": 77,
+        "lastRecoveryTime": 0,
+        "recoveryCount": 0
+      },
+      "vm": {
+        "Pageins": 90163032,
+        "Pageouts": 36841,
+        "Swapins": 79256,
+        "Swapouts": 226176,
+        "Compressions": 125301650,
+        "Decompressions": 99648104
+      },
+      "processes": [
+        {
+          "pid": 427,
+          "ppid": 1,
+          "cpu_percent": 40.6,
+          "rss_kib": 76544,
+          "cpu_time": "3696:47.82",
+          "name": "WindowServer"
+        },
+        {
+          "pid": 613,
+          "ppid": 1,
+          "cpu_percent": 0.0,
+          "rss_kib": 22384,
+          "cpu_time": "41:21.86",
+          "name": "mds_stores"
+        },
+        {
+          "pid": 2335,
+          "ppid": 1,
+          "cpu_percent": 1.8,
+          "rss_kib": 36192,
+          "cpu_time": "0:01.30",
+          "name": "GameDeskCapture"
+        },
+        {
+          "pid": 95549,
+          "ppid": 1,
+          "cpu_percent": 4.6,
+          "rss_kib": 117888,
+          "cpu_time": "2:30.48",
+          "name": "eFootballNet"
+        },
+        {
+          "pid": 97054,
+          "ppid": 1,
+          "cpu_percent": 11.5,
+          "rss_kib": 11164,
+          "cpu_time": "4:39.43",
+          "name": "wineserver"
+        },
+        {
+          "pid": 97089,
+          "ppid": 1,
+          "cpu_percent": 190.7,
+          "rss_kib": 2759064,
+          "cpu_time": "55:42.37",
+          "name": "S:\\steamapps\\common\\eFootball\\eFootball\\Binaries\\Win64\\eFootball.exe"
+        }
+      ],
+      "frontmost": "\"eFootball\u2122\" ASN:0x0-0x16b56b4: (in front) \n    bundleID=[ NULL ] \n    bundle path=[ NULL ] \n    executable path=[ NULL ] \n    pid = 97089 !cgsConnection !signalled type=[ NULL ]  flavor=[ NULL ]  Version=[ NULL ]  Arch=!!none"
+    },
+    {
+      "time": "2026-11-21T20:58:34.796186+07:00",
+      "elapsed": 24.004,
+      "gpu": {
+        "Alloc system memory": 4801527808,
+        "Allocated PB Size": 355205120,
+        "Device Utilization %": 88,
+        "In use system memory": 3751215104,
+        "In use system memory (driver)": 0,
+        "Renderer Utilization %": 88,
+        "SplitSceneCount": 0,
+        "TiledSceneBytes": 6586368,
+        "Tiler Utilization %": 88,
+        "lastRecoveryTime": 0,
+        "recoveryCount": 0
+      },
+      "vm": {
+        "Pageins": 90163073,
+        "Pageouts": 36841,
+        "Swapins": 79256,
+        "Swapouts": 226176,
+        "Compressions": 125301650,
+        "Decompressions": 99648208
+      },
+      "processes": [
+        {
+          "pid": 427,
+          "ppid": 1,
+          "cpu_percent": 41.6,
+          "rss_kib": 76544,
+          "cpu_time": "3696:48.66",
+          "name": "WindowServer"
+        },
+        {
+          "pid": 613,
+          "ppid": 1,
+          "cpu_percent": 0.0,
+          "rss_kib": 22384,
+          "cpu_time": "41:21.86",
+          "name": "mds_stores"
+        },
+        {
+          "pid": 2335,
+          "ppid": 1,
+          "cpu_percent": 1.6,
+          "rss_kib": 36144,
+          "cpu_time": "0:01.34",
+          "name": "GameDeskCapture"
+        },
+        {
+          "pid": 95549,
+          "ppid": 1,
+          "cpu_percent": 4.3,
+          "rss_kib": 117888,
+          "cpu_time": "2:30.62",
+          "name": "eFootballNet"
+        },
+        {
+          "pid": 97054,
+          "ppid": 1,
+          "cpu_percent": 11.8,
+          "rss_kib": 11164,
+          "cpu_time": "4:39.67",
+          "name": "wineserver"
+        },
+        {
+          "pid": 97089,
+          "ppid": 1,
+          "cpu_percent": 207.3,
+          "rss_kib": 2760928,
+          "cpu_time": "55:46.53",
+          "name": "S:\\steamapps\\common\\eFootball\\eFootball\\Binaries\\Win64\\eFootball.exe"
+        }
+      ],
+      "frontmost": "\"eFootball\u2122\" ASN:0x0-0x16b56b4: (in front) \n    bundleID=[ NULL ] \n    bundle path=[ NULL ] \n    executable path=[ NULL ] \n    pid = 97089 !cgsConnection !signalled type=[ NULL ]  flavor=[ NULL ]  Version=[ NULL ]  Arch=!!none"
+    },
+    {
+      "time": "2026-11-21T20:58:36.800791+07:00",
+      "elapsed": 26.003,
+      "gpu": {
+        "Alloc system memory": 4803543040,
+        "Allocated PB Size": 355205120,
+        "Device Utilization %": 84,
+        "In use system memory": 3769909248,
+        "In use system memory (driver)": 0,
+        "Renderer Utilization %": 84,
+        "SplitSceneCount": 0,
+        "TiledSceneBytes": 5275648,
+        "Tiler Utilization %": 84,
+        "lastRecoveryTime": 0,
+        "recoveryCount": 0
+      },
+      "vm": {
+        "Pageins": 90163082,
+        "Pageouts": 36841,
+        "Swapins": 79256,
+        "Swapouts": 226176,
+        "Compressions": 125301650,
+        "Decompressions": 99648277
+      },
+      "processes": [
+        {
+          "pid": 427,
+          "ppid": 1,
+          "cpu_percent": 39.4,
+          "rss_kib": 76544,
+          "cpu_time": "3696:49.48",
+          "name": "WindowServer"
+        },
+        {
+          "pid": 613,
+          "ppid": 1,
+          "cpu_percent": 0.0,
+          "rss_kib": 22384,
+          "cpu_time": "41:21.86",
+          "name": "mds_stores"
+        },
+        {
+          "pid": 1035,
+          "ppid": 1,
+          "cpu_percent": 70.2,
+          "rss_kib": 19568,
+          "cpu_time": "857:36.79",
+          "name": "sysmond"
+        },
+        {
+          "pid": 2335,
+          "ppid": 1,
+          "cpu_percent": 1.9,
+          "rss_kib": 36144,
+          "cpu_time": "0:01.39",
+          "name": "GameDeskCapture"
+        },
+        {
+          "pid": 95549,
+          "ppid": 1,
+          "cpu_percent": 4.3,
+          "rss_kib": 117888,
+          "cpu_time": "2:30.77",
+          "name": "eFootballNet"
+        },
+        {
+          "pid": 97054,
+          "ppid": 1,
+          "cpu_percent": 17.2,
+          "rss_kib": 11164,
+          "cpu_time": "4:40.02",
+          "name": "wineserver"
+        },
+        {
+          "pid": 97089,
+          "ppid": 1,
+          "cpu_percent": 205.7,
+          "rss_kib": 2763552,
+          "cpu_time": "55:50.89",
+          "name": "S:\\steamapps\\common\\eFootball\\eFootball\\Binaries\\Win64\\eFootball.exe"
+        }
+      ],
+      "frontmost": "\"eFootball\u2122\" ASN:0x0-0x16b56b4: (in front) \n    bundleID=[ NULL ] \n    bundle path=[ NULL ] \n    executable path=[ NULL ] \n    pid = 97089 !cgsConnection !signalled type=[ NULL ]  flavor=[ NULL ]  Version=[ NULL ]  Arch=!!none"
+    },
+    {
+      "time": "2026-11-21T20:58:38.791879+07:00",
+      "elapsed": 28.002,
+      "gpu": {
+        "Alloc system memory": 4805623808,
+        "Allocated PB Size": 357433344,
+        "Device Utilization %": 73,
+        "In use system memory": 3760734208,
+        "In use system memory (driver)": 0,
+        "Renderer Utilization %": 73,
+        "SplitSceneCount": 0,
+        "TiledSceneBytes": 3702784,
+        "Tiler Utilization %": 73,
+        "lastRecoveryTime": 0,
+        "recoveryCount": 0
+      },
+      "vm": {
+        "Pageins": 90163099,
+        "Pageouts": 36841,
+        "Swapins": 79256,
+        "Swapouts": 226176,
+        "Compressions": 125301650,
+        "Decompressions": 99648358
+      },
+      "processes": [
+        {
+          "pid": 427,
+          "ppid": 1,
+          "cpu_percent": 40.2,
+          "rss_kib": 76496,
+          "cpu_time": "3696:50.32",
+          "name": "WindowServer"
+        },
+        {
+          "pid": 613,
+          "ppid": 1,
+          "cpu_percent": 0.0,
+          "rss_kib": 22384,
+          "cpu_time": "41:21.86",
+          "name": "mds_stores"
+        },
+        {
+          "pid": 2335,
+          "ppid": 1,
+          "cpu_percent": 1.8,
+          "rss_kib": 36144,
+          "cpu_time": "0:01.43",
+          "name": "GameDeskCapture"
+        },
+        {
+          "pid": 95549,
+          "ppid": 1,
+          "cpu_percent": 4.4,
+          "rss_kib": 117888,
+          "cpu_time": "2:30.90",
+          "name": "eFootballNet"
+        },
+        {
+          "pid": 97054,
+          "ppid": 1,
+          "cpu_percent": 15.2,
+          "rss_kib": 11164,
+          "cpu_time": "4:40.33",
+          "name": "wineserver"
+        },
+        {
+          "pid": 97089,
+          "ppid": 1,
+          "cpu_percent": 197.5,
+          "rss_kib": 2766676,
+          "cpu_time": "55:55.03",
+          "name": "S:\\steamapps\\common\\eFootball\\eFootball\\Binaries\\Win64\\eFootball.exe"
+        }
+      ],
+      "frontmost": "\"eFootball\u2122\" ASN:0x0-0x16b56b4: (in front) \n    bundleID=[ NULL ] \n    bundle path=[ NULL ] \n    executable path=[ NULL ] \n    pid = 97089 !cgsConnection !signalled type=[ NULL ]  flavor=[ NULL ]  Version=[ NULL ]  Arch=!!none"
+    },
+    {
+      "time": "2026-11-21T20:58:40.798851+07:00",
+      "elapsed": 30.004,
+      "gpu": {
+        "Alloc system memory": 4824104960,
+        "Allocated PB Size": 358612992,
+        "Device Utilization %": 77,
+        "In use system memory": 3779706880,
+        "In use system memory (driver)": 0,
+        "Renderer Utilization %": 77,
+        "SplitSceneCount": 0,
+        "TiledSceneBytes": 4521984,
+        "Tiler Utilization %": 77,
+        "lastRecoveryTime": 0,
+        "recoveryCount": 0
+      },
+      "vm": {
+        "Pageins": 90163114,
+        "Pageouts": 36841,
+        "Swapins": 79256,
+        "Swapouts": 226176,
+        "Compressions": 125301650,
+        "Decompressions": 99648412
+      },
+      "processes": [
+        {
+          "pid": 427,
+          "ppid": 1,
+          "cpu_percent": 40.0,
+          "rss_kib": 76416,
+          "cpu_time": "3696:51.16",
+          "name": "WindowServer"
+        },
+        {
+          "pid": 613,
+          "ppid": 1,
+          "cpu_percent": 0.0,
+          "rss_kib": 22384,
+          "cpu_time": "41:21.86",
+          "name": "mds_stores"
+        },
+        {
+          "pid": 2335,
+          "ppid": 1,
+          "cpu_percent": 1.8,
+          "rss_kib": 36192,
+          "cpu_time": "0:01.47",
+          "name": "GameDeskCapture"
+        },
+        {
+          "pid": 95549,
+          "ppid": 1,
+          "cpu_percent": 4.3,
+          "rss_kib": 117872,
+          "cpu_time": "2:31.04",
+          "name": "eFootballNet"
+        },
+        {
+          "pid": 97054,
+          "ppid": 1,
+          "cpu_percent": 14.8,
+          "rss_kib": 11164,
+          "cpu_time": "4:40.66",
+          "name": "wineserver"
+        },
+        {
+          "pid": 97089,
+          "ppid": 1,
+          "cpu_percent": 195.4,
+          "rss_kib": 2783904,
+          "cpu_time": "55:59.14",
+          "name": "S:\\steamapps\\common\\eFootball\\eFootball\\Binaries\\Win64\\eFootball.exe"
+        }
+      ],
+      "frontmost": "\"eFootball\u2122\" ASN:0x0-0x16b56b4: (in front) \n    bundleID=[ NULL ] \n    bundle path=[ NULL ] \n    executable path=[ NULL ] \n    pid = 97089 !cgsConnection !signalled type=[ NULL ]  flavor=[ NULL ]  Version=[ NULL ]  Arch=!!none"
+    }
+  ],
+  "recording_before": {
+    "id": "dc9c644750614cd7bb3f02368858baae",
+    "phase": "recording",
+    "started": "2026-11-21T20:57:31.627131+07:00",
+    "finished": null
+  },
+  "recording_after": {
+    "id": "dc9c644750614cd7bb3f02368858baae",
+    "phase": "recording",
+    "started": "2026-11-21T20:57:31.627131+07:00",
+    "finished": null
+  }
+}

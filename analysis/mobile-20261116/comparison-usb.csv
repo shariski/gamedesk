@@ -1,0 +1,4 @@
+connection_label,endpoint,start_wib,typical_rolling_p95_gap_ms,median_rolling_max_gap_ms,p95_of_rolling_max_gap_ms,largest_retained_gap_ms,rolling_window_excursion_groups_over_50ms,average_incoming_pps,user_report
+TP-Link_7461_5G,15.232.126.215,2026-11-16T14:56:47.982836+07:00,38.343608379364014,42.63615608215332,75.83498954772949,76.1258602142334,4,27.031966087043266,Delayed player switching
+Falah_5G,34.101.227.186,2026-11-16T15:10:07.513601+07:00,39.291346073150635,63.139915466308594,117.85101890563965,136.83485984802246,13,26.968359623334727,Delayed player switching
+USB via Mac Ethernet,15.232.126.215,2026-11-16T15:56:37.144397+07:00,38.30604553222656,39.76297378540039,43.94888877868652,76.73406600952148,1,27.003206819042653,"Less delay than the two Wi-Fi matches, still less responsive than usual nighttime play."
