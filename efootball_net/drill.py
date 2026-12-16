@@ -84,7 +84,7 @@ def rep_outcome(flicks, hops, par, timed_out=False):
     if timed_out:
         return 'timeout'
     flicks = list(flicks)
-    clean = (hops == par and bool(flicks)
+    clean = (par is not None and 0 < hops <= par and bool(flicks)
              and all(flick.get('error_deg') is not None
                      and flick['error_deg'] <= CLEAN_ERROR for flick in flicks))
     return 'clean' if clean else 'rough'
@@ -107,8 +107,10 @@ def summarize(results, flicks=None):
         'mean_error_deg': round(statistics.fmean(errors), 1) if errors else None,
         'mean_hops': round(statistics.fmean(hops), 1) if hops else None,
         'perfect_routes': sum(1 for result in results
-                              if result.get('hops') is not None
-                              and result.get('hops') == result.get('par')),
+                              if result.get('outcome') != 'timeout'
+                              and result.get('hops') is not None
+                              and result.get('par') is not None
+                              and 0 < result['hops'] <= result['par']),
     }
 
 
@@ -160,38 +162,44 @@ def reachable_hops(players, start_label, target_label):
 
 
 def make_scene(rng, previous=None):
-    players = []
-    for label, x, y in FORMATION:
-        left = min(PITCH_WIDTH - 4, max(4.0, x + rng.uniform(-JITTER_X, JITTER_X)))
-        top = min(PITCH_HEIGHT - 4, max(4.0, y + rng.uniform(-JITTER_Y, JITTER_Y)))
-        players.append({'label': label, 'x': round(left, 1), 'y': round(top, 1)})
-
     low_x, high_x, low_y, high_y = OWN_HALF
-    start = None
-    for _ in range(200):
-        candidate = {'label': 'start', 'x': round(rng.uniform(low_x, high_x), 1),
-                     'y': round(rng.uniform(low_y, high_y), 1)}
-        if all(math.hypot(player['x'] - candidate['x'], player['y'] - candidate['y'])
-               >= TEAMMATE_GAP for player in players):
-            start = candidate
-            break
-    if start is None:
-        for step_x in range(int(low_x * 2), int(high_x * 2) + 1):
-            for step_y in range(int(low_y * 2), int(high_y * 2) + 1):
-                candidate = {'label': 'start', 'x': step_x / 2, 'y': step_y / 2}
-                if all(math.hypot(player['x'] - candidate['x'], player['y'] - candidate['y'])
-                       >= TEAMMATE_GAP for player in players):
-                    start = candidate
-                    break
-            if start is not None:
-                break
+    while True:
+        players = []
+        for label, x, y in FORMATION:
+            left = min(PITCH_WIDTH - 4, max(4.0, x + rng.uniform(-JITTER_X, JITTER_X)))
+            top = min(PITCH_HEIGHT - 4, max(4.0, y + rng.uniform(-JITTER_Y, JITTER_Y)))
+            players.append({'label': label, 'x': round(left, 1), 'y': round(top, 1)})
 
-    all_players = [start] + players
-    candidates = []
-    for player in players:
-        hops = reachable_hops(all_players, 'start', player['label'])
-        if hops is not None and hops <= MAX_PAR:
-            candidates.append((player['label'], hops))
+        start = None
+        for _ in range(200):
+            candidate = {'label': 'start', 'x': round(rng.uniform(low_x, high_x), 1),
+                         'y': round(rng.uniform(low_y, high_y), 1)}
+            if all(math.hypot(player['x'] - candidate['x'], player['y'] - candidate['y'])
+                   >= TEAMMATE_GAP for player in players):
+                start = candidate
+                break
+        if start is None:
+            for step_x in range(int(low_x * 2), int(high_x * 2) + 1):
+                for step_y in range(int(low_y * 2), int(high_y * 2) + 1):
+                    candidate = {'label': 'start', 'x': step_x / 2, 'y': step_y / 2}
+                    if all(math.hypot(player['x'] - candidate['x'], player['y'] - candidate['y'])
+                           >= TEAMMATE_GAP for player in players):
+                        start = candidate
+                        break
+                if start is not None:
+                    break
+        if start is None:
+            continue
+
+        all_players = [start] + players
+        candidates = []
+        for player in players:
+            hops = reachable_hops(all_players, 'start', player['label'])
+            if hops is not None and hops <= MAX_PAR:
+                candidates.append((player['label'], hops))
+        if candidates:
+            break
+
     if previous is not None:
         unblocked = [item for item in candidates if item[0] != previous]
         if unblocked:
@@ -199,7 +207,6 @@ def make_scene(rng, previous=None):
     deeper = [item for item in candidates if item[1] >= 2]
     target, par = rng.choice(deeper or candidates)
     return {'start': start, 'players': players, 'target': target, 'par': par}
-
 
 DEADZONE = 0.5
 RELEASE = 0.2
@@ -384,10 +391,10 @@ class DrillEngine:
         self.crossing = None
         self.peak = None
         self.sampling_until = None
-        if self.hops > MAX_HOPS:
-            self._timeout_rep(now)
-        elif selected == self.target:
+        if selected == self.target:
             self._finish_rep(now)
+        elif self.hops >= MAX_HOPS:
+            self._timeout_rep(now)
         else:
             self.phase = 'prompt'
             self.hop_started_at = now

@@ -112,6 +112,16 @@ class SceneTests(unittest.TestCase):
                 distance = math.hypot(player['x'] - start['x'], player['y'] - start['y'])
                 self.assertGreaterEqual(round(distance, 3), 14.0)
 
+    def test_scene_finds_a_start_when_the_formation_crowds_the_own_half(self):
+        for seed in (1741, 1822):
+            scene = drill.make_scene(random.Random(seed))
+            start = scene['start']
+            self.assertIsNotNone(start)
+            self.assertIn(scene['target'], [player['label'] for player in scene['players']])
+            for player in scene['players']:
+                distance = math.hypot(player['x'] - start['x'], player['y'] - start['y'])
+                self.assertGreaterEqual(round(distance, 3), 14.0)
+
     def test_scene_avoids_the_previous_target(self):
         for seed in range(6):
             scene = drill.make_scene(random.Random(seed), previous='2')
@@ -181,6 +191,8 @@ class ScoreTests(unittest.TestCase):
         clean = [{'reaction_ms': 300, 'error_deg': 6},
                  {'reaction_ms': 300, 'error_deg': 10}]
         self.assertEqual(drill.rep_outcome(clean, 2, 2), 'clean')
+        self.assertEqual(drill.rep_outcome(
+            [{'reaction_ms': 300, 'error_deg': 15}], 1, 2), 'clean')
         self.assertEqual(drill.rep_outcome(clean, 3, 2), 'rough')
         self.assertEqual(drill.rep_outcome(
             [{'reaction_ms': 300, 'error_deg': 30}], 1, 1), 'rough')
@@ -196,7 +208,7 @@ class SummaryTests(unittest.TestCase):
              'duration_ms': 1000.0, 'reaction_ms': 280.0, 'error_deg': 8.0},
             {'outcome': 'rough', 'score': 60, 'hops': 3, 'par': 2,
              'duration_ms': 1200.0, 'reaction_ms': 400.0, 'error_deg': 20.0},
-            {'outcome': 'timeout', 'score': 0, 'hops': 0, 'par': 2,
+            {'outcome': 'timeout', 'score': 0, 'hops': 2, 'par': 2,
              'duration_ms': 5000.0, 'reaction_ms': None, 'error_deg': None},
         ]
         flicks = [
@@ -211,8 +223,19 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(summary['best'], 89)
         self.assertEqual(summary['median_reaction_ms'], 300.0)
         self.assertEqual(summary['mean_error_deg'], 12.0)
-        self.assertEqual(summary['mean_hops'], 1.7)
+        self.assertEqual(summary['mean_hops'], 2.3)
         self.assertEqual(summary['perfect_routes'], 1)
+
+    def test_under_par_route_counts_as_perfect(self):
+        results = [
+            {'outcome': 'clean', 'score': 96, 'hops': 1, 'par': 2,
+             'duration_ms': 1000.0, 'reaction_ms': 300.0, 'error_deg': 5.0},
+            {'outcome': 'rough', 'score': 50, 'hops': 2, 'par': 1,
+             'duration_ms': 1000.0, 'reaction_ms': 300.0, 'error_deg': 30.0},
+        ]
+        summary = drill.summarize(results, [])
+        self.assertEqual(summary['perfect_routes'], 1)
+        self.assertEqual(summary['mean_hops'], 1.5)
 
     def test_empty_summary(self):
         summary = drill.summarize([])
@@ -246,6 +269,7 @@ DIRECT_SCENE = scene((10.0, 10.0), [('9', 60.0, 10.0)], '9', 1)
 TWO_HOP_SCENE = scene((10.0, 10.0), [('2', 20.0, 10.0), ('9', 30.0, 10.0)], '9', 2)
 PEAK_SCENE = scene((10.0, 10.0), [('9', 20.0, 20.0)], '9', 1)
 CYCLE_SCENE = scene((10.0, 10.0), [('2', 20.0, 10.0), ('9', 90.0, 10.0)], '9', 2)
+OFF_AXIS_SCENE = scene((10.0, 10.0), [('2', 15.0, 14.0), ('9', 25.0, 10.0)], '9', 2)
 
 
 class EngineTests(unittest.TestCase):
@@ -428,20 +452,55 @@ class EngineTests(unittest.TestCase):
         engine = self.make(CYCLE_SCENE)
         engine.tick(1000.61)
         landing = 1000.61
-        for hop in range(1, 10):
+        for hop in range(1, 9):
             vector = (1.0, 0.0) if engine.state()['current']['label'] == 'start' else (-1.0, 0.0)
             crossing = landing + 0.3
             self.flick(engine, vector, crossing)
             landing = crossing + 0.05
             state = engine.state()
-            if hop <= 8:
+            if hop < 8:
                 self.assertEqual(state['phase'], 'prompt')
                 self.assertEqual(state['hops'], hop)
             else:
                 self.assertEqual(state['phase'], 'result')
                 self.assertEqual(state['result']['outcome'], 'timeout')
                 self.assertEqual(state['result']['score'], 0)
-                self.assertEqual(state['result']['hops'], 9)
+                self.assertEqual(state['result']['hops'], 8)
+
+    def test_off_axis_flick_can_beat_par_and_still_be_clean(self):
+        self.assertEqual(drill.reachable_hops(
+            [OFF_AXIS_SCENE['start']] + OFF_AXIS_SCENE['players'], 'start', '9'), 2)
+        engine = self.make(OFF_AXIS_SCENE)
+        engine.tick(1000.61)
+        angle = math.radians(-15)
+        self.flick(engine, (math.cos(angle), math.sin(angle)), 1000.91)
+        state = engine.state()
+        self.assertEqual(state['phase'], 'result')
+        self.assertEqual(state['hops'], 1)
+        self.assertEqual(state['par'], 2)
+        self.assertEqual(state['result']['outcome'], 'clean')
+        self.assertEqual(state['result']['error_deg'], 15.0)
+
+    def test_target_reached_on_the_eighth_hop_finishes_the_rep(self):
+        engine = self.make(CYCLE_SCENE)
+        engine.tick(1000.61)
+        landing = 1000.61
+        for hop in range(1, 9):
+            current = engine.state()['current']['label']
+            if hop == 8:
+                self.assertEqual(current, '2')
+                vector = (1.0, 0.0)
+            else:
+                vector = (1.0, 0.0) if current == 'start' else (-1.0, 0.0)
+            crossing = landing + 0.3
+            self.flick(engine, vector, crossing)
+            landing = crossing + 0.05
+        state = engine.state()
+        self.assertEqual(state['phase'], 'result')
+        self.assertEqual(state['hops'], 8)
+        self.assertEqual(state['current']['label'], '9')
+        self.assertEqual(state['result']['outcome'], 'rough')
+        self.assertNotEqual(state['result']['score'], 0)
 
     def test_twentieth_rep_completes_the_session(self):
         engine = self.make(DIRECT_SCENE)

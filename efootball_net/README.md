@@ -300,10 +300,10 @@ Per rep it records hops taken against par, total time, and a score:
 `40% accuracy + 30% speed + 30% route efficiency`. Accuracy per flick is
 `max(0, 1 - error / 45°)`; speed is full at 200 ms, zero at 800 ms; route efficiency
 is `par / max(hops, par)`, so a wasted flick or a detour lowers it. A rep is **clean**
-when it reaches the target with `hops == par` and every flick error is at most
-`22.5°`, **rough** when it reaches the target otherwise, and **timeout** when no
-flick arrives within 5 s of a prompt, the rep passes 15 s, or more than 8 hops are
-taken; a timeout scores zero. The session summary shows rounded mean score, best
+when it reaches the target with `hops <= par` (par can be beaten by aiming just
+outside a blocker's cone) and every flick error is at most `22.5°`, **rough** when it reaches the target otherwise, and **timeout** when no
+flick arrives within 5 s of a prompt, the rep passes 15 s, or the target is not
+reached within 8 hops; a timeout scores zero. The session summary shows rounded mean score, best
 rep, completed and clean reps, median reaction, mean error over all flicks, mean
 hops, and perfect routes.
 
