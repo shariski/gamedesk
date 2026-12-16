@@ -99,3 +99,127 @@ def summarize(results):
         'clean': sum(1 for result in results if result.get('outcome') == 'clean'),
         'completed': len(results),
     }
+
+
+DEADZONE = 0.5
+RELEASE = 0.2
+NEUTRAL_SECONDS = 0.15
+FIRST_DELAY = 0.6
+PROMPT_DELAY = (0.4, 0.8)
+REP_TIMEOUT = 5.0
+SAMPLE_SECONDS = 0.05
+DRILL_REPS = 20
+
+
+class DrillEngine:
+    """Rep state machine driven by decoded reports and read timeouts.
+
+    The engine never reads a clock: callers pass the timestamp of every
+    report to `observe` and the current time to `tick`, which is what makes
+    the timing testable without sleeping.
+    """
+
+    def __init__(self, rng=None, reps=DRILL_REPS):
+        self.rng = rng if rng is not None else random.Random()
+        self.reps = reps
+        self.reset(0.0)
+
+    def reset(self, now):
+        self.phase = 'waiting'
+        self.rep = 0
+        self.results = []
+        self.current = None
+        self.players = []
+        self.target = None
+        self.result = None
+        self.axes = {'x': 0.0, 'y': 0.0}
+        self.previous_target = None
+        self.prompt_at = None
+        self.crossing = None
+        self.peak = None
+        self.sampling_until = None
+        self.neutral_since = now
+        self.next_prompt_at = now + FIRST_DELAY
+
+    def observe(self, axes, stamp):
+        before = (self.phase, self.rep)
+        self.axes = {'x': round(axes[0], 3), 'y': round(axes[1], 3)}
+        strength = magnitude(axes)
+        if self.phase == 'prompt':
+            if strength >= DEADZONE:
+                self.crossing = (stamp, axes, strength)
+                self.peak = self.crossing
+                self.sampling_until = stamp + SAMPLE_SECONDS
+                self.phase = 'sampling'
+        elif self.phase == 'sampling':
+            if strength > self.peak[2]:
+                self.peak = (stamp, axes, strength)
+        elif self.phase in ('waiting', 'result'):
+            self.neutral_since = stamp if strength < RELEASE else None
+        return (self.phase, self.rep) != before
+
+    def tick(self, now):
+        before = (self.phase, self.rep)
+        if self.phase == 'prompt':
+            if now - self.prompt_at >= REP_TIMEOUT:
+                self.timeout_rep(now)
+        elif self.phase == 'sampling':
+            if now >= self.sampling_until:
+                self.finish_rep(now)
+        elif self.phase == 'result':
+            if (self.neutral_since is not None and now - self.neutral_since >= NEUTRAL_SECONDS
+                    and self.next_prompt_at is None):
+                self.next_prompt_at = now + self.rng.uniform(*PROMPT_DELAY)
+                self.phase = 'waiting'
+        elif self.phase == 'waiting':
+            if (self.next_prompt_at is not None and now >= self.next_prompt_at
+                    and self.neutral_since is not None):
+                self.begin_rep(now)
+        return (self.phase, self.rep) != before
+
+    def begin_rep(self, now):
+        self.rep += 1
+        scene = make_scene(self.rng, self.previous_target)
+        self.current = scene['current']
+        self.players = [{**player, 'target': player['label'] == scene['target']}
+                        for player in scene['players']]
+        self.target = scene['target']
+        self.previous_target = scene['target']
+        self.prompt_at = now
+        self.phase = 'prompt'
+        self.result = None
+        self.crossing = None
+        self.peak = None
+        self.sampling_until = None
+        self.neutral_since = None
+        self.next_prompt_at = None
+
+    def finish_rep(self, now):
+        target = next(player for player in self.players if player['label'] == self.target)
+        dx = target['x'] - self.current['x']
+        dy = target['y'] - self.current['y']
+        peak = self.peak[1]
+        error = flick_error((dx, dy), (peak[0], peak[1]))
+        reaction_ms = round((self.crossing[0] - self.prompt_at) * 1000, 1)
+        self.record({'reaction_ms': reaction_ms, 'error_deg': error,
+                     'score': rep_score(reaction_ms, error),
+                     'outcome': 'clean' if is_clean(error) else 'miss'}, now)
+
+    def timeout_rep(self, now):
+        self.record({'reaction_ms': None, 'error_deg': None, 'score': 0,
+                     'outcome': 'timeout'}, now)
+
+    def record(self, result, now):
+        self.result = result
+        self.results.append(result)
+        self.neutral_since = now if magnitude((self.axes['x'], self.axes['y'])) < RELEASE else None
+        self.phase = 'complete' if self.rep >= self.reps else 'result'
+
+    def state(self):
+        return {'phase': self.phase, 'rep': self.rep, 'reps': self.reps,
+                'current': dict(self.current) if self.current else None,
+                'players': [dict(player) for player in self.players],
+                'target': self.target,
+                'result': dict(self.result) if self.result else None,
+                'axes': dict(self.axes),
+                'summary': summarize(self.results)}

@@ -120,3 +120,141 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(summary['best'], 0)
         self.assertIsNone(summary['median_reaction_ms'])
         self.assertIsNone(summary['mean_error_deg'])
+
+
+class FixedRandom:
+    """Uniform returns the midpoint; choice returns the first candidate."""
+
+    def uniform(self, low, high):
+        return (low + high) / 2
+
+    def choice(self, items):
+        return items[0]
+
+
+class EngineTests(unittest.TestCase):
+    def make(self):
+        engine = drill.DrillEngine(rng=FixedRandom())
+        engine.reset(1000.0)
+        return engine
+
+    def target_vector(self, engine):
+        state = engine.state()
+        current = state['current']
+        player = next(player for player in state['players'] if player['label'] == state['target'])
+        dx, dy = player['x'] - current['x'], player['y'] - current['y']
+        length = math.hypot(dx, dy)
+        return dx / length, dy / length
+
+    def test_first_prompt_waits_for_the_delay(self):
+        engine = self.make()
+        engine.tick(1000.59)
+        self.assertEqual(engine.state()['phase'], 'waiting')
+        engine.tick(1000.61)
+        state = engine.state()
+        self.assertEqual(state['phase'], 'prompt')
+        self.assertEqual(state['rep'], 1)
+        self.assertEqual(len(state['players']), 10)
+        self.assertIsNotNone(state['target'])
+
+    def test_crossing_scores_after_the_peak_window(self):
+        engine = self.make()
+        engine.tick(1000.61)
+        vector = self.target_vector(engine)
+        engine.observe(vector, 1000.91)
+        self.assertEqual(engine.state()['phase'], 'sampling')
+        engine.tick(1000.96)
+        result = engine.state()['result']
+        self.assertEqual(result['outcome'], 'clean')
+        self.assertAlmostEqual(result['reaction_ms'], 300.0, places=1)
+        self.assertEqual(result['error_deg'], 0.0)
+        self.assertEqual(result['score'], 93)
+
+    def test_peak_vector_beats_the_crossing_report(self):
+        engine = self.make()
+        engine.tick(1000.61)
+        x, y = self.target_vector(engine)
+        cos, sin = math.cos(math.radians(40)), math.sin(math.radians(40))
+        wrong = (0.6 * (x * cos - y * sin), 0.6 * (x * sin + y * cos))
+        engine.observe(wrong, 1000.91)   # partial, off by 40 degrees
+        engine.observe((x, y), 1000.92)  # actual peak toward the target
+        engine.tick(1000.96)
+        result = engine.state()['result']
+        self.assertEqual(result['error_deg'], 0.0)
+        self.assertEqual(result['outcome'], 'clean')
+
+    def test_neutral_release_schedules_the_next_rep(self):
+        engine = self.make()
+        engine.tick(1000.61)
+        vector = self.target_vector(engine)
+        engine.observe(vector, 1000.91)
+        engine.tick(1000.96)
+        engine.observe((0.0, 0.0), 1001.0)
+        engine.tick(1001.2)
+        self.assertEqual(engine.state()['phase'], 'waiting')
+        engine.tick(1001.79)
+        self.assertEqual(engine.state()['phase'], 'waiting')
+        engine.tick(1001.81)
+        self.assertEqual(engine.state()['rep'], 2)
+
+    def test_held_stick_blocks_the_next_prompt(self):
+        engine = self.make()
+        engine.tick(1000.61)
+        vector = self.target_vector(engine)
+        engine.observe(vector, 1000.91)
+        engine.tick(1000.96)
+        engine.observe(vector, 1001.0)           # never released
+        for now in (1001.2, 1001.8, 1002.4, 1003.0):
+            engine.tick(now)
+        self.assertEqual(engine.state()['phase'], 'result')
+
+    def test_timeout_records_a_zero_rep(self):
+        engine = self.make()
+        engine.tick(1000.61)
+        engine.tick(1005.62)
+        result = engine.state()['result']
+        self.assertEqual(result['outcome'], 'timeout')
+        self.assertIsNone(result['reaction_ms'])
+        self.assertIsNone(result['error_deg'])
+        self.assertEqual(result['score'], 0)
+
+    def test_twentieth_rep_completes_the_session(self):
+        engine = self.make()
+        now = 1000.61
+        engine.tick(now)
+        for rep in range(1, 21):
+            vector = self.target_vector(engine)
+            engine.observe(vector, now + 0.3)
+            engine.tick(now + 0.36)
+            now += 0.36
+            if rep == 20:
+                break
+            engine.observe((0.0, 0.0), now)
+            engine.tick(now + 0.2)
+            now += 0.2
+            engine.tick(now + 0.61)
+            now += 0.61
+        state = engine.state()
+        self.assertEqual(state['phase'], 'complete')
+        self.assertEqual(state['summary']['completed'], 20)
+        self.assertEqual(state['summary']['score'], 93)
+
+    def test_deflected_stick_before_the_first_prompt_delays_it(self):
+        engine = self.make()
+        engine.observe((0.0, 1.0), 1000.1)
+        engine.tick(1000.61)
+        self.assertEqual(engine.state()['phase'], 'waiting')
+        engine.observe((0.0, 0.0), 1000.7)
+        engine.tick(1000.71)
+        self.assertEqual(engine.state()['phase'], 'prompt')
+
+    def test_fast_flick_that_returns_immediately_still_scores(self):
+        engine = self.make()
+        engine.tick(1000.61)
+        vector = self.target_vector(engine)
+        engine.observe(vector, 1000.85)
+        engine.observe((0.0, 0.0), 1000.86)
+        engine.tick(1000.91)
+        result = engine.state()['result']
+        self.assertEqual(result['outcome'], 'clean')
+        self.assertEqual(result['error_deg'], 0.0)
