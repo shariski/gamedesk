@@ -483,6 +483,7 @@ class ControllerDrill:
                           'running': False, 'phase': 'idle', 'error': None,
                           'started_at': None, 'updated_at': None, 'geometry': 'player',
                           'pitch': {'width': PITCH_WIDTH, 'height': PITCH_HEIGHT}}
+        self._write_live()
 
     def start(self):
         if self.thread is not None and self.thread.is_alive():
@@ -560,6 +561,12 @@ class ControllerDrill:
         else:
             self.stop()
 
+    def _write_live(self):
+        try:
+            controller.save_live(self.live_path, self.published)
+        except OSError as error:
+            self.error = self.error or f'The drill could not write its live file: {error}'
+
     def publish(self, force=False):
         with self.lock:
             now = self.clock()
@@ -574,10 +581,7 @@ class ControllerDrill:
                               'updated_at': time.time(),
                               'geometry': 'player',
                               'pitch': {'width': PITCH_WIDTH, 'height': PITCH_HEIGHT}}
-            try:
-                controller.save_live(self.live_path, self.published)
-            except OSError as error:
-                self.error = self.error or f'The drill could not write its live file: {error}'
+            self._write_live()
 
     def snapshot(self):
         return dict(self.published)

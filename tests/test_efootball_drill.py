@@ -684,6 +684,18 @@ class DrillTesterTests(unittest.TestCase):
         except (FileNotFoundError, json.JSONDecodeError):
             return {}
 
+    def test_constructing_clears_a_stale_running_live_file(self):
+        self.live.write_text(json.dumps({'running': True, 'phase': 'sampling',
+                                         'rep': 19, 'reps': 20}))
+        tester = drill.ControllerDrill(self.directory, FakeLibrary())
+        self.addCleanup(tester.close)
+        data = self.live_state()
+        self.assertFalse(data['running'])
+        self.assertEqual(data['phase'], 'idle')
+        self.assertEqual(data['rep'], 0)
+        self.assertEqual(data['players'], [])
+        self.assertEqual(data['summary']['completed'], 0)
+
     def test_start_publishes_waiting_session_schema_and_stop_clears_running(self):
         handle = FakeHandle()
         tester = drill.ControllerDrill(self.directory, FakeLibrary(handle=handle))
