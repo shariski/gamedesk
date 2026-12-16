@@ -61,6 +61,14 @@ class SelectionTests(unittest.TestCase):
                    {'label': '9', 'x': 35.0, 'y': 35.0}]
         self.assertEqual(drill.resolve_selection(players, 'start', (1, 1)), '2')
 
+    def test_near_player_beats_a_far_nearly_collinear_player(self):
+        players = [{'label': 'start', 'x': 20.2, 'y': 8.0},
+                   {'label': '3', 'x': 35.1, 'y': 19.2},
+                   {'label': '7', 'x': 52.1, 'y': 31.6}]
+        angle = math.radians(32.4)
+        direction = (math.cos(angle), math.sin(angle))
+        self.assertEqual(drill.resolve_selection(players, 'start', direction), '3')
+
     def test_intervening_player_on_the_same_bearing_still_blocks(self):
         players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
                    {'label': '2', 'x': 5.0, 'y': 0.0},

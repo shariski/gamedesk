@@ -343,7 +343,7 @@ struct DrillWorkspace: View {
                 DrillPitch(live: live)
                 prompt
                 stats
-                Text("Training reads the raw XInput interface through libusb, so eFootball must be closed before starting. The 50° flick cone, 40-unit selection range and fallback radius are a model of the game's cursor selection, not the game itself. Press X (Cross / A) on the controller to start and to advance. Nothing is saved to match history or exported.")
+                Text("Training reads the raw XInput interface through libusb, so eFootball must be closed before starting. The 50° flick cone, 40-unit range and angle-plus-distance weighting are a model of the game's cursor selection, not the game itself. Press X (Cross / A) on the controller to start and to advance. Nothing is saved to match history or exported.")
                     .font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             .padding(16)

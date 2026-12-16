@@ -277,9 +277,10 @@ cursor reaches the target. It assumes **Manual Cursor Change Type = Player-orien
 so the direction is measured from the player currently under the cursor.
 
 The selection model is explicit: inside a `50°` cone and a `40`-unit selection range,
-the teammate with the smallest angle to the flick wins, and a nearer teammate breaks
-an angle tie (so a collinear player still blocks); players farther than `40` units are
-never selected directly. When the cone is empty, the nearest teammate within the `30`
+the teammate with the best angle-plus-distance score (`separation + 0.5 × distance`)
+wins; a near player beats a far player on the same lane, while a slightly farther but
+clearly better-aimed player can still win, and a collinear player still blocks. Players
+farther than `40` units are never selected directly. When the cone is empty, the nearest teammate within the `30`
 pitch-unit fallback radius wins; otherwise the cursor does not move and the flick is
 recorded as a wasted hop. Holding the stick longer has no extra effect and never skips
 an intervening player. The
