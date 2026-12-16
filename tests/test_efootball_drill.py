@@ -45,6 +45,17 @@ class SelectionTests(unittest.TestCase):
                    {'label': '9', 'x': 12.0, 'y': 12.0}]
         self.assertEqual(drill.resolve_selection(players, 'start', (1, 1)), '9')
 
+    def test_far_player_outside_the_range_is_not_selected_even_in_the_cone(self):
+        players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
+                   {'label': '9', 'x': 40.0, 'y': 0.0}]
+        self.assertIsNone(drill.resolve_selection(players, 'start', (1, 0)))
+
+    def test_far_better_aligned_player_outside_range_loses_to_a_nearer_player_in_range(self):
+        players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
+                   {'label': '2', 'x': 12.0, 'y': 6.0},
+                   {'label': '9', 'x': 30.0, 'y': 30.0}]
+        self.assertEqual(drill.resolve_selection(players, 'start', (1, 1)), '2')
+
     def test_intervening_player_on_the_same_bearing_still_blocks(self):
         players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
                    {'label': '2', 'x': 5.0, 'y': 0.0},
@@ -277,10 +288,12 @@ def scene(start, players, target, par):
             'target': target, 'par': par}
 
 
-DIRECT_SCENE = scene((10.0, 10.0), [('9', 60.0, 10.0)], '9', 1)
+DIRECT_SCENE = scene((10.0, 10.0), [('9', 35.0, 10.0)], '9', 1)
+FAR_SCENE = scene((10.0, 10.0), [('9', 60.0, 10.0)], '9', 1)
+DETOUR_SCENE = scene((10.0, 10.0), [('2', 10.0, 30.0), ('9', 30.0, 10.0)], '9', 1)
 TWO_HOP_SCENE = scene((10.0, 10.0), [('2', 20.0, 10.0), ('9', 30.0, 10.0)], '9', 2)
 PEAK_SCENE = scene((10.0, 10.0), [('9', 20.0, 20.0)], '9', 1)
-CYCLE_SCENE = scene((10.0, 10.0), [('2', 20.0, 10.0), ('9', 90.0, 10.0)], '9', 2)
+CYCLE_SCENE = scene((10.0, 10.0), [('2', 20.0, 10.0), ('9', 50.0, 10.0)], '9', 2)
 ALIGN_SCENE = scene((10.0, 10.0), [('2', 15.0, 14.0), ('9', 25.0, 10.0)], '9', 1)
 
 
@@ -375,7 +388,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(state['result']['reaction_ms'], 300.0)
 
     def test_wasted_flick_increments_hops_and_keeps_the_cursor(self):
-        engine = self.make(DIRECT_SCENE)
+        engine = self.make(FAR_SCENE)
         engine.tick(1000.61)
         self.flick(engine, (-1.0, 0.0), 1000.91)
         state = engine.state()
@@ -387,14 +400,6 @@ class EngineTests(unittest.TestCase):
                                         'reaction_ms': 300.0, 'error_deg': None,
                                         'outcome': 'none'})
         self.assertIsNone(state['result'])
-        self.flick(engine, (1.0, 0.0), 1001.26)
-        state = engine.state()
-        self.assertEqual(state['phase'], 'result')
-        self.assertEqual(state['hops'], 2)
-        self.assertEqual(state['result']['outcome'], 'rough')
-        self.assertEqual(state['result']['score'], 60)
-        self.assertEqual(state['result']['hops'], 2)
-        self.assertEqual(state['result']['par'], 1)
         self.assertEqual(state['summary']['perfect_routes'], 0)
 
     def test_extra_hop_lowers_the_route_and_score_against_a_direct_rep(self):
@@ -402,15 +407,14 @@ class EngineTests(unittest.TestCase):
         direct.tick(1000.61)
         self.flick(direct, (1.0, 0.0), 1000.91)
         direct_state = direct.state()
-        # A fresh engine with the same scene takes a wasted detour first.
-        patcher = patch.object(drill, 'make_scene', return_value=DIRECT_SCENE)
+        patcher = patch.object(drill, 'make_scene', return_value=DETOUR_SCENE)
         patcher.start()
         self.addCleanup(patcher.stop)
         detour = drill.DrillEngine(rng=FixedRandom())
         detour.reset(1000.0)
         detour.tick(1000.61)
-        self.flick(detour, (-1.0, 0.0), 1000.91)
-        self.flick(detour, (1.0, 0.0), 1001.26)
+        self.flick(detour, (0.0, 1.0), 1000.91)
+        self.flick(detour, (1.0, -1.0), 1001.26)
         detour_state = detour.state()
         self.assertEqual(direct_state['result']['hops'], 1)
         self.assertEqual(detour_state['result']['hops'], 2)

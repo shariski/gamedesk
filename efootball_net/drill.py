@@ -1,9 +1,9 @@
 """Measured right-stick cursor switch drill with chained cursor hops.
 
 A target teammate is announced; every right-stick flick selects the
-teammate best aligned with the flick inside its cone (nearer breaks angle
-ties; or the nearest within the fallback radius when the cone is empty),
-moving the cursor. The rep ends only when
+teammate best aligned with the flick inside its cone and selection range
+(nearer breaks angle ties; or the nearest within the fallback radius when
+the cone is empty), moving the cursor. The rep ends only when
 the cursor reaches the target. Geometry is generated here and published so
 the selection model, the shortest route (par), and the scoring always agree.
 """
@@ -28,6 +28,7 @@ JITTER_Y = 2.5
 OWN_HALF = (20.0, 80.0, 8.0, 42.0)
 TEAMMATE_GAP = 14.0
 CONE_DEG = 50.0
+MAX_RANGE = 30.0
 FALLBACK_RADIUS = 30.0
 MAX_PAR = 3
 MAX_HOPS = 8
@@ -128,7 +129,8 @@ def resolve_selection(players, cursor_label, direction_xy):
         dy = player['y'] - cursor['y']
         scored.append((player['label'], math.hypot(dx, dy),
                        _fold(direction - bearing(dx, dy))))
-    cone = [item for item in scored if item[2] <= CONE_DEG]
+    cone = [item for item in scored
+            if item[2] <= CONE_DEG and item[1] <= MAX_RANGE]
     if cone:
         return min(cone, key=lambda item: (item[2], item[1], item[0]))[0]
     near = [item for item in scored if item[1] <= FALLBACK_RADIUS]
