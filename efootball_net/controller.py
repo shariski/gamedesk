@@ -44,3 +44,27 @@ def decode_report(payload):
                      'left': bool(navigation & 0x04), 'right': bool(navigation & 0x08)},
             'triggers': {'left': payload[4], 'right': payload[5]},
             'axes': axes}
+
+
+def summarize(timestamps, now=None):
+    """Rolling report statistics. Gaps above IDLE_GAP_MS are idle, not stalls."""
+    stamps = [float(value) for value in timestamps]
+    now = time.monotonic() if now is None else now
+    intervals = []
+    for previous, current in zip(stamps, stamps[1:]):
+        gap = (current - previous) * 1000
+        if 0 <= gap <= IDLE_GAP_MS:
+            intervals.append(gap)
+    recent = sum(1 for stamp in stamps if 0 <= now - stamp <= 1.0)
+    jitter = 0.0
+    if len(intervals) > 1:
+        jitter = statistics.fmean(abs(current - previous)
+                                  for previous, current in zip(intervals, intervals[1:]))
+    ordered = sorted(intervals)
+    return {'reports': len(stamps),
+            'rate_hz': round(float(recent), 3),
+            'interval_median_ms': round(statistics.median(ordered), 3) if ordered else None,
+            'interval_p95_ms': round(ordered[max(0, -(-len(ordered) * 95 // 100) - 1)], 3) if ordered else None,
+            'interval_max_ms': round(ordered[-1], 3) if ordered else None,
+            'jitter_ms': round(jitter, 3),
+            'last_report_age_ms': round((now - stamps[-1]) * 1000, 3) if stamps else None}

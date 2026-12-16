@@ -41,3 +41,30 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(controller.product_name(0x3537, 0x103D), 'GameSir Tarantula 8K')
         self.assertEqual(controller.product_name(0x045E, 0x028E), 'Xbox 360 Controller for Windows')
         self.assertEqual(controller.product_name(0x1234, 0x5678), 'XInput controller 1234:5678')
+
+
+class StatisticsTests(unittest.TestCase):
+    def test_rolling_window_ignores_idle_gaps(self):
+        start = 100.0
+        stamps = [start + index * 0.000125 for index in range(200)]
+        stamps.append(stamps[-1] + 0.500)          # idle / resume
+        stamps += [stamps[-1] + index * 0.000125 for index in range(1, 100)]
+        stats = controller.summarize(stamps, now=stamps[-1] + 0.001)
+        self.assertEqual(stats['reports'], 300)
+        self.assertAlmostEqual(stats['interval_median_ms'], 0.125, places=3)
+        self.assertLess(stats['interval_max_ms'], 1.0)
+        self.assertAlmostEqual(stats['last_report_age_ms'], 1.0, places=3)
+        self.assertAlmostEqual(stats['rate_hz'], 300.0, places=3)
+
+    def test_empty_and_single_sample_windows(self):
+        empty = controller.summarize([], now=5.0)
+        self.assertEqual(empty['reports'], 0)
+        self.assertIsNone(empty['interval_median_ms'])
+        single = controller.summarize([5.0], now=5.5)
+        self.assertIsNone(single['interval_median_ms'])
+        self.assertAlmostEqual(single['last_report_age_ms'], 500.0, places=3)
+
+    def test_jitter_is_successive_difference(self):
+        stamps = [0.0, 0.001, 0.001, 0.003]        # intervals 1, 0, 2 ms
+        stats = controller.summarize(stamps, now=0.003)
+        self.assertAlmostEqual(stats['jitter_ms'], 1.5, places=3)
