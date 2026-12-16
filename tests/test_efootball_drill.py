@@ -7,6 +7,7 @@ import tempfile
 import threading
 import time
 import unittest
+import unittest.mock
 from unittest.mock import MagicMock
 
 from efootball_net import controller, drill
@@ -246,6 +247,14 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(state['summary']['completed'], 20)
         self.assertEqual(state['summary']['score'], 93)
 
+    def test_crossing_after_the_deadline_scores_a_timeout(self):
+        engine = self.make()
+        engine.tick(1000.61)
+        engine.observe(self.target_vector(engine), 1005.62)
+        result = engine.state()['result']
+        self.assertEqual(result['outcome'], 'timeout')
+        self.assertEqual(result['score'], 0)
+
     def test_deflected_stick_before_the_first_prompt_delays_it(self):
         engine = self.make()
         engine.observe((0.0, 1.0), 1000.1)
@@ -436,3 +445,93 @@ class MonitorDrillTests(unittest.TestCase):
         monitor.drill.snapshot.return_value = {}
         monitor.close()
         monitor.drill.close.assert_called_once_with()
+
+
+def stick_report(right_x, right_y):
+    payload = bytearray(20)
+    payload[0], payload[1] = 0x00, 0x14
+    payload[10:12] = int(right_x * 32767).to_bytes(2, 'little', signed=True)
+    payload[12:14] = int(right_y * 32767).to_bytes(2, 'little', signed=True)
+    return bytes(payload)
+
+
+class ScriptedHandle(FakeHandle):
+    def __init__(self):
+        super().__init__()
+        self.payload = None
+
+    def read(self, timeout_ms):
+        time.sleep(0.005)
+        payload, self.payload = self.payload, None
+        return payload
+
+
+class DrillWiringTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.directory = Path(self.temporary.name)
+        self.live = self.directory / 'controller-drill.json'
+
+    def live_state(self):
+        try:
+            return json.loads(self.live.read_text())
+        except (FileNotFoundError, json.JSONDecodeError):
+            return {}
+
+    def wait_for(self, predicate, timeout=2.0):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if predicate():
+                return True
+            time.sleep(0.01)
+        return False
+
+    def test_reports_are_decoded_into_the_right_stick_vector(self):
+        handle = ScriptedHandle()
+        tester = drill.ControllerDrill(self.directory, FakeLibrary(handle=handle), rng=random.Random(4))
+        self.addCleanup(tester.close)
+        tester.start()
+        self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'prompt'))
+        state = self.live_state()
+        current = state['current']
+        target = next(player for player in state['players'] if player['label'] == state['target'])
+        expected = drill.flick_error((target['x'] - current['x'], target['y'] - current['y']), (0, 1))
+        handle.payload = stick_report(0, 1)
+        self.assertTrue(self.wait_for(lambda: self.live_state().get('result') is not None))
+        state = self.live_state()
+        self.assertEqual(state['axes'], {'x': 0.0, 'y': 1.0})
+        self.assertAlmostEqual(state['result']['error_deg'], expected, delta=0.2)
+        self.assertLess(state['result']['reaction_ms'], 5000)
+
+
+class PublishLockTests(unittest.TestCase):
+    def test_publish_is_serialised_across_threads(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        tester = drill.ControllerDrill(temporary.name, FakeLibrary())
+        self.addCleanup(tester.close)
+        real_save = controller.save_live
+        state = {'active': 0, 'max': 0}
+        guard = threading.Lock()
+
+        def slow_save(path, data):
+            with guard:
+                state['active'] += 1
+                state['max'] = max(state['max'], state['active'])
+            time.sleep(0.001)
+            with guard:
+                state['active'] -= 1
+            real_save(path, data)
+
+        def worker():
+            for _ in range(20):
+                tester.publish(force=True)
+
+        with unittest.mock.patch.object(controller, 'save_live', slow_save):
+            threads = [threading.Thread(target=worker) for _ in range(4)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+        self.assertEqual(state['max'], 1)

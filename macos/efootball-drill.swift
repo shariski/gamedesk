@@ -53,12 +53,8 @@ struct ControllerDrillLive: Decodable {
 @MainActor
 final class DrillReader: ObservableObject {
     @Published private(set) var live: ControllerDrillLive?
-    /// Set while the drill is being started or is running, so the reader does
-    /// not miss the first prompt behind its idle polling interval.
-    var fast = false
     private let directory: URL
     private var timer: Timer?
-    private var tick = 0
 
     init(directory: URL) {
         self.directory = directory
@@ -66,7 +62,6 @@ final class DrillReader: ObservableObject {
 
     func start() {
         guard timer == nil else { return }
-        tick = 0
         timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.poll() }
         }
@@ -78,13 +73,10 @@ final class DrillReader: ObservableObject {
     }
 
     private func poll() {
-        tick += 1
-        let running = live?.running == true
-        guard fast || running || tick % 60 == 0 else { return }
         let url = directory.appendingPathComponent("controller-drill.json")
         guard let data = try? Data(contentsOf: url),
               let decoded = try? JSONDecoder().decode(ControllerDrillLive.self, from: data) else {
-            if tick % 60 == 0 && !fast { live = nil }
+            live = nil
             return
         }
         live = decoded
@@ -142,11 +134,11 @@ struct DrillPitch: View {
             context.stroke(Path(ellipseIn: CGRect(x: point(50, 34).x - unit(9.15), y: point(50, 34).y - unit(9.15),
                                                   width: unit(9.15) * 2, height: unit(9.15) * 2)),
                            with: .color(line), lineWidth: 1)
-            for end in [0.0, 68.0] {
-                let low = end == 0 ? 0.0 : 52.0
+            for (low, high) in [(0.0, 16.0), (52.0, 68.0)] {
+                let corner = point(28, high)
                 var box = Path()
-                box.addRect(CGRect(x: point(28, low).x, y: point(28, low).y,
-                                   width: unit(44), height: unit(16)))
+                box.addRect(CGRect(x: corner.x, y: corner.y,
+                                   width: unit(44), height: unit(high - low)))
                 context.stroke(box, with: .color(line), lineWidth: 1)
             }
 
@@ -216,6 +208,10 @@ struct DrillWorkspace: View {
     private var phase: String { live?.phase ?? info?.drill?.phase ?? "idle" }
     private var errorText: String? { live?.error ?? info?.drill?.error ?? info?.error }
     private var completed: Bool { phase == "complete" }
+    private var stickHeld: Bool {
+        guard let axes = live?.axes else { return false }
+        return (axes.x * axes.x + axes.y * axes.y).squareRoot() >= 0.2
+    }
     private var startDisabled: Bool {
         info?.device == nil || info?.blocked == true
     }
@@ -246,13 +242,11 @@ struct DrillWorkspace: View {
             Spacer()
             if running {
                 Button("Stop drill") {
-                    reader.fast = true
                     model.send("controller_drill", fields: ["enabled": false])
                 }
                 .keyboardShortcut(.cancelAction)
             } else {
                 Button(completed ? "Again" : "Start drill") {
-                    reader.fast = true
                     model.send("controller_drill", fields: ["enabled": true])
                 }
                 .keyboardShortcut(.defaultAction)
@@ -300,15 +294,22 @@ struct DrillWorkspace: View {
         } else if phase == "sampling" {
             Text("Reading the flick…").font(.title3).foregroundStyle(.secondary)
         } else if let result = live?.result {
-            HStack(spacing: 10) {
-                Text("\(drillMillis(result.reaction_ms)) · \(drillDegrees(result.error_deg)) · \(result.score.map(String.init) ?? "—")")
-                    .font(.title3.monospaced())
-                Text(result.outcome ?? "")
-                    .font(.callout.bold())
-                    .foregroundStyle(drillOutcomeColor(result.outcome))
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 10) {
+                    Text("\(drillMillis(result.reaction_ms)) · \(drillDegrees(result.error_deg)) · \(result.score.map(String.init) ?? "—")")
+                        .font(.title3.monospaced())
+                    Text(result.outcome ?? "")
+                        .font(.callout.bold())
+                        .foregroundStyle(drillOutcomeColor(result.outcome))
+                }
+                if phase == "waiting" {
+                    Text(stickHeld ? "Return the stick to centre for the next rep…" : "Next rep coming…")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
         } else if phase == "waiting" {
-            Text("Return the stick to centre for the next rep…").font(.callout).foregroundStyle(.secondary)
+            Text(stickHeld ? "Return the stick to centre for the next rep…" : "Next rep coming…")
+                .font(.callout).foregroundStyle(.secondary)
         } else if running {
             Text("Get ready…").font(.callout).foregroundStyle(.secondary)
         } else {

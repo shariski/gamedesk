@@ -151,7 +151,9 @@ class DrillEngine:
         self.axes = {'x': round(axes[0], 3), 'y': round(axes[1], 3)}
         strength = magnitude(axes)
         if self.phase == 'prompt':
-            if strength >= DEADZONE:
+            if stamp - self.prompt_at >= REP_TIMEOUT:
+                self.timeout_rep(stamp)
+            elif strength >= DEADZONE:
                 self.crossing = (stamp, axes, strength)
                 self.peak = self.crossing
                 self.sampling_until = stamp + SAMPLE_SECONDS
@@ -252,6 +254,7 @@ class ControllerDrill:
         self.phase_override = None
         self.engine = DrillEngine(rng=self.rng, reps=self.reps)
         self.last_publish = 0.0
+        self.lock = threading.Lock()
         self.published = {**self.engine.state(),
                           'running': False, 'phase': 'idle', 'error': None,
                           'started_at': None, 'updated_at': None, 'geometry': 'player',
@@ -335,22 +338,23 @@ class ControllerDrill:
             self.stop()
 
     def publish(self, force=False):
-        now = self.clock()
-        if not force and now - self.last_publish < PUBLISH_INTERVAL:
-            return
-        self.last_publish = now
-        self.published = {**self.engine.state(),
-                          'running': self.active,
-                          'phase': self.phase_override or self.engine.phase,
-                          'error': self.error,
-                          'started_at': self.started_at,
-                          'updated_at': time.time(),
-                          'geometry': 'player',
-                          'pitch': {'width': PITCH_WIDTH, 'height': PITCH_HEIGHT}}
-        try:
-            controller.save_live(self.live_path, self.published)
-        except OSError as error:
-            self.error = self.error or f'The drill could not write its live file: {error}'
+        with self.lock:
+            now = self.clock()
+            if not force and now - self.last_publish < PUBLISH_INTERVAL:
+                return
+            self.last_publish = now
+            self.published = {**self.engine.state(),
+                              'running': self.active,
+                              'phase': self.phase_override or self.engine.phase,
+                              'error': self.error,
+                              'started_at': self.started_at,
+                              'updated_at': time.time(),
+                              'geometry': 'player',
+                              'pitch': {'width': PITCH_WIDTH, 'height': PITCH_HEIGHT}}
+            try:
+                controller.save_live(self.live_path, self.published)
+            except OSError as error:
+                self.error = self.error or f'The drill could not write its live file: {error}'
 
     def snapshot(self):
         return dict(self.published)

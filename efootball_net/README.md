@@ -299,6 +299,11 @@ median reaction, mean error, clean count, and the best rep; **Again** starts a n
 session. The session lives only in the live file and the tab; it is not written to
 match history and cannot be exported.
 
+Start each session with the right stick centred. The controller reports only when its
+state changes, so a stick held before Start produces no report until you move it; the
+drill assumes the stick is centred at Start and asks for it to be centred between
+reps.
+
 Training reads the raw XInput interface through libusb, exactly like the input test,
 so the two are mutually exclusive: starting one stops the other, and neither can run
 while eFootball or another app holds the controller. It is not an overlay, it does not

@@ -57,6 +57,9 @@ holds the controller.
   produces no reports, which is why the drill loop ticks on read timeouts. The drill
   uses a 50 ms read timeout (instead of the test's 250 ms) so scheduling, the 30 Hz
   live publish, and the 50 ms peak sampling window are not quantised to 250 ms.
+  Because there is no initial snapshot, a stick held perfectly still before Start is
+  indistinguishable from a centred one; the engine assumes neutral at Start and the
+  README tells the player to centre the stick first.
 - The drill and the passive controller test both claim interface 0, so they are
   mutually exclusive. Starting one stops the other.
 - `prompt_at` is recorded when the prompt is published, so read-timeout scheduling
