@@ -128,6 +128,32 @@ struct UploadControlStatus: Decodable, Sendable {
     var scheduled: Int?
     var deferred: Int?
 }
+struct ControllerDeviceInfo: Decodable {
+    var product: String
+    var vendor_id: String
+    var product_id: String
+    var speed: String
+    var speed_label: String
+    var interface_number: Int
+    var endpoint: String
+    var packet_size: Int
+    var interval_us: Int
+    var max_rate_hz: Double
+}
+struct ControllerTestState: Decodable {
+    var running: Bool
+    var error: String?
+    var started_at: Double?
+}
+struct ControllerInfo: Decodable {
+    var available: Bool
+    var error: String?
+    var blocked: Bool
+    var owner: String?
+    var message: String?
+    var device: ControllerDeviceInfo?
+    var test: ControllerTestState?
+}
 struct Status: Decodable {
     var updated_at: Double
     var running: Bool
@@ -150,6 +176,7 @@ struct Status: Decodable {
     var cloud_ranges_updated: String?
     var research_revision: Int?
     var video_recording: VideoRecording?
+    var controller: ControllerInfo?
 }
 
 func ms(_ value: Double?) -> String {
@@ -860,6 +887,8 @@ struct EFootballNetApp: App {
                     .tabItem { Label("Live monitor", systemImage: "waveform.path.ecg") }.tag("live")
                 MobileWorkspace(model: mobileModel)
                     .tabItem { Label("iPhone", systemImage: "iphone") }.tag("mobile")
+                ControllerWorkspace(model: model)
+                    .tabItem { Label("Controller", systemImage: "gamecontroller") }.tag("controller")
             }.onAppear {
                 delegate.model = model
                 delegate.mobileModel = mobileModel

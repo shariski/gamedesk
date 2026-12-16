@@ -338,9 +338,26 @@ def cached_owner(vendor_id, product_id, interface_number):
     return owner
 
 
-def describe(library=None):
+def device_view(device, library=None):
+    """Public description of one attached XInput device."""
+    speed = device.get('speed') or (library.speed(device) if library else 'unknown')
+    interval = polling_interval_us(speed, device['binterval'])
+    return {'product': product_name(device['vendor_id'], device['product_id']),
+            'vendor_id': f"{device['vendor_id']:04x}",
+            'product_id': f"{device['product_id']:04x}",
+            'speed': speed,
+            'speed_label': SPEED_LABELS.get(speed, 'Unknown speed'),
+            'interface_number': device['interface_number'],
+            'endpoint': f"0x{device['endpoint']:02x}",
+            'packet_size': device['packet_size'],
+            'interval_us': interval,
+            'max_rate_hz': round(1000000 / interval, 3)}
+
+
+def describe(library=None, owner_reader=None):
     """Descriptor, link speed, polling interval, and current interface owner."""
     library = Library() if library is None else library
+    owner_reader = owner_reader or cached_owner
     result = {'available': False, 'error': None, 'blocked': False, 'owner': None,
               'message': None, 'device': None}
     try:
@@ -353,23 +370,197 @@ def describe(library=None):
             result['error'] = 'No XInput controller is attached. Connect the controller by USB.'
             return result
         device = devices[0]
-        speed = device.get('speed') or library.speed(device)
-        interval = polling_interval_us(speed, device['binterval'])
-        owner = cached_owner(device['vendor_id'], device['product_id'], device['interface_number'])
+        owner = owner_reader(device['vendor_id'], device['product_id'], device['interface_number'])
         result.update({'available': True, 'owner': owner, 'blocked': owner is not None,
                        'message': busy_message(owner) if owner else None,
-                       'device': {'product': product_name(device['vendor_id'], device['product_id']),
-                                  'vendor_id': f"{device['vendor_id']:04x}",
-                                  'product_id': f"{device['product_id']:04x}",
-                                  'speed': speed,
-                                  'speed_label': SPEED_LABELS.get(speed, 'Unknown speed'),
-                                  'interface_number': device['interface_number'],
-                                  'endpoint': f"0x{device['endpoint']:02x}",
-                                  'packet_size': device['packet_size'],
-                                  'interval_us': interval,
-                                  'max_rate_hz': round(1000000 / interval, 3)}})
+                       'device': device_view(device, library)})
     except (ControllerUnavailable, ControllerBusy) as error:
         result['error'] = str(error)
     except Exception as error:
         result['error'] = f'The controller could not be inspected: {error}'
     return result
+
+
+def save_live(path, data):
+    path = Path(path)
+    temporary = path.with_name(path.name + '.tmp')
+    temporary.write_text(json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(',', ':')) + '\n')
+    temporary.chmod(0o600)
+    temporary.replace(path)
+
+
+BUTTON_LABELS = {'start': 'Start', 'back': 'Back', 'left_stick': 'L3', 'right_stick': 'R3',
+                 'left_shoulder': 'LB', 'right_shoulder': 'RB', 'guide': 'Guide',
+                 'a': 'A', 'b': 'B', 'x': 'X', 'y': 'Y'}
+DPAD_LABELS = {'up': 'D-pad up', 'down': 'D-pad down', 'left': 'D-pad left', 'right': 'D-pad right'}
+AXIS_LABELS = {'left_x': 'Left stick X', 'left_y': 'Left stick Y',
+               'right_x': 'Right stick X', 'right_y': 'Right stick Y'}
+MAX_CHANGES = 40
+
+
+class ControllerTester:
+    """Reads the claimed XInput interface in a thread and publishes the live state."""
+
+    def __init__(self, directory, library=None, clock=time.monotonic):
+        self.directory = Path(directory)
+        self.live_path = self.directory / 'controller-live.json'
+        self.library = library
+        self.clock = clock
+        self.thread = None
+        self.stop_event = threading.Event()
+        self.started_at = None
+        self.active = False
+        self.error = None
+        self.device = None
+        self.state = None
+        self.changes = []
+        self.stamps = collections.deque(maxlen=4096)
+        self.stalls = {'over_5ms': 0, 'over_20ms': 0, 'idle_gaps': 0}
+        self.total = 0
+        self.last_report = None
+        self.last_write = 0.0
+        self.published = {'running': False, 'error': None, 'started_at': None,
+                          'stats': {}, 'state': None, 'changes': [], 'device': None,
+                          'updated_at': None}
+
+    def start(self):
+        if self.thread is not None and self.thread.is_alive():
+            return
+        self.stop_event.clear()
+        self.error = None
+        self.active = False
+        self.device = None
+        self.state = None
+        self.changes = []
+        self.stamps.clear()
+        self.stalls = {'over_5ms': 0, 'over_20ms': 0, 'idle_gaps': 0}
+        self.total = 0
+        self.last_report = None
+        self.last_write = 0.0
+        self.started_at = time.time()
+        self.thread = threading.Thread(target=self.run, name='controller-reader', daemon=True)
+        self.thread.start()
+
+    def run(self):
+        library = self.library or Library()
+        self.library = library
+        handle = None
+        try:
+            devices = library.devices()
+            if not devices:
+                self.finish('No XInput controller is attached. Connect the controller by USB.')
+                return
+            device = devices[0]
+            self.device = device_view(device, library)
+            handle = library.open(device, device['interface_number'])
+            self.active = True
+            self.publish(force=True)
+            while not self.stop_event.is_set():
+                payload = handle.read(250)
+                stamp = self.clock()
+                if payload is None:
+                    self.publish()
+                    continue
+                state = decode_report(payload)
+                if state is None:
+                    continue
+                self.observe(state, stamp)
+                self.publish()
+        except ControllerBusy as error:
+            message = str(error)
+            self.finish(message if 'in use' in message else busy_message(None))
+        except ControllerUnavailable as error:
+            self.finish(str(error))
+        except Exception as error:
+            self.finish(f'The controller test stopped: {error}')
+        finally:
+            if handle is not None:
+                handle.close()
+            self.active = False
+            self.publish(force=True)
+
+    def observe(self, state, stamp):
+        self.total += 1
+        if self.last_report is not None:
+            gap = (stamp - self.last_report) * 1000
+            if gap > IDLE_GAP_MS:
+                self.stalls['idle_gaps'] += 1
+            elif gap > 20:
+                self.stalls['over_20ms'] += 1
+                self.stalls['over_5ms'] += 1
+            elif gap > 5:
+                self.stalls['over_5ms'] += 1
+        self.last_report = stamp
+        self.stamps.append(stamp)
+        self.record_changes(state, stamp)
+        self.state = state
+
+    def record_changes(self, state, stamp):
+        # The first report is compared with a released controller, so a button
+        # already held when the test starts still appears in the change list.
+        previous = self.state or {
+            'buttons': dict.fromkeys(BUTTON_LABELS, False),
+            'dpad': dict.fromkeys(DPAD_LABELS, False),
+            'triggers': {'left': 0, 'right': 0},
+            'axes': dict.fromkeys(AXIS_LABELS, 0.0)}
+        for group, labels in (('buttons', BUTTON_LABELS), ('dpad', DPAD_LABELS)):
+            for key, label in labels.items():
+                if bool(state[group][key]) != bool(previous[group][key]):
+                    self.add_change(stamp, label, bool(state[group][key]))
+        for key, label in (('left', 'LT'), ('right', 'RT')):
+            if state['triggers'][key] != previous['triggers'][key]:
+                self.add_change(stamp, label, state['triggers'][key])
+        for key, label in AXIS_LABELS.items():
+            if abs(state['axes'][key] - previous['axes'][key]) >= 0.1:
+                self.add_change(stamp, label, state['axes'][key])
+
+    def add_change(self, stamp, control, value):
+        self.changes.append({'at': round(stamp, 3), 'control': control, 'value': value})
+        if len(self.changes) > MAX_CHANGES:
+            del self.changes[:-MAX_CHANGES]
+
+    def publish(self, force=False):
+        now = self.clock()
+        if not force and now - self.last_write < 1 / 30:
+            return
+        self.last_write = now
+        stats = summarize(self.stamps, now)
+        stats.update({'total_reports': self.total,
+                      'elapsed_seconds': round(time.time() - self.started_at, 3) if self.started_at else 0.0,
+                      'stalls_over_5ms': self.stalls['over_5ms'],
+                      'stalls_over_20ms': self.stalls['over_20ms'],
+                      'idle_gaps': self.stalls['idle_gaps']})
+        self.published = {'running': self.active, 'error': self.error, 'started_at': self.started_at,
+                          'updated_at': time.time(), 'device': self.device, 'state': self.state,
+                          'changes': self.changes[-20:], 'stats': stats}
+        try:
+            save_live(self.live_path, self.published)
+        except OSError as error:
+            self.error = self.error or f'The controller test could not write its live file: {error}'
+
+    def finish(self, message):
+        self.error = message
+        self.active = False
+        self.publish(force=True)
+
+    def stop(self):
+        self.active = False
+        self.stop_event.set()
+        thread = self.thread
+        if thread is not None and thread.is_alive() and thread is not threading.current_thread():
+            thread.join(timeout=1.0)
+        self.thread = None
+        self.published['running'] = False
+        self.publish(force=True)
+
+    def set_enabled(self, enabled):
+        if enabled:
+            self.start()
+        else:
+            self.stop()
+
+    def snapshot(self):
+        return dict(self.published)
+
+    def close(self):
+        self.stop()

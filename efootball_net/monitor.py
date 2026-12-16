@@ -500,7 +500,8 @@ def main(argv=None):
         from .mobile import main as mobile_main
         return mobile_main(arguments[1:])
     parser = argparse.ArgumentParser(description='Independent eFootball connection monitor for macOS.')
-    parser.add_argument('command', choices=['watch', 'status', 'history', 'doctor', 'report', 'label', 'experience', 'insights', 'recording'])
+    parser.add_argument('command', choices=['watch', 'status', 'history', 'doctor', 'report', 'label',
+                                           'experience', 'insights', 'recording', 'controller'])
     parser.add_argument('--directory', type=Path, default=DEFAULT_DIRECTORY)
     parser.add_argument('--pid', type=int, help='A user-owned process PID for diagnostics or testing.')
     parser.add_argument('--seconds', type=float, default=0, help='CLI session duration; 0 runs until Ctrl+C.')
@@ -599,6 +600,21 @@ def main(argv=None):
             print(json.dumps({'id': data['id'], 'started_at': data['started_at'],
                               'ended_at': data.get('ended_at'), 'markers': len(data.get('markers', [])),
                               'path': str(path.parent)}, ensure_ascii=False))
+        return 0
+    if args.command == 'controller':
+        if not args.seconds:
+            print(json.dumps(controller_module.describe(), ensure_ascii=False, allow_nan=False))
+            return 0
+        args.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        tester = controller_module.ControllerTester(args.directory)
+        tester.start()
+        try:
+            deadline = time.monotonic() + args.seconds
+            while time.monotonic() < deadline:
+                time.sleep(.1)
+            print(json.dumps(tester.snapshot(), ensure_ascii=False, allow_nan=False))
+        finally:
+            tester.close()
         return 0
     os.umask(0o077)
     args.directory.mkdir(mode=0o700, parents=True, exist_ok=True)

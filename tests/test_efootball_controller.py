@@ -139,7 +139,7 @@ class FakeHandle:
 
 class DescriptorTests(unittest.TestCase):
     def test_describe_reports_high_speed_eight_kilohertz(self):
-        info = controller.describe(FakeLibrary([fake_device()]))
+        info = controller.describe(FakeLibrary([fake_device()]), owner_reader=lambda *_: None)
         self.assertTrue(info['available'])
         self.assertEqual(info['device']['product'], 'GameSir Tarantula 8K')
         self.assertEqual(info['device']['interval_us'], 125)
@@ -148,7 +148,8 @@ class DescriptorTests(unittest.TestCase):
         self.assertFalse(info['blocked'])
 
     def test_describe_reports_full_speed_device(self):
-        info = controller.describe(FakeLibrary([fake_device(speed='full', binterval=1)]))
+        info = controller.describe(FakeLibrary([fake_device(speed='full', binterval=1)]),
+                                   owner_reader=lambda *_: None)
         self.assertEqual(info['device']['max_rate_hz'], 1000.0)
 
     def test_problem_and_absent_library_never_raise(self):
@@ -174,6 +175,12 @@ class DescriptorTests(unittest.TestCase):
     def test_owner_is_read_only_for_the_xinput_interface(self):
         self.assertEqual(controller.interface_owner(0x3537, 0x103D, 0, IoregSample), 'winedevice')
         self.assertIsNone(controller.interface_owner(0x3537, 0x103D, 2, IoregSample))
+
+    def test_describe_marks_a_blocked_interface(self):
+        info = controller.describe(FakeLibrary([fake_device()]), owner_reader=lambda *_: 'winedevice')
+        self.assertTrue(info['blocked'])
+        self.assertEqual(info['owner'], 'winedevice')
+        self.assertIn('winedevice', info['message'])
 
     def test_busy_message_names_the_owner(self):
         self.assertIn('winedevice', controller.busy_message('winedevice'))
@@ -327,3 +334,30 @@ class MonitorControllerTests(unittest.TestCase):
         monitor.commands.put({'action': 'controller_test', 'enabled': 'yes'})
         monitor.handle_commands()
         self.assertEqual(monitor.controller.set_enabled.call_count, 1)
+
+
+class CommandLineTests(unittest.TestCase):
+    def test_controller_command_prints_descriptor_json(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        info = {'available': True, 'error': None, 'blocked': False, 'owner': None,
+                'message': None, 'device': {'product': 'GameSir Tarantula 8K'}}
+        output = io.StringIO()
+        with patch('efootball_net.controller.describe', return_value=info), \
+             contextlib.redirect_stdout(output):
+            code = monitor_module.main(['controller', '--directory', temporary.name])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(output.getvalue())['device']['product'], 'GameSir Tarantula 8K')
+
+    def test_bounded_controller_test_prints_final_snapshot(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        output = io.StringIO()
+        with patch('efootball_net.controller.ControllerTester') as tester, \
+             contextlib.redirect_stdout(output):
+            tester.return_value.snapshot.return_value = {'running': False, 'stats': {'reports': 12}}
+            code = monitor_module.main(['controller', '--directory', temporary.name, '--seconds', '0.1'])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(output.getvalue())['stats']['reports'], 12)
+        tester.return_value.start.assert_called_once()
+        tester.return_value.close.assert_called_once()

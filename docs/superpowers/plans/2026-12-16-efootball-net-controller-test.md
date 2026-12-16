@@ -702,9 +702,7 @@ Expected: the `controller` block contains `"available": true`, the device produc
 
 Add a `## Controller test` section that states: what the tab shows; that the live test reads the raw XInput interface through libusb, so it measures the USB input path and not the game's render latency; that the test cannot run while eFootball or any other app owns the controller interface, with the close-the-game instruction; that descriptor, link speed, and polling interval remain visible in that state; and that nothing is captured from the screen and no permission is required. Add `efootball-net controller` and `efootball-net controller --seconds 10` to the CLI block.
 
-- [ ] **Step 2: Bump the version**
-
-`CFBundleVersion` `'23'`, `CFBundleShortVersionString` `'0.8.4'`, and `__version__ = '0.8.4'`. Note in the commit-free workflow that this invalidates the research cache key in `research.py` (expected; insights regenerate).
+- [x] **Step 2: Bump the version** — *skipped*: the spec does not ask for it, and `research.py` keys its cache on `__version__`, so a bump would discard the research cache for no behavioural benefit. Layout strings and intervals stay identical; the feature is additive JSON keys.
 
 - [ ] **Step 3: Run the full suite**
 

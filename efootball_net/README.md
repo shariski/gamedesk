@@ -236,6 +236,36 @@ selection after updating. Source corrections can be documented separately in a
 session's `capture-notes.json`; reports show those notes without rewriting raw
 packet-timing or phone-performance logs.
 
+## Controller test
+
+The **Controller** tab shows the attached XInput controller's USB details from its
+descriptors: product, `VID:PID`, link speed, interface number, interrupt IN endpoint,
+packet size, polling interval, and the maximum rate implied by that interval. On a
+GameSir Tarantula 8K in XInput mode this is interface 0 (class `0xFF`, subclass `0x5D`,
+protocol `0x01`), endpoint `0x82`, 32-byte packets, High Speed, `bInterval` 1 → 125 µs
+→ 8000 Hz. This uses libusb-1.0 through the Python standard library; install it with
+`brew install libusb`. When the library or the controller is missing the tab says so
+and the rest of the monitor keeps running.
+
+**Start test** claims that interface through libusb and decodes each 20-byte report
+(`0x00 0x14 ...`) into buttons, D-pad, triggers, and stick axes, publishing
+`controller-live.json` in the monitor directory at up to 30 Hz. The tab draws the pad
+state, rolling interval statistics (median, p95, max, jitter), stalls over 5 ms and
+20 ms, idle gaps, total reports, and the recent input changes. The test measures the
+raw USB input path before Wine and the game; it does not measure render latency.
+
+The XInput interface can only be claimed by one owner. While eFootball, Wine, or
+another app holds it, the test cannot start: the tab keeps showing the descriptor and
+link details, names the current interface owner (for example `winedevice`), and tells
+you to close eFootball and any other app that uses the controller before starting the
+test again. The test never seizes an interface from the game.
+
+This controller reports only when its input state changes, so interval statistics
+describe input events, not a continuous stream; the 8000 Hz figure is the USB polling
+capability from the descriptor. Nothing is captured from the screen, no permission is
+required, no game memory or Wine prefix is read, and nothing from this test is saved
+to match history or exported.
+
 ## Desktop overview
 **Insights** explores completed recordings across providers, endpoints, local
 hours/days, saved route signatures, and user-reported experience. It opens with
@@ -504,6 +534,8 @@ efootball-net report --session SESSION_ID --match MATCH_ID --output match.json
 efootball-net label --session SESSION_ID --match MATCH_ID --mode 'Friend Match'
 efootball-net experience --session SESSION_ID --match MATCH_ID --rating Heavy --onset 'From start'
 efootball-net insights --output insights.json
+efootball-net controller               # descriptor, link speed, polling interval
+efootball-net controller --seconds 10   # run a bounded live input test
 ```
 
 The CLI and app use an exclusive lock, so only one monitor writes to the default
