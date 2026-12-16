@@ -16,6 +16,7 @@ import uuid
 
 from .core import (CloudRanges, FlowTracker, ProbeStats, connection_role,
                    group_connections, parse_packet, remote_allowed)
+from . import controller as controller_module
 from . import system
 from . import __version__
 from .video_recording import VideoRecorder, configure as configure_video_recording
@@ -68,6 +69,10 @@ class Monitor:
         self.activity_log = None
         self.activity_detector = ActivityDetector()
         self.video_recorder = VideoRecorder(self.directory)
+        self.controller = controller_module.ControllerTester(self.directory)
+        self.controller_status = {'available': False, 'error': None, 'blocked': False,
+                                  'owner': None, 'message': None, 'device': None}
+        self.last_controller_check = 0
         self.last_totals = None
         self.last_tick = None
         self.last_network_check = 0
@@ -210,6 +215,8 @@ class Monitor:
             elif action == 'capture_off':
                 self.capture.stop()
                 self.capture_attempted = True
+            elif action == 'controller_test' and isinstance(command.get('enabled'), bool):
+                self.controller.set_enabled(command['enabled'])
             elif action == 'auto_record' and isinstance(command.get('enabled'), bool):
                 configure_video_recording(self.directory, command['enabled'])
             elif action == 'mark' and self.session:
@@ -297,6 +304,16 @@ class Monitor:
                 self.route_counts[key] = self.route_counts.get(key, 0) + 1
                 self.route_last[key] = (now, network_key)
                 self.last_auto_trace = now
+
+    def update_controller(self, now):
+        if now - self.last_controller_check < 1:
+            return
+        self.last_controller_check = now
+        try:
+            self.controller_status = controller_module.describe()
+        except Exception as error:
+            self.controller_status = {'available': False, 'error': str(error), 'blocked': False,
+                                      'owner': None, 'message': None, 'device': None}
 
     def discover(self, now):
         if now - self.last_discovery < 2:
@@ -402,6 +419,7 @@ class Monitor:
                 'aws_ranges_updated': self.cloud.aws_updated,
                 'research_revision': self.research_revision,
                 'video_recording': self.video_recorder.snapshot(),
+                'controller': {**self.controller_status, 'test': self.controller.snapshot()},
                 'note': 'ICMP probe RTT and loss differ from game packets. Location is an IP region estimate.'}
 
     def tick(self):
@@ -414,6 +432,7 @@ class Monitor:
             self.tracker.local_addresses = set(self.network['addresses'])
             self.last_network_check = now
         self.discover(now)
+        self.update_controller(now)
         self.update_sockets(now)
         self.update_capture()
         captured = self.tracker.view(time.time()) if self.game else []
@@ -456,6 +475,7 @@ class Monitor:
         if self.route_cancel:
             self.route_cancel.set()
         self.end_session()
+        self.controller.close()
         self.video_recorder.close()
         self.game = None
         save_json(self.directory / 'status.json', self.snapshot())

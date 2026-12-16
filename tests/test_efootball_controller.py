@@ -1,7 +1,16 @@
 """Controller descriptor, report decoding, and live test behaviour."""
+import contextlib
+import io
+import json
+from pathlib import Path
+import tempfile
+import threading
+import time
 import unittest
+from unittest.mock import MagicMock, patch
 
 from efootball_net import controller
+from efootball_net import monitor as monitor_module
 
 
 class ReportTests(unittest.TestCase):
@@ -170,3 +179,151 @@ class DescriptorTests(unittest.TestCase):
         self.assertIn('winedevice', controller.busy_message('winedevice'))
         self.assertIn('in use', controller.busy_message('winedevice'))
         self.assertIn('in use', controller.busy_message(None))
+
+
+class ScriptedHandle:
+    """Returns queued payloads, then None (timeout) forever."""
+
+    def __init__(self, payloads=(), error=None):
+        self.payloads = list(payloads)
+        self.error = error
+        self.closed = False
+        self.reads = 0
+
+    def read(self, timeout_ms):
+        self.reads += 1
+        if self.error:
+            raise self.error
+        if self.payloads:
+            return self.payloads.pop(0)
+        return None
+
+    def close(self):
+        self.closed = True
+
+
+class ScriptedLibrary(FakeLibrary):
+    def __init__(self, handle, devices=None):
+        super().__init__(devices if devices is not None else [fake_device()])
+        self.handle = handle
+
+    def open(self, device, interface_number):
+        return self.handle
+
+
+def press_a_report():
+    return bytes([0x00, 0x14, 0x10, 0x10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+
+
+class TesterTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.directory = Path(self.temporary.name)
+        self.live = self.directory / 'controller-live.json'
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def wait_for(self, predicate, timeout=2.0):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if predicate():
+                return True
+            time.sleep(0.01)
+        return False
+
+    def test_start_publishes_live_state_and_stop_clears_running(self):
+        handle = ScriptedHandle([press_a_report()])
+        tester = controller.ControllerTester(self.directory, ScriptedLibrary(handle))
+        self.addCleanup(tester.close)
+        tester.start()
+        self.assertTrue(self.wait_for(lambda: self.live.exists()))
+        self.assertTrue(self.wait_for(lambda: (json.loads(self.live.read_text())['stats']['reports'] >= 1)))
+        data = json.loads(self.live.read_text())
+        self.assertTrue(data['running'])
+        self.assertTrue(data['state']['buttons']['a'])
+        self.assertTrue(any(change['control'] == 'A' for change in data['changes']))
+        tester.stop()
+        self.assertFalse(json.loads(self.live.read_text())['running'])
+        self.assertTrue(handle.closed)
+        self.assertFalse(tester.snapshot()['running'])
+        tester.close()
+
+    def test_busy_interface_publishes_message_and_never_runs(self):
+        class Busy(FakeLibrary):
+            def open(self, device, interface_number):
+                raise controller.ControllerBusy('busy')
+
+        tester = controller.ControllerTester(self.directory, Busy([fake_device()]))
+        self.addCleanup(tester.close)
+        tester.start()
+        self.assertTrue(self.wait_for(lambda: self.live.exists()))
+        data = json.loads(self.live.read_text())
+        self.assertFalse(data['running'])
+        self.assertIn('in use', tester.snapshot()['error'])
+        tester.close()
+
+    def test_disconnect_stops_and_publishes_one_error(self):
+        handle = ScriptedHandle([press_a_report()],
+                                controller.ControllerUnavailable('The controller was disconnected.'))
+        tester = controller.ControllerTester(self.directory, ScriptedLibrary(handle))
+        self.addCleanup(tester.close)
+        tester.start()
+        self.assertTrue(self.wait_for(lambda: not tester.snapshot()['running']))
+        self.assertIn('disconnected', tester.snapshot()['error'])
+        data = json.loads(self.live.read_text())
+        self.assertFalse(data['running'])
+        self.assertTrue(handle.closed)
+        tester.close()
+
+    def test_repeated_start_does_not_create_a_second_reader(self):
+        handle = ScriptedHandle([])
+        tester = controller.ControllerTester(self.directory, ScriptedLibrary(handle))
+        self.addCleanup(tester.close)
+        tester.start()
+        tester.start()
+        self.assertEqual(sum(1 for thread in threading.enumerate()
+                             if thread.name.startswith('controller')), 1)
+        tester.close()
+
+
+class MonitorControllerTests(unittest.TestCase):
+    def make_monitor(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        monitor = monitor_module.Monitor(temporary.name)
+        self.addCleanup(monitor.close)
+        return monitor
+
+    def test_snapshot_carries_the_cached_controller_block(self):
+        monitor = self.make_monitor()
+        with patch('efootball_net.controller.describe',
+                   return_value={'available': True, 'error': None, 'blocked': False,
+                                 'owner': None, 'message': None,
+                                 'device': {'product': 'GameSir Tarantula 8K'}}):
+            monitor.update_controller(1000.0)
+            state = monitor.snapshot()
+        self.assertTrue(state['controller']['available'])
+        self.assertEqual(state['controller']['device']['product'], 'GameSir Tarantula 8K')
+        self.assertIn('test', state['controller'])
+
+    def test_controller_status_is_cached_between_ticks(self):
+        monitor = self.make_monitor()
+        with patch('efootball_net.controller.describe',
+                   return_value={'available': True, 'device': None, 'error': None}) as describe:
+            monitor.update_controller(1000.0)
+            monitor.update_controller(1000.5)
+            self.assertEqual(describe.call_count, 1)
+            monitor.update_controller(1003.0)
+            self.assertEqual(describe.call_count, 2)
+
+    def test_command_starts_and_stops_the_test(self):
+        monitor = self.make_monitor()
+        monitor.controller = MagicMock(spec=controller.ControllerTester)
+        monitor.controller.snapshot.return_value = {'running': False}
+        monitor.commands.put({'action': 'controller_test', 'enabled': True})
+        monitor.handle_commands()
+        monitor.controller.set_enabled.assert_called_once_with(True)
+        monitor.commands.put({'action': 'controller_test', 'enabled': 'yes'})
+        monitor.handle_commands()
+        self.assertEqual(monitor.controller.set_enabled.call_count, 1)
