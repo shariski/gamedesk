@@ -543,7 +543,7 @@ class ControllerDrill:
                 stamp = self.clock()
                 state = controller.decode_report(payload) if payload is not None else None
                 axes = state['axes'] if state is not None else None
-                x_down = bool(state['buttons']['x']) if state is not None else False
+                x_down = bool(state['buttons']['a']) if state is not None else False
                 if not self.session:
                     if state is not None:
                         self.engine.axes = {'x': round(axes['right_x'], 3),

@@ -814,6 +814,19 @@ class DrillTesterTests(unittest.TestCase):
         self.assertEqual(data['phase'], 'stopped')
         self.assertTrue(handle.closed)
 
+    def test_start_waits_for_xbox_a_and_ignores_xbox_x(self):
+        handle = ScriptedHandle()
+        tester = drill.ControllerDrill(self.directory, FakeLibrary(handle=handle))
+        self.addCleanup(tester.close)
+        tester.start()
+        self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'ready'))
+        handle.payload = xbox_x_report()
+        time.sleep(0.1)
+        self.assertEqual(self.live_state().get('phase'), 'ready')
+        handle.payload = x_report()
+        self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'waiting'
+                                      and self.live_state().get('running') is True))
+
     def test_busy_interface_publishes_the_owner_message(self):
         class Busy(FakeLibrary):
             def open(self, device, interface_number):
@@ -942,7 +955,14 @@ def x_report(pressed=True):
     payload = bytearray(20)
     payload[0], payload[1] = 0x00, 0x14
     if pressed:
-        payload[3] = 0x40
+        payload[3] = 0x10
+    return bytes(payload)
+
+
+def xbox_x_report():
+    payload = bytearray(20)
+    payload[0], payload[1] = 0x00, 0x14
+    payload[3] = 0x40
     return bytes(payload)
 
 

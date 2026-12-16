@@ -152,7 +152,7 @@ controller wrapper publishes `ready` while armed and listening for X, plus `stop
 and `error`.
 
 1. **Arm/Start** claims the interface and publishes `phase: "ready"`, `running: false`,
-   then listens for a rising edge of the controller's X button. Pressing X starts a
+   then listens for a rising edge of the controller's X button (PlayStation Cross / Xbox A). Pressing X starts a
    session: the engine resets, publishes `running: true`, waits `0.6 s` with a neutral
    stick, then begins rep 1. A press that happened before the result (for example X
    still held) is not reused; X must be released and pressed again.

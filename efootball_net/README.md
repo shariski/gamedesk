@@ -292,8 +292,9 @@ the behaviour the user described, not Konami's exact algorithm; they can be tune
 from a session.
 
 A session is 20 reps. The first prompt appears 0.6 s after the session is started.
-After each rep the result stays on screen until you press **X** on the controller, so
-you can review it; there is no automatic between-rep timer. Pressing X starts the next
+After each rep the result stays on screen until you press **X** on the controller
+(PlayStation Cross / Xbox A), so you can review it; there is no automatic between-rep
+timer. Pressing X starts the next
 rep once the stick is neutral, and pressing X after rep 20 completes the session.
 Opening the Training tab arms the listener automatically when the controller is free:
 press X to start a session, and press X again on the complete screen to start another.
