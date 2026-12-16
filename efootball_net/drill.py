@@ -1,10 +1,12 @@
-"""Measured right-stick cursor switch drill.
+"""Measured right-stick cursor switch drill with chained cursor hops.
 
-The drill asks the player to flick the right stick toward a highlighted
-teammate. Geometry is generated here so the prompt and the scoring always
-agree, and every coordinate is relative to the player currently under the
-cursor (the player-oriented Manual Cursor Change rule).
+A target teammate is announced; every right-stick flick selects the
+nearest teammate inside the flick cone (or the nearest within the fallback
+radius when the cone is empty), moving the cursor. The rep ends only when
+the cursor reaches the target. Geometry is generated here and published so
+the selection model, the shortest route (par), and the scoring always agree.
 """
+import collections
 import math
 from pathlib import Path
 import random
@@ -24,12 +26,19 @@ JITTER_X = 3.0
 JITTER_Y = 2.5
 OWN_HALF = (20.0, 80.0, 8.0, 42.0)
 TEAMMATE_GAP = 14.0
-TARGET_DISTANCE = 18.0
-TARGET_CLEARANCE = 12.0
+CONE_DEG = 50.0
+FALLBACK_RADIUS = 30.0
+MAX_PAR = 3
+MAX_HOPS = 8
+REP_SECONDS = 15.0
+PROMPT_SECONDS = 5.0
 CLEAN_ERROR = 22.5
 FAST_MS = 200.0
 SLOW_MS = 800.0
 FULL_PENALTY_DEG = 45.0
+ACCURACY_WEIGHT = 0.4
+SPEED_WEIGHT = 0.3
+ROUTE_WEIGHT = 0.3
 
 
 def bearing(x, y):
@@ -48,10 +57,106 @@ def magnitude(xy):
     return round(math.hypot(xy[0], xy[1]), 3)
 
 
-def _separation(player, players, current):
-    angle = bearing(player['x'] - current['x'], player['y'] - current['y'])
-    return min(_fold(angle - bearing(other['x'] - current['x'], other['y'] - current['y']))
-               for other in players if other is not player)
+def flick_accuracy(error_deg):
+    if error_deg is None:
+        return 0.0
+    return max(0.0, 1.0 - error_deg / FULL_PENALTY_DEG)
+
+
+def flick_speed(reaction_ms):
+    if reaction_ms is None:
+        return 0.0
+    return min(1.0, max(0.0, (SLOW_MS - reaction_ms) / (SLOW_MS - FAST_MS)))
+
+
+def rep_score(flicks, par):
+    flicks = list(flicks)
+    if not flicks:
+        return 0
+    accuracy = statistics.fmean(flick_accuracy(flick.get('error_deg')) for flick in flicks)
+    speed = statistics.fmean(flick_speed(flick.get('reaction_ms')) for flick in flicks)
+    route = par / max(len(flicks), par) if par else 0.0
+    return round(100 * (ACCURACY_WEIGHT * accuracy + SPEED_WEIGHT * speed
+                        + ROUTE_WEIGHT * route))
+
+
+def rep_outcome(flicks, hops, par, timed_out=False):
+    if timed_out:
+        return 'timeout'
+    flicks = list(flicks)
+    clean = (hops == par and bool(flicks)
+             and all(flick.get('error_deg') is not None
+                     and flick['error_deg'] <= CLEAN_ERROR for flick in flicks))
+    return 'clean' if clean else 'rough'
+
+
+def summarize(results, flicks=None):
+    results = list(results)
+    if flicks is None:
+        flicks = [result for result in results if result.get('reaction_ms') is not None]
+    scores = [int(result.get('score', 0)) for result in results]
+    reactions = [flick['reaction_ms'] for flick in flicks if flick.get('reaction_ms') is not None]
+    errors = [flick['error_deg'] for flick in flicks if flick.get('error_deg') is not None]
+    hops = [result['hops'] for result in results if result.get('hops') is not None]
+    return {
+        'score': round(statistics.fmean(scores)) if scores else 0,
+        'best': max(scores, default=0),
+        'completed': len(results),
+        'clean': sum(1 for result in results if result.get('outcome') == 'clean'),
+        'median_reaction_ms': round(statistics.median(reactions), 1) if reactions else None,
+        'mean_error_deg': round(statistics.fmean(errors), 1) if errors else None,
+        'mean_hops': round(statistics.fmean(hops), 1) if hops else None,
+        'perfect_routes': sum(1 for result in results
+                              if result.get('hops') is not None
+                              and result.get('hops') == result.get('par')),
+    }
+
+
+def resolve_selection(players, cursor_label, direction_xy):
+    cursor = next((player for player in players if player['label'] == cursor_label), None)
+    if cursor is None:
+        return None
+    direction = bearing(direction_xy[0], direction_xy[1])
+    scored = []
+    for player in players:
+        if player['label'] == cursor_label:
+            continue
+        dx = player['x'] - cursor['x']
+        dy = player['y'] - cursor['y']
+        scored.append((player['label'], math.hypot(dx, dy),
+                       _fold(direction - bearing(dx, dy))))
+    cone = [item for item in scored if item[2] <= CONE_DEG]
+    if cone:
+        return min(cone, key=lambda item: (item[1], item[0]))[0]
+    near = [item for item in scored if item[1] <= FALLBACK_RADIUS]
+    if near:
+        return min(near, key=lambda item: (item[1], item[0]))[0]
+    return None
+
+
+def reachable_hops(players, start_label, target_label):
+    by_label = {player['label']: player for player in players}
+    if start_label not in by_label or target_label not in by_label:
+        return None
+    if start_label == target_label:
+        return 0
+    distances = {start_label: 0}
+    queue = collections.deque([start_label])
+    while queue:
+        label = queue.popleft()
+        origin = by_label[label]
+        for other in players:
+            other_label = other['label']
+            if other_label in distances:
+                continue
+            dx = other['x'] - origin['x']
+            dy = other['y'] - origin['y']
+            if resolve_selection(players, label, (dx, dy)) == other_label:
+                distances[other_label] = distances[label] + 1
+                if other_label == target_label:
+                    return distances[other_label]
+                queue.append(other_label)
+    return None
 
 
 def make_scene(rng, previous=None):
@@ -62,48 +167,38 @@ def make_scene(rng, previous=None):
         players.append({'label': label, 'x': round(left, 1), 'y': round(top, 1)})
 
     low_x, high_x, low_y, high_y = OWN_HALF
-    current = None
-    for _ in range(40):
-        current = {'x': round(rng.uniform(low_x, high_x), 1),
-                   'y': round(rng.uniform(low_y, high_y), 1)}
-        if all(math.hypot(player['x'] - current['x'], player['y'] - current['y']) >= TEAMMATE_GAP
-               for player in players):
+    start = None
+    for _ in range(200):
+        candidate = {'label': 'start', 'x': round(rng.uniform(low_x, high_x), 1),
+                     'y': round(rng.uniform(low_y, high_y), 1)}
+        if all(math.hypot(player['x'] - candidate['x'], player['y'] - candidate['y'])
+               >= TEAMMATE_GAP for player in players):
+            start = candidate
             break
+    if start is None:
+        for step_x in range(int(low_x * 2), int(high_x * 2) + 1):
+            for step_y in range(int(low_y * 2), int(high_y * 2) + 1):
+                candidate = {'label': 'start', 'x': step_x / 2, 'y': step_y / 2}
+                if all(math.hypot(player['x'] - candidate['x'], player['y'] - candidate['y'])
+                       >= TEAMMATE_GAP for player in players):
+                    start = candidate
+                    break
+            if start is not None:
+                break
 
-    others = [player for player in players if player['label'] != previous] or list(players)
-    distant = [player for player in others
-               if math.hypot(player['x'] - current['x'], player['y'] - current['y']) >= TARGET_DISTANCE]
-    candidates = distant or others
-    clear = [player for player in candidates if _separation(player, players, current) >= TARGET_CLEARANCE]
-    target = rng.choice(clear or candidates)
-    return {'current': current, 'players': players, 'target': target['label']}
-
-
-def rep_score(reaction_ms, error_deg):
-    if reaction_ms is None or error_deg is None:
-        return 0
-    accuracy = max(0.0, 1 - error_deg / FULL_PENALTY_DEG)
-    speed = min(1.0, max(0.0, (SLOW_MS - reaction_ms) / (SLOW_MS - FAST_MS)))
-    return round(100 * (0.6 * accuracy + 0.4 * speed))
-
-
-def is_clean(error_deg):
-    return error_deg is not None and error_deg <= CLEAN_ERROR
-
-
-def summarize(results):
-    scores = [int(result['score']) for result in results]
-    timed = [result for result in results if result.get('reaction_ms') is not None]
-    return {
-        'score': round(statistics.fmean(scores)) if scores else 0,
-        'best': max(scores, default=0),
-        'median_reaction_ms': round(statistics.median([result['reaction_ms'] for result in timed]), 1)
-                              if timed else None,
-        'mean_error_deg': round(statistics.fmean([result['error_deg'] for result in timed]), 1)
-                          if timed else None,
-        'clean': sum(1 for result in results if result.get('outcome') == 'clean'),
-        'completed': len(results),
-    }
+    all_players = [start] + players
+    candidates = []
+    for player in players:
+        hops = reachable_hops(all_players, 'start', player['label'])
+        if hops is not None and hops <= MAX_PAR:
+            candidates.append((player['label'], hops))
+    if previous is not None:
+        unblocked = [item for item in candidates if item[0] != previous]
+        if unblocked:
+            candidates = unblocked
+    deeper = [item for item in candidates if item[1] >= 2]
+    target, par = rng.choice(deeper or candidates)
+    return {'start': start, 'players': players, 'target': target, 'par': par}
 
 
 DEADZONE = 0.5
@@ -111,17 +206,16 @@ RELEASE = 0.2
 NEUTRAL_SECONDS = 0.15
 FIRST_DELAY = 0.6
 PROMPT_DELAY = (0.4, 0.8)
-REP_TIMEOUT = 5.0
 SAMPLE_SECONDS = 0.05
 DRILL_REPS = 20
 
 
 class DrillEngine:
-    """Rep state machine driven by decoded reports and read timeouts.
+    """Chained cursor-switch rep state machine driven by reports and ticks.
 
     The engine never reads a clock: callers pass the timestamp of every
-    report to `observe` and the current time to `tick`, which is what makes
-    the timing testable without sleeping.
+    report to `observe` and the current time to `tick`, which keeps the
+    timing deterministic and testable without sleeping.
     """
 
     def __init__(self, rng=None, reps=DRILL_REPS):
@@ -133,103 +227,225 @@ class DrillEngine:
         self.phase = 'waiting'
         self.rep = 0
         self.results = []
+        self.flicks = []
+        self.rep_flicks = []
+        self.start = None
         self.current = None
+        self.path = []
         self.players = []
         self.target = None
+        self.hops = 0
+        self.par = None
+        self.hop = None
         self.result = None
         self.axes = {'x': 0.0, 'y': 0.0}
         self.previous_target = None
-        self.prompt_at = None
+        self.rep_started_at = None
+        self.hop_started_at = None
         self.crossing = None
         self.peak = None
         self.sampling_until = None
+        self.armed = False
         self.neutral_since = now
         self.next_prompt_at = now + FIRST_DELAY
+        self.next_rep_at = None
+
+    def _signature(self):
+        return (self.phase, self.rep, self.hops, self.target,
+                self.current['label'] if self.current else None,
+                self.par,
+                tuple(point['label'] for point in self.path),
+                (self.hop or {}).get('index'),
+                (self.result or {}).get('score'),
+                (self.result or {}).get('outcome'))
+
+    def _selection_players(self):
+        return [self.start] + self.players
+
+    def _position(self, label):
+        if self.start is not None and self.start['label'] == label:
+            return self.start
+        return next(player for player in self.players if player['label'] == label)
+
+    def _past_deadline(self, stamp):
+        return (stamp - self.hop_started_at >= PROMPT_SECONDS
+                or stamp - self.rep_started_at >= REP_SECONDS)
 
     def observe(self, axes, stamp):
-        before = (self.phase, self.rep)
+        before = self._signature()
+        if self.phase == 'sampling' and stamp >= self.sampling_until:
+            self._resolve_hop(stamp)
         self.axes = {'x': round(axes[0], 3), 'y': round(axes[1], 3)}
-        strength = magnitude(axes)
+        strength = math.hypot(axes[0], axes[1])
         if self.phase == 'prompt':
-            if stamp - self.prompt_at >= REP_TIMEOUT:
-                self.timeout_rep(stamp)
-            elif strength >= DEADZONE:
-                self.crossing = (stamp, axes, strength)
-                self.peak = self.crossing
-                self.sampling_until = stamp + SAMPLE_SECONDS
-                self.phase = 'sampling'
+            if strength < RELEASE:
+                self.armed = True
+            elif strength >= DEADZONE and self.armed:
+                if self._past_deadline(stamp):
+                    self._timeout_rep(stamp)
+                else:
+                    self.crossing = (stamp, (axes[0], axes[1]), strength)
+                    self.peak = self.crossing
+                    self.sampling_until = stamp + SAMPLE_SECONDS
+                    self.phase = 'sampling'
         elif self.phase == 'sampling':
             if strength > self.peak[2]:
-                self.peak = (stamp, axes, strength)
-        elif self.phase in ('waiting', 'result'):
-            self.neutral_since = stamp if strength < RELEASE else None
-        return (self.phase, self.rep) != before
+                self.peak = (stamp, (axes[0], axes[1]), strength)
+        elif self.phase == 'waiting':
+            if strength < RELEASE:
+                if self.neutral_since is None:
+                    self.neutral_since = stamp
+            else:
+                self.neutral_since = None
+        elif self.phase == 'result':
+            if strength < RELEASE:
+                if self.neutral_since is None:
+                    self.neutral_since = stamp
+            else:
+                self.neutral_since = None
+        return self._signature() != before
 
     def tick(self, now):
-        before = (self.phase, self.rep)
+        before = self._signature()
         if self.phase == 'prompt':
-            if now - self.prompt_at >= REP_TIMEOUT:
-                self.timeout_rep(now)
+            if self._past_deadline(now):
+                self._timeout_rep(now)
         elif self.phase == 'sampling':
             if now >= self.sampling_until:
-                self.finish_rep(now)
+                self._resolve_hop(now)
         elif self.phase == 'result':
-            if (self.neutral_since is not None and now - self.neutral_since >= NEUTRAL_SECONDS
-                    and self.next_prompt_at is None):
-                self.next_prompt_at = now + self.rng.uniform(*PROMPT_DELAY)
-                self.phase = 'waiting'
+            if (self.neutral_since is not None
+                    and now - self.neutral_since >= NEUTRAL_SECONDS
+                    and self.next_rep_at is None):
+                self.next_rep_at = now + self.rng.uniform(*PROMPT_DELAY)
+            if (self.next_rep_at is not None and now >= self.next_rep_at
+                    and self.neutral_since is not None):
+                self._begin_rep(now)
         elif self.phase == 'waiting':
             if (self.next_prompt_at is not None and now >= self.next_prompt_at
                     and self.neutral_since is not None):
-                self.begin_rep(now)
-        return (self.phase, self.rep) != before
+                self._begin_rep(now)
+        return self._signature() != before
 
-    def begin_rep(self, now):
+    def _begin_rep(self, now):
         self.rep += 1
         scene = make_scene(self.rng, self.previous_target)
-        self.current = scene['current']
+        self.start = dict(scene['start'])
         self.players = [{**player, 'target': player['label'] == scene['target']}
                         for player in scene['players']]
         self.target = scene['target']
+        self.par = scene['par']
         self.previous_target = scene['target']
-        self.prompt_at = now
-        self.phase = 'prompt'
+        self.current = dict(self.start)
+        self.path = [dict(self.start)]
+        self.hops = 0
+        self.hop = None
+        self.rep_flicks = []
         self.result = None
         self.crossing = None
         self.peak = None
         self.sampling_until = None
+        self.armed = True
         self.neutral_since = None
         self.next_prompt_at = None
+        self.next_rep_at = None
+        self.rep_started_at = now
+        self.hop_started_at = now
+        self.phase = 'prompt'
 
-    def finish_rep(self, now):
-        target = next(player for player in self.players if player['label'] == self.target)
-        dx = target['x'] - self.current['x']
-        dy = target['y'] - self.current['y']
-        peak = self.peak[1]
-        error = flick_error((dx, dy), (peak[0], peak[1]))
-        reaction_ms = round((self.crossing[0] - self.prompt_at) * 1000, 1)
-        self.record({'reaction_ms': reaction_ms, 'error_deg': error,
-                     'score': rep_score(reaction_ms, error),
-                     'outcome': 'clean' if is_clean(error) else 'miss'}, now)
+    def _resolve_hop(self, now):
+        origin = dict(self.current)
+        from_label = origin['label']
+        peak_stamp, peak_axes, _ = self.peak
+        crossing_stamp = self.crossing[0]
+        del peak_stamp
+        selected = resolve_selection(self._selection_players(), from_label, peak_axes)
+        self.hops += 1
+        index = self.hops
+        if selected is None:
+            to_label = None
+            error_deg = None
+            outcome = 'none'
+        else:
+            position = self._position(selected)
+            to_label = selected
+            error_deg = flick_error((position['x'] - origin['x'],
+                                     position['y'] - origin['y']), peak_axes)
+            outcome = 'switch'
+            self.current = {'label': position['label'],
+                            'x': position['x'], 'y': position['y']}
+            self.path.append(dict(self.current))
+        reaction_ms = round((crossing_stamp - self.hop_started_at) * 1000, 1)
+        hop = {'index': index, 'from': from_label, 'to': to_label,
+               'reaction_ms': reaction_ms, 'error_deg': error_deg, 'outcome': outcome}
+        self.hop = hop
+        self.flicks.append(dict(hop))
+        self.rep_flicks.append(dict(hop))
+        self.crossing = None
+        self.peak = None
+        self.sampling_until = None
+        if self.hops > MAX_HOPS:
+            self._timeout_rep(now)
+        elif selected == self.target:
+            self._finish_rep(now)
+        else:
+            self.phase = 'prompt'
+            self.hop_started_at = now
+            self.armed = math.hypot(self.axes['x'], self.axes['y']) < RELEASE
 
-    def timeout_rep(self, now):
-        self.record({'reaction_ms': None, 'error_deg': None, 'score': 0,
-                     'outcome': 'timeout'}, now)
+    def _finish_rep(self, now):
+        flicks = list(self.rep_flicks)
+        reactions = [flick['reaction_ms'] for flick in flicks
+                     if flick.get('reaction_ms') is not None]
+        errors = [flick['error_deg'] for flick in flicks
+                  if flick.get('error_deg') is not None]
+        self._record_result({
+            'outcome': rep_outcome(flicks, self.hops, self.par),
+            'score': rep_score(flicks, self.par),
+            'hops': self.hops,
+            'par': self.par,
+            'duration_ms': round((now - self.rep_started_at) * 1000, 1),
+            'reaction_ms': round(statistics.fmean(reactions), 1) if reactions else None,
+            'error_deg': round(statistics.fmean(errors), 1) if errors else None,
+        }, now)
 
-    def record(self, result, now):
+    def _timeout_rep(self, now):
+        flicks = list(self.rep_flicks)
+        reactions = [flick['reaction_ms'] for flick in flicks
+                     if flick.get('reaction_ms') is not None]
+        errors = [flick['error_deg'] for flick in flicks
+                  if flick.get('error_deg') is not None]
+        self._record_result({
+            'outcome': 'timeout',
+            'score': 0,
+            'hops': self.hops,
+            'par': self.par,
+            'duration_ms': round((now - self.rep_started_at) * 1000, 1),
+            'reaction_ms': round(statistics.fmean(reactions), 1) if reactions else None,
+            'error_deg': round(statistics.fmean(errors), 1) if errors else None,
+        }, now)
+
+    def _record_result(self, result, now):
         self.result = result
         self.results.append(result)
-        self.neutral_since = now if magnitude((self.axes['x'], self.axes['y'])) < RELEASE else None
+        self.neutral_since = (now if math.hypot(self.axes['x'], self.axes['y']) < RELEASE
+                              else None)
+        self.next_rep_at = None
         self.phase = 'complete' if self.rep >= self.reps else 'result'
 
     def state(self):
         return {'phase': self.phase, 'rep': self.rep, 'reps': self.reps,
+                'start': dict(self.start) if self.start else None,
                 'current': dict(self.current) if self.current else None,
+                'path': [dict(point) for point in self.path],
                 'players': [dict(player) for player in self.players],
                 'target': self.target,
+                'hops': self.hops,
+                'par': self.par,
+                'hop': dict(self.hop) if self.hop else None,
                 'result': dict(self.result) if self.result else None,
                 'axes': dict(self.axes),
-                'summary': summarize(self.results)}
+                'summary': summarize(self.results, self.flicks)}
 
 
 DRILL_READ_TIMEOUT_MS = 50
@@ -297,7 +513,6 @@ class ControllerDrill:
                         changed = self.engine.observe((axes['right_x'], axes['right_y']), stamp)
                 changed = self.engine.tick(stamp) or changed
                 if self.engine.phase == 'complete':
-                    self.publish(force=True)
                     break
                 self.publish(force=changed)
         except controller.ControllerBusy as error:

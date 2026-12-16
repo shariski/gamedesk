@@ -1,85 +1,143 @@
-"""Cursor switch drill geometry, scoring, engine, and live file behaviour."""
+"""Cursor switch drill geometry, chained engine, live file, and monitor behaviour."""
 import json
 import math
-import random
 from pathlib import Path
+import random
 import tempfile
 import threading
 import time
 import unittest
-import unittest.mock
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from efootball_net import controller, drill
 from efootball_net import monitor as monitor_module
 
 
+class SelectionTests(unittest.TestCase):
+    def test_nearest_in_cone_beats_a_farther_on_axis_player(self):
+        players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
+                   {'label': '2', 'x': 10.0, 'y': 0.0},
+                   {'label': '3', 'x': 20.0, 'y': 0.0}]
+        self.assertEqual(drill.resolve_selection(players, 'start', (1, 0)), '2')
+
+    def test_cone_beats_a_closer_player_outside_the_cone(self):
+        players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
+                   {'label': '2', 'x': 10.0, 'y': 0.0},
+                   {'label': '3', 'x': 0.0, 'y': 3.0}]
+        self.assertEqual(drill.resolve_selection(players, 'start', (1, 0)), '2')
+
+    def test_empty_cone_falls_back_to_the_nearest_within_the_radius(self):
+        players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
+                   {'label': '2', 'x': 0.0, 'y': 20.0},
+                   {'label': '3', 'x': 0.0, 'y': -25.0},
+                   {'label': '4', 'x': 0.0, 'y': 35.0}]
+        self.assertEqual(drill.resolve_selection(players, 'start', (1, 0)), '2')
+
+    def test_empty_cone_and_radius_returns_none(self):
+        players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
+                   {'label': '2', 'x': 0.0, 'y': 31.0},
+                   {'label': '3', 'x': 0.0, 'y': -40.0}]
+        self.assertIsNone(drill.resolve_selection(players, 'start', (1, 0)))
+
+    def test_ties_are_broken_by_label_order(self):
+        players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
+                   {'label': '3', 'x': 10.0, 'y': 0.0},
+                   {'label': '2', 'x': 0.0, 'y': 10.0}]
+        self.assertEqual(drill.resolve_selection(players, 'start', (1, 1)), '2')
+        reversed_players = [players[0], players[2], players[1]]
+        self.assertEqual(drill.resolve_selection(reversed_players, 'start', (1, 1)), '2')
+
+    def test_cursor_player_is_not_selected(self):
+        self.assertIsNone(drill.resolve_selection(
+            [{'label': 'start', 'x': 0.0, 'y': 0.0}], 'start', (1, 0)))
+
+
+class RouteTests(unittest.TestCase):
+    def test_clear_scene_has_par_one(self):
+        players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
+                   {'label': '2', 'x': 10.0, 'y': 0.0},
+                   {'label': '3', 'x': -30.0, 'y': 0.0}]
+        self.assertEqual(drill.reachable_hops(players, 'start', '2'), 1)
+
+    def test_blocker_forces_a_two_hop_route(self):
+        players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
+                   {'label': '2', 'x': 5.0, 'y': 0.0},
+                   {'label': '3', 'x': 15.0, 'y': 0.0}]
+        self.assertEqual(drill.resolve_selection(players, 'start', (15.0, 0.0)), '2')
+        self.assertEqual(drill.reachable_hops(players, 'start', '3'), 2)
+
+    def test_each_blocker_adds_one_hop(self):
+        players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
+                   {'label': '2', 'x': 5.0, 'y': 0.0},
+                   {'label': '3', 'x': 10.0, 'y': 0.0},
+                   {'label': '9', 'x': 15.0, 'y': 0.0}]
+        self.assertEqual(drill.reachable_hops(players, 'start', '9'), 3)
+
+    def test_unreachable_or_unknown_target_is_none(self):
+        players = [{'label': 'start', 'x': 0.0, 'y': 0.0},
+                   {'label': '2', 'x': 10.0, 'y': 0.0}]
+        self.assertIsNone(drill.reachable_hops(players, 'start', '9'))
+        self.assertIsNone(drill.reachable_hops([], 'start', '9'))
+        self.assertEqual(drill.reachable_hops(players, 'start', 'start'), 0)
+
+
 class SceneTests(unittest.TestCase):
-    def test_current_player_is_off_centre_in_the_own_half(self):
-        scene = drill.make_scene(random.Random(5))
-        self.assertGreaterEqual(scene['current']['x'], 20)
-        self.assertLessEqual(scene['current']['x'], 80)
-        self.assertGreaterEqual(scene['current']['y'], 8)
-        self.assertLessEqual(scene['current']['y'], 42)
-        self.assertEqual([player['label'] for player in scene['players']], list(drill.LAYOUT_LABELS))
-        self.assertIn(scene['target'], [player['label'] for player in scene['players']])
+    def test_scene_is_reproducible_for_a_seed(self):
+        self.assertEqual(drill.make_scene(random.Random(11)),
+                         drill.make_scene(random.Random(11)))
 
-    def test_current_player_moves_between_reps(self):
-        scenes = [drill.make_scene(random.Random(seed)) for seed in range(6)]
-        positions = {(scene['current']['x'], scene['current']['y']) for scene in scenes}
-        self.assertEqual(len(positions), 6)
-
-    def test_teammates_stay_on_the_pitch(self):
+    def test_teammates_are_ten_unique_labels_on_the_pitch(self):
         for seed in range(8):
-            for player in drill.make_scene(random.Random(seed))['players']:
+            scene = drill.make_scene(random.Random(seed))
+            labels = [player['label'] for player in scene['players']]
+            self.assertEqual(labels, list(drill.LAYOUT_LABELS))
+            self.assertEqual(len(set(labels)), 10)
+            self.assertIn(scene['target'], labels)
+            self.assertGreaterEqual(scene['par'], 1)
+            self.assertLessEqual(scene['par'], drill.MAX_PAR)
+            for player in scene['players']:
                 self.assertTrue(4 <= player['x'] <= 96)
                 self.assertTrue(4 <= player['y'] <= 64)
 
-    def test_target_is_usually_a_distant_teammate(self):
+    def test_start_is_in_the_own_half_and_away_from_teammates(self):
         for seed in range(12):
             scene = drill.make_scene(random.Random(seed))
-            current = scene['current']
-            target = next(player for player in scene['players'] if player['label'] == scene['target'])
-            distance = math.hypot(target['x'] - current['x'], target['y'] - current['y'])
-            farthest = max(math.hypot(player['x'] - current['x'], player['y'] - current['y'])
-                           for player in scene['players'])
-            if farthest >= 18:
-                self.assertGreaterEqual(distance, 18)
-
-    def test_target_prefers_a_clear_direction(self):
-        for seed in range(12):
-            scene = drill.make_scene(random.Random(seed))
-            current = scene['current']
-
-            def bearing_to(player):
-                return drill.bearing(player['x'] - current['x'], player['y'] - current['y'])
-
-            def separation(player):
-                angle = bearing_to(player)
-                return min(abs((angle - bearing_to(other) + 180) % 360 - 180)
-                           for other in scene['players'] if other is not player)
-
-            distant = [player for player in scene['players']
-                       if math.hypot(player['x'] - current['x'], player['y'] - current['y']) >= 18]
-            clear = [player for player in distant if separation(player) >= 11.9]
-            target = next(player for player in scene['players'] if player['label'] == scene['target'])
-            if clear:
-                self.assertIn(target, clear)
+            start = scene['start']
+            self.assertEqual(start['label'], 'start')
+            self.assertGreaterEqual(start['x'], 20)
+            self.assertLessEqual(start['x'], 80)
+            self.assertGreaterEqual(start['y'], 8)
+            self.assertLessEqual(start['y'], 42)
+            for player in scene['players']:
+                distance = math.hypot(player['x'] - start['x'], player['y'] - start['y'])
+                self.assertGreaterEqual(round(distance, 3), 14.0)
 
     def test_scene_avoids_the_previous_target(self):
-        self.assertNotEqual(drill.make_scene(random.Random(2), previous='2')['target'], '2')
+        for seed in range(6):
+            scene = drill.make_scene(random.Random(seed), previous='2')
+            self.assertNotEqual(scene['target'], '2')
 
-    def test_scene_is_reproducible_for_a_seed(self):
-        self.assertEqual(drill.make_scene(random.Random(11)), drill.make_scene(random.Random(11)))
+    def test_target_prefers_a_route_of_at_least_two_hops(self):
+        for seed in range(20):
+            scene = drill.make_scene(random.Random(seed))
+            all_players = [scene['start']] + scene['players']
+            hops = {player['label']: drill.reachable_hops(all_players, 'start', player['label'])
+                    for player in scene['players']}
+            reachable = [value for value in hops.values()
+                         if value is not None and value <= drill.MAX_PAR]
+            self.assertEqual(scene['par'], hops[scene['target']])
+            self.assertIn(scene['par'], reachable)
+            if any(value >= 2 for value in reachable):
+                self.assertGreaterEqual(scene['par'], 2)
 
+
+class FlickMathTests(unittest.TestCase):
     def test_bearing_speaks_degrees_counter_clockwise_from_right(self):
         self.assertAlmostEqual(drill.bearing(1, 0), 0.0)
         self.assertAlmostEqual(drill.bearing(0, 1), 90.0)
         self.assertAlmostEqual(drill.bearing(-1, 0), 180.0)
         self.assertAlmostEqual(drill.bearing(0, -1), 270.0)
 
-
-class FlickTests(unittest.TestCase):
     def test_error_for_cardinal_and_diagonal_flicks(self):
         self.assertEqual(drill.flick_error((0, 1), (0, 1)), 0.0)
         self.assertAlmostEqual(drill.flick_error((0, 1), (1, 1)), 45.0)
@@ -92,33 +150,69 @@ class FlickTests(unittest.TestCase):
 
 
 class ScoreTests(unittest.TestCase):
-    def test_score_boundaries(self):
-        self.assertEqual(drill.rep_score(200, 0), 100)
-        self.assertEqual(drill.rep_score(800, 0), 60)
-        self.assertEqual(drill.rep_score(300, 45), 33)
-        self.assertEqual(drill.rep_score(1000, 90), 0)
-        self.assertEqual(drill.rep_score(None, None), 0)
+    def test_flick_accuracy_penalises_error_and_misses(self):
+        self.assertAlmostEqual(drill.flick_accuracy(0), 1.0)
+        self.assertAlmostEqual(drill.flick_accuracy(6), 1 - 6 / 45, places=6)
+        self.assertAlmostEqual(drill.flick_accuracy(45), 0.0)
+        self.assertAlmostEqual(drill.flick_accuracy(90), 0.0)
+        self.assertAlmostEqual(drill.flick_accuracy(None), 0.0)
 
-    def test_clean_boundary(self):
-        self.assertTrue(drill.is_clean(22.5))
-        self.assertFalse(drill.is_clean(22.6))
+    def test_flick_speed_boundaries(self):
+        self.assertAlmostEqual(drill.flick_speed(200), 1.0)
+        self.assertAlmostEqual(drill.flick_speed(500), 0.5)
+        self.assertAlmostEqual(drill.flick_speed(800), 0.0)
+        self.assertAlmostEqual(drill.flick_speed(100), 1.0)
+        self.assertAlmostEqual(drill.flick_speed(1000), 0.0)
+
+    def test_rep_score_matches_the_design_example(self):
+        flicks = [{'reaction_ms': 300, 'error_deg': 6},
+                  {'reaction_ms': 260, 'error_deg': 10}]
+        self.assertEqual(drill.rep_score(flicks, 2), 89)
+        third = flicks + [{'reaction_ms': 300, 'error_deg': 6}]
+        self.assertEqual(drill.rep_score(third, 2), 79)
+        self.assertEqual(drill.rep_score([], 2), 0)
+
+    def test_wasted_flick_scores_zero_accuracy_but_keeps_speed(self):
+        flicks = [{'reaction_ms': 300, 'error_deg': None},
+                  {'reaction_ms': 300, 'error_deg': 0}]
+        self.assertEqual(drill.rep_score(flicks, 1), 60)
+
+    def test_rep_outcome_requires_par_and_every_flick_within_clean_angle(self):
+        clean = [{'reaction_ms': 300, 'error_deg': 6},
+                 {'reaction_ms': 300, 'error_deg': 10}]
+        self.assertEqual(drill.rep_outcome(clean, 2, 2), 'clean')
+        self.assertEqual(drill.rep_outcome(clean, 3, 2), 'rough')
+        self.assertEqual(drill.rep_outcome(
+            [{'reaction_ms': 300, 'error_deg': 30}], 1, 1), 'rough')
+        self.assertEqual(drill.rep_outcome(
+            [{'reaction_ms': 300, 'error_deg': None}], 0, 1), 'rough')
+        self.assertEqual(drill.rep_outcome(clean, 2, 2, timed_out=True), 'timeout')
 
 
 class SummaryTests(unittest.TestCase):
-    def test_summary_ignores_timeouts_in_timing_but_not_in_score(self):
+    def test_summary_aggregates_flicks_reps_and_routes(self):
         results = [
-            {'reaction_ms': 300.0, 'error_deg': 10.0, 'score': 80, 'outcome': 'clean'},
-            {'reaction_ms': 400.0, 'error_deg': 20.0, 'score': 60, 'outcome': 'clean'},
-            {'reaction_ms': None, 'error_deg': None, 'score': 0, 'outcome': 'timeout'},
-            {'reaction_ms': 500.0, 'error_deg': 30.0, 'score': 40, 'outcome': 'miss'},
+            {'outcome': 'clean', 'score': 89, 'hops': 2, 'par': 2,
+             'duration_ms': 1000.0, 'reaction_ms': 280.0, 'error_deg': 8.0},
+            {'outcome': 'rough', 'score': 60, 'hops': 3, 'par': 2,
+             'duration_ms': 1200.0, 'reaction_ms': 400.0, 'error_deg': 20.0},
+            {'outcome': 'timeout', 'score': 0, 'hops': 0, 'par': 2,
+             'duration_ms': 5000.0, 'reaction_ms': None, 'error_deg': None},
         ]
-        summary = drill.summarize(results)
-        self.assertEqual(summary['completed'], 4)
-        self.assertEqual(summary['clean'], 2)
-        self.assertEqual(summary['score'], 45)
-        self.assertEqual(summary['best'], 80)
-        self.assertEqual(summary['median_reaction_ms'], 400.0)
-        self.assertEqual(summary['mean_error_deg'], 20.0)
+        flicks = [
+            {'reaction_ms': 300.0, 'error_deg': 6.0},
+            {'reaction_ms': 260.0, 'error_deg': 10.0},
+            {'reaction_ms': 400.0, 'error_deg': 20.0},
+        ]
+        summary = drill.summarize(results, flicks)
+        self.assertEqual(summary['completed'], 3)
+        self.assertEqual(summary['clean'], 1)
+        self.assertEqual(summary['score'], 50)
+        self.assertEqual(summary['best'], 89)
+        self.assertEqual(summary['median_reaction_ms'], 300.0)
+        self.assertEqual(summary['mean_error_deg'], 12.0)
+        self.assertEqual(summary['mean_hops'], 1.7)
+        self.assertEqual(summary['perfect_routes'], 1)
 
     def test_empty_summary(self):
         summary = drill.summarize([])
@@ -126,8 +220,10 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(summary['clean'], 0)
         self.assertEqual(summary['score'], 0)
         self.assertEqual(summary['best'], 0)
+        self.assertEqual(summary['perfect_routes'], 0)
         self.assertIsNone(summary['median_reaction_ms'])
         self.assertIsNone(summary['mean_error_deg'])
+        self.assertIsNone(summary['mean_hops'])
 
 
 class FixedRandom:
@@ -140,19 +236,45 @@ class FixedRandom:
         return items[0]
 
 
+def scene(start, players, target, par):
+    return {'start': {'label': 'start', 'x': start[0], 'y': start[1]},
+            'players': [{'label': label, 'x': x, 'y': y} for label, x, y in players],
+            'target': target, 'par': par}
+
+
+DIRECT_SCENE = scene((10.0, 10.0), [('9', 60.0, 10.0)], '9', 1)
+TWO_HOP_SCENE = scene((10.0, 10.0), [('2', 20.0, 10.0), ('9', 30.0, 10.0)], '9', 2)
+PEAK_SCENE = scene((10.0, 10.0), [('9', 20.0, 20.0)], '9', 1)
+CYCLE_SCENE = scene((10.0, 10.0), [('2', 20.0, 10.0), ('9', 90.0, 10.0)], '9', 2)
+
+
 class EngineTests(unittest.TestCase):
-    def make(self):
+    def make(self, scene_value=DIRECT_SCENE):
         engine = drill.DrillEngine(rng=FixedRandom())
         engine.reset(1000.0)
+        patcher = patch.object(drill, 'make_scene', return_value=scene_value)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         return engine
 
-    def target_vector(self, engine):
+    def flick(self, engine, vector, crossing_stamp, resolve_after=0.05):
+        engine.observe(vector, crossing_stamp)
+        engine.observe((0.0, 0.0), crossing_stamp + 0.001)
+        engine.tick(crossing_stamp + resolve_after)
+
+    def test_waiting_state_is_empty_before_the_first_rep(self):
+        engine = self.make()
+        engine.tick(1000.2)
         state = engine.state()
-        current = state['current']
-        player = next(player for player in state['players'] if player['label'] == state['target'])
-        dx, dy = player['x'] - current['x'], player['y'] - current['y']
-        length = math.hypot(dx, dy)
-        return dx / length, dy / length
+        self.assertEqual(state['phase'], 'waiting')
+        self.assertIsNone(state['start'])
+        self.assertIsNone(state['current'])
+        self.assertIsNone(state['hop'])
+        self.assertIsNone(state['target'])
+        self.assertIsNone(state['result'])
+        self.assertEqual(state['players'], [])
+        self.assertEqual(state['path'], [])
+        self.assertEqual(state['summary']['completed'], 0)
 
     def test_first_prompt_waits_for_the_delay(self):
         engine = self.make()
@@ -162,98 +284,249 @@ class EngineTests(unittest.TestCase):
         state = engine.state()
         self.assertEqual(state['phase'], 'prompt')
         self.assertEqual(state['rep'], 1)
-        self.assertEqual(len(state['players']), 10)
-        self.assertIsNotNone(state['target'])
+        self.assertEqual(state['current']['label'], 'start')
+        self.assertEqual(state['target'], '9')
+        self.assertEqual(state['par'], 1)
+        self.assertEqual(state['hops'], 0)
+        self.assertIsNotNone(state['start'])
+        self.assertEqual([player['label'] for player in state['players']], ['9'])
+        self.assertTrue(state['players'][0]['target'])
 
-    def test_crossing_scores_after_the_peak_window(self):
-        engine = self.make()
+    def test_two_hop_rep_moves_cursor_records_both_hops_and_completes_at_par(self):
+        engine = self.make(TWO_HOP_SCENE)
         engine.tick(1000.61)
-        vector = self.target_vector(engine)
-        engine.observe(vector, 1000.91)
-        self.assertEqual(engine.state()['phase'], 'sampling')
-        engine.tick(1000.96)
-        result = engine.state()['result']
-        self.assertEqual(result['outcome'], 'clean')
-        self.assertAlmostEqual(result['reaction_ms'], 300.0, places=1)
-        self.assertEqual(result['error_deg'], 0.0)
-        self.assertEqual(result['score'], 93)
+        self.assertEqual(engine.state()['par'], 2)
+        self.flick(engine, (1.0, 0.0), 1000.91)
+        state = engine.state()
+        self.assertEqual(state['phase'], 'prompt')
+        self.assertEqual(state['hops'], 1)
+        self.assertEqual(state['current']['label'], '2')
+        self.assertEqual([point['label'] for point in state['path']], ['start', '2'])
+        self.assertEqual(state['hop'], {'index': 1, 'from': 'start', 'to': '2',
+                                        'reaction_ms': 300.0, 'error_deg': 0.0,
+                                        'outcome': 'switch'})
+        self.assertIsNone(state['result'])
+        self.flick(engine, (1.0, 0.0), 1001.26)
+        state = engine.state()
+        self.assertEqual(state['phase'], 'result')
+        self.assertEqual(state['hops'], 2)
+        self.assertEqual(state['current']['label'], '9')
+        self.assertEqual([point['label'] for point in state['path']], ['start', '2', '9'])
+        self.assertEqual(state['hop'], {'index': 2, 'from': '2', 'to': '9',
+                                        'reaction_ms': 300.0, 'error_deg': 0.0,
+                                        'outcome': 'switch'})
+        self.assertEqual(state['result'], {'outcome': 'clean', 'score': 95, 'hops': 2,
+                                           'par': 2, 'duration_ms': 700.0,
+                                           'reaction_ms': 300.0, 'error_deg': 0.0})
+        self.assertEqual(state['summary']['completed'], 1)
+        self.assertEqual(state['summary']['clean'], 1)
+        self.assertEqual(state['summary']['score'], 95)
+        self.assertEqual(state['summary']['mean_hops'], 2.0)
+        self.assertEqual(state['summary']['perfect_routes'], 1)
+        self.assertEqual(state['summary']['median_reaction_ms'], 300.0)
 
     def test_peak_vector_beats_the_crossing_report(self):
-        engine = self.make()
+        engine = self.make(PEAK_SCENE)
         engine.tick(1000.61)
-        x, y = self.target_vector(engine)
-        cos, sin = math.cos(math.radians(40)), math.sin(math.radians(40))
-        wrong = (0.6 * (x * cos - y * sin), 0.6 * (x * sin + y * cos))
-        engine.observe(wrong, 1000.91)   # partial, off by 40 degrees
-        engine.observe((x, y), 1000.92)  # actual peak toward the target
+        engine.observe((0.6, 0.0), 1000.91)
+        self.assertEqual(engine.state()['phase'], 'sampling')
+        engine.observe((0.7, 0.7), 1000.92)
         engine.tick(1000.96)
-        result = engine.state()['result']
-        self.assertEqual(result['error_deg'], 0.0)
-        self.assertEqual(result['outcome'], 'clean')
+        state = engine.state()
+        self.assertEqual(state['phase'], 'result')
+        self.assertEqual(state['result']['error_deg'], 0.0)
+        self.assertEqual(state['result']['outcome'], 'clean')
+        self.assertEqual(state['result']['reaction_ms'], 300.0)
 
-    def test_neutral_release_schedules_the_next_rep(self):
-        engine = self.make()
+    def test_wasted_flick_increments_hops_and_keeps_the_cursor(self):
+        engine = self.make(DIRECT_SCENE)
         engine.tick(1000.61)
-        vector = self.target_vector(engine)
-        engine.observe(vector, 1000.91)
-        engine.tick(1000.96)
-        engine.observe((0.0, 0.0), 1001.0)
-        engine.tick(1001.2)
-        self.assertEqual(engine.state()['phase'], 'waiting')
-        engine.tick(1001.79)
-        self.assertEqual(engine.state()['phase'], 'waiting')
-        engine.tick(1001.81)
-        self.assertEqual(engine.state()['rep'], 2)
+        self.flick(engine, (-1.0, 0.0), 1000.91)
+        state = engine.state()
+        self.assertEqual(state['phase'], 'prompt')
+        self.assertEqual(state['hops'], 1)
+        self.assertEqual(state['current']['label'], 'start')
+        self.assertEqual([point['label'] for point in state['path']], ['start'])
+        self.assertEqual(state['hop'], {'index': 1, 'from': 'start', 'to': None,
+                                        'reaction_ms': 300.0, 'error_deg': None,
+                                        'outcome': 'none'})
+        self.assertIsNone(state['result'])
+        self.flick(engine, (1.0, 0.0), 1001.26)
+        state = engine.state()
+        self.assertEqual(state['phase'], 'result')
+        self.assertEqual(state['hops'], 2)
+        self.assertEqual(state['result']['outcome'], 'rough')
+        self.assertEqual(state['result']['score'], 60)
+        self.assertEqual(state['result']['hops'], 2)
+        self.assertEqual(state['result']['par'], 1)
+        self.assertEqual(state['summary']['perfect_routes'], 0)
 
-    def test_held_stick_blocks_the_next_prompt(self):
-        engine = self.make()
-        engine.tick(1000.61)
-        vector = self.target_vector(engine)
-        engine.observe(vector, 1000.91)
-        engine.tick(1000.96)
-        engine.observe(vector, 1001.0)           # never released
-        for now in (1001.2, 1001.8, 1002.4, 1003.0):
-            engine.tick(now)
-        self.assertEqual(engine.state()['phase'], 'result')
+    def test_extra_hop_lowers_the_route_and_score_against_a_direct_rep(self):
+        direct = self.make(DIRECT_SCENE)
+        direct.tick(1000.61)
+        self.flick(direct, (1.0, 0.0), 1000.91)
+        direct_state = direct.state()
+        # A fresh engine with the same scene takes a wasted detour first.
+        patcher = patch.object(drill, 'make_scene', return_value=DIRECT_SCENE)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        detour = drill.DrillEngine(rng=FixedRandom())
+        detour.reset(1000.0)
+        detour.tick(1000.61)
+        self.flick(detour, (-1.0, 0.0), 1000.91)
+        self.flick(detour, (1.0, 0.0), 1001.26)
+        detour_state = detour.state()
+        self.assertEqual(direct_state['result']['hops'], 1)
+        self.assertEqual(detour_state['result']['hops'], 2)
+        self.assertLess(detour_state['result']['score'], direct_state['result']['score'])
+        self.assertEqual(direct_state['result']['outcome'], 'clean')
+        self.assertEqual(detour_state['result']['outcome'], 'rough')
 
-    def test_timeout_records_a_zero_rep(self):
+    def test_per_flick_timeout_ends_the_rep_as_timeout(self):
         engine = self.make()
         engine.tick(1000.61)
         engine.tick(1005.62)
-        result = engine.state()['result']
-        self.assertEqual(result['outcome'], 'timeout')
-        self.assertIsNone(result['reaction_ms'])
-        self.assertIsNone(result['error_deg'])
-        self.assertEqual(result['score'], 0)
-
-    def test_twentieth_rep_completes_the_session(self):
-        engine = self.make()
-        now = 1000.61
-        engine.tick(now)
-        for rep in range(1, 21):
-            vector = self.target_vector(engine)
-            engine.observe(vector, now + 0.3)
-            engine.tick(now + 0.36)
-            now += 0.36
-            if rep == 20:
-                break
-            engine.observe((0.0, 0.0), now)
-            engine.tick(now + 0.2)
-            now += 0.2
-            engine.tick(now + 0.61)
-            now += 0.61
         state = engine.state()
-        self.assertEqual(state['phase'], 'complete')
-        self.assertEqual(state['summary']['completed'], 20)
-        self.assertEqual(state['summary']['score'], 93)
+        self.assertEqual(state['phase'], 'result')
+        self.assertEqual(state['result']['outcome'], 'timeout')
+        self.assertEqual(state['result']['score'], 0)
+        self.assertEqual(state['result']['hops'], 0)
+        self.assertIsNone(state['result']['reaction_ms'])
+        self.assertIsNone(state['result']['error_deg'])
+        self.assertEqual(state['result']['duration_ms'], 5010.0)
 
     def test_crossing_after_the_deadline_scores_a_timeout(self):
         engine = self.make()
         engine.tick(1000.61)
-        engine.observe(self.target_vector(engine), 1005.62)
-        result = engine.state()['result']
-        self.assertEqual(result['outcome'], 'timeout')
-        self.assertEqual(result['score'], 0)
+        engine.observe((1.0, 0.0), 1005.62)
+        state = engine.state()
+        self.assertEqual(state['phase'], 'result')
+        self.assertEqual(state['result']['outcome'], 'timeout')
+        self.assertEqual(state['result']['score'], 0)
+
+    def test_fifteen_second_rep_cap_ends_the_rep_as_timeout(self):
+        engine = self.make(CYCLE_SCENE)
+        engine.tick(1000.61)
+        vector = (1.0, 0.0)
+        landing = 1000.61
+        for _ in range(3):
+            crossing = landing + 4.0
+            self.flick(engine, vector, crossing)
+            landing = crossing + 0.05
+            vector = (-1.0, 0.0) if engine.state()['current']['label'] == '2' else (1.0, 0.0)
+        state = engine.state()
+        self.assertEqual(state['phase'], 'prompt')
+        self.assertEqual(state['hops'], 3)
+        engine.tick(1015.62)
+        state = engine.state()
+        self.assertEqual(state['phase'], 'result')
+        self.assertEqual(state['result']['outcome'], 'timeout')
+        self.assertEqual(state['result']['score'], 0)
+        self.assertEqual(state['result']['hops'], 3)
+
+    def test_eight_hop_cap_ends_the_rep_as_timeout(self):
+        engine = self.make(CYCLE_SCENE)
+        engine.tick(1000.61)
+        landing = 1000.61
+        for hop in range(1, 10):
+            vector = (1.0, 0.0) if engine.state()['current']['label'] == 'start' else (-1.0, 0.0)
+            crossing = landing + 0.3
+            self.flick(engine, vector, crossing)
+            landing = crossing + 0.05
+            state = engine.state()
+            if hop <= 8:
+                self.assertEqual(state['phase'], 'prompt')
+                self.assertEqual(state['hops'], hop)
+            else:
+                self.assertEqual(state['phase'], 'result')
+                self.assertEqual(state['result']['outcome'], 'timeout')
+                self.assertEqual(state['result']['score'], 0)
+                self.assertEqual(state['result']['hops'], 9)
+
+    def test_twentieth_rep_completes_the_session(self):
+        engine = self.make(DIRECT_SCENE)
+        engine.tick(1000.61)
+        now = 1000.61
+        for rep in range(1, 21):
+            state = engine.state()
+            self.assertEqual(state['phase'], 'prompt')
+            self.assertEqual(state['rep'], rep)
+            crossing = now + 0.3
+            self.flick(engine, (1.0, 0.0), crossing)
+            now = crossing + 0.05
+            state = engine.state()
+            self.assertEqual(state['result']['hops'], 1)
+            if rep == 20:
+                break
+            self.assertEqual(state['phase'], 'result')
+            engine.observe((0.0, 0.0), now + 0.01)
+            engine.tick(now + 0.16)
+            self.assertEqual(engine.state()['phase'], 'result')
+            engine.tick(now + 0.75)
+            self.assertEqual(engine.state()['phase'], 'result')
+            engine.tick(now + 0.77)
+            now = now + 0.77
+        state = engine.state()
+        self.assertEqual(state['phase'], 'complete')
+        self.assertEqual(state['summary']['completed'], 20)
+        self.assertEqual(state['summary']['clean'], 20)
+        self.assertEqual(state['summary']['score'], 95)
+        self.assertEqual(state['summary']['mean_hops'], 1.0)
+        self.assertEqual(state['summary']['perfect_routes'], 20)
+
+    def test_neutral_release_schedules_the_next_rep(self):
+        engine = self.make()
+        engine.tick(1000.61)
+        self.flick(engine, (1.0, 0.0), 1000.91)
+        state = engine.state()
+        self.assertEqual(state['phase'], 'result')
+        engine.observe((0.0, 0.0), 1001.0)
+        engine.tick(1001.12)
+        self.assertEqual(engine.state()['phase'], 'result')
+        engine.tick(1001.71)
+        self.assertEqual(engine.state()['phase'], 'result')
+        engine.tick(1001.73)
+        state = engine.state()
+        self.assertEqual(state['phase'], 'prompt')
+        self.assertEqual(state['rep'], 2)
+
+    def test_held_stick_blocks_the_next_prompt(self):
+        engine = self.make()
+        engine.tick(1000.61)
+        engine.observe((1.0, 0.0), 1000.91)
+        engine.tick(1000.96)
+        self.assertEqual(engine.state()['phase'], 'result')
+        engine.observe((1.0, 0.0), 1001.0)
+        for now in (1001.2, 1001.8, 1002.4, 1003.0):
+            engine.tick(now)
+        self.assertEqual(engine.state()['phase'], 'result')
+        engine.observe((0.0, 0.0), 1003.1)
+        engine.tick(1003.26)
+        self.assertEqual(engine.state()['phase'], 'result')
+        engine.tick(1003.88)
+        self.assertEqual(engine.state()['phase'], 'prompt')
+
+    def test_deflected_stick_between_hops_blocks_the_next_flick_until_neutral(self):
+        engine = self.make(TWO_HOP_SCENE)
+        engine.tick(1000.61)
+        engine.observe((1.0, 0.0), 1000.91)
+        engine.tick(1000.96)
+        state = engine.state()
+        self.assertEqual(state['phase'], 'prompt')
+        self.assertEqual(state['hops'], 1)
+        engine.observe((1.0, 0.0), 1001.1)
+        self.assertEqual(engine.state()['phase'], 'prompt')
+        self.assertEqual(engine.state()['hops'], 1)
+        engine.tick(1001.2)
+        self.assertEqual(engine.state()['phase'], 'prompt')
+        engine.observe((0.0, 0.0), 1001.25)
+        engine.observe((1.0, 0.0), 1001.3)
+        self.assertEqual(engine.state()['phase'], 'sampling')
+        engine.tick(1001.36)
+        state = engine.state()
+        self.assertEqual(state['phase'], 'result')
+        self.assertEqual(state['hops'], 2)
+        self.assertEqual(state['result']['outcome'], 'clean')
 
     def test_deflected_stick_before_the_first_prompt_delays_it(self):
         engine = self.make()
@@ -267,13 +540,14 @@ class EngineTests(unittest.TestCase):
     def test_fast_flick_that_returns_immediately_still_scores(self):
         engine = self.make()
         engine.tick(1000.61)
-        vector = self.target_vector(engine)
-        engine.observe(vector, 1000.85)
+        engine.observe((1.0, 0.0), 1000.85)
         engine.observe((0.0, 0.0), 1000.86)
-        engine.tick(1000.91)
-        result = engine.state()['result']
-        self.assertEqual(result['outcome'], 'clean')
-        self.assertEqual(result['error_deg'], 0.0)
+        engine.tick(1000.90)
+        state = engine.state()
+        self.assertEqual(state['phase'], 'result')
+        self.assertEqual(state['result']['outcome'], 'clean')
+        self.assertEqual(state['result']['error_deg'], 0.0)
+        self.assertEqual(state['result']['reaction_ms'], 240.0)
 
 
 def fake_device():
@@ -340,7 +614,7 @@ class DrillTesterTests(unittest.TestCase):
         except (FileNotFoundError, json.JSONDecodeError):
             return {}
 
-    def test_start_publishes_a_waiting_session_and_stop_clears_running(self):
+    def test_start_publishes_waiting_session_schema_and_stop_clears_running(self):
         handle = FakeHandle()
         tester = drill.ControllerDrill(self.directory, FakeLibrary(handle=handle))
         self.addCleanup(tester.close)
@@ -348,12 +622,23 @@ class DrillTesterTests(unittest.TestCase):
         tester.start()
         self.assertTrue(self.wait_for(self.live.exists))
         self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'waiting'))
-        data = json.loads(self.live.read_text())
+        data = self.live_state()
         self.assertTrue(data['running'])
         self.assertEqual(data['geometry'], 'player')
         self.assertEqual(data['reps'], 20)
+        self.assertEqual(data['pitch'], {'width': 100.0, 'height': 68.0})
+        self.assertIsNone(data['start'])
+        self.assertIsNone(data['current'])
+        self.assertEqual(data['path'], [])
+        self.assertEqual(data['players'], [])
+        self.assertIsNone(data['target'])
+        self.assertIsNone(data['hop'])
+        self.assertIsNone(data['result'])
+        self.assertEqual(data['hops'], 0)
+        self.assertIn('axes', data)
+        self.assertIn('summary', data)
         tester.stop()
-        data = json.loads(self.live.read_text())
+        data = self.live_state()
         self.assertFalse(data['running'])
         self.assertEqual(data['phase'], 'stopped')
         self.assertTrue(handle.closed)
@@ -368,9 +653,10 @@ class DrillTesterTests(unittest.TestCase):
         tester.start()
         self.assertTrue(self.wait_for(lambda: self.live.exists()))
         self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'error'))
-        data = json.loads(self.live.read_text())
+        data = self.live_state()
         self.assertFalse(data['running'])
         self.assertIn('winedevice', data['error'])
+        self.assertFalse(tester.snapshot()['running'])
 
     def test_disconnect_publishes_one_error_and_releases_the_handle(self):
         handle = FakeHandle(controller.ControllerUnavailable('The controller was disconnected.'))
@@ -379,8 +665,16 @@ class DrillTesterTests(unittest.TestCase):
         tester.start()
         self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'error'))
         self.assertFalse(tester.snapshot()['running'])
-        self.assertIn('disconnected', tester.snapshot()['error'])
+        self.assertEqual(tester.snapshot()['error'], 'The controller was disconnected.')
         self.assertTrue(handle.closed)
+
+    def test_missing_controller_degrades_to_an_error(self):
+        tester = drill.ControllerDrill(self.directory, FakeLibrary(devices=[]))
+        self.addCleanup(tester.close)
+        tester.start()
+        self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'error'))
+        self.assertIn('No XInput controller', tester.snapshot()['error'])
+        self.assertFalse(tester.snapshot()['running'])
 
     def test_repeated_start_does_not_create_a_second_reader(self):
         tester = drill.ControllerDrill(self.directory, FakeLibrary())
@@ -390,12 +684,113 @@ class DrillTesterTests(unittest.TestCase):
         self.assertEqual(sum(1 for thread in threading.enumerate()
                              if thread.name.startswith('controller-drill')), 1)
 
-    def test_missing_controller_degrades_to_an_error(self):
-        tester = drill.ControllerDrill(self.directory, FakeLibrary(devices=[]))
+    def test_stop_mid_prompt_publishes_stopped_and_releases_the_handle(self):
+        handle = FakeHandle()
+        tester = drill.ControllerDrill(self.directory, FakeLibrary(handle=handle))
         self.addCleanup(tester.close)
         tester.start()
-        self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'error'))
-        self.assertIn('No XInput controller', tester.snapshot()['error'])
+        self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'prompt'))
+        tester.stop()
+        data = self.live_state()
+        self.assertFalse(data['running'])
+        self.assertEqual(data['phase'], 'stopped')
+        self.assertTrue(handle.closed)
+
+    def test_single_rep_session_publishes_complete_and_releases_the_interface(self):
+        handle = ScriptedHandle()
+        tester = drill.ControllerDrill(self.directory, FakeLibrary(handle=handle),
+                                       rng=FixedRandom(), reps=1)
+        self.addCleanup(tester.close)
+        with patch.object(drill, 'make_scene', return_value=DIRECT_SCENE):
+            tester.start()
+            self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'prompt'))
+            state = self.live_state()
+            current = state['current']
+            target = next(player for player in state['players']
+                          if player['label'] == state['target'])
+            dx, dy = target['x'] - current['x'], target['y'] - current['y']
+            length = math.hypot(dx, dy)
+            handle.payload = stick_report(dx / length, dy / length)
+            self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'complete'))
+        data = self.live_state()
+        self.assertFalse(data['running'])
+        self.assertEqual(data['result']['outcome'], 'clean')
+        self.assertEqual(data['summary']['completed'], 1)
+        self.assertTrue(handle.closed)
+
+
+def stick_report(right_x, right_y):
+    payload = bytearray(20)
+    payload[0], payload[1] = 0x00, 0x14
+    payload[10:12] = int(right_x * 32767).to_bytes(2, 'little', signed=True)
+    payload[12:14] = int(right_y * 32767).to_bytes(2, 'little', signed=True)
+    return bytes(payload)
+
+
+class ScriptedHandle(FakeHandle):
+    def __init__(self):
+        super().__init__()
+        self.payload = None
+
+    def read(self, timeout_ms):
+        time.sleep(0.005)
+        payload, self.payload = self.payload, None
+        return payload
+
+
+class DrillWiringTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.directory = Path(self.temporary.name)
+        self.live = self.directory / 'controller-drill.json'
+
+    def live_state(self):
+        try:
+            return json.loads(self.live.read_text())
+        except (FileNotFoundError, json.JSONDecodeError):
+            return {}
+
+    def wait_for(self, predicate, timeout=2.0):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if predicate():
+                return True
+            time.sleep(0.01)
+        return False
+
+    def test_scripted_report_is_decoded_and_scored_against_the_published_geometry(self):
+        handle = ScriptedHandle()
+        tester = drill.ControllerDrill(self.directory, FakeLibrary(handle=handle),
+                                       rng=random.Random(4))
+        self.addCleanup(tester.close)
+        tester.start()
+        self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'prompt'))
+        state = self.live_state()
+        current = state['current']
+        target = next(player for player in state['players'] if player['label'] == state['target'])
+        dx, dy = target['x'] - current['x'], target['y'] - current['y']
+        length = math.hypot(dx, dy)
+        direction = (dx / length, dy / length)
+        selection_players = [state['start']] + state['players']
+        expected_label = drill.resolve_selection(selection_players, current['label'], direction)
+        selected = next(player for player in state['players']
+                        if player['label'] == expected_label)
+        expected_error = drill.flick_error((selected['x'] - current['x'],
+                                            selected['y'] - current['y']), direction)
+        handle.payload = stick_report(direction[0], direction[1])
+        self.assertTrue(self.wait_for(lambda: self.live_state().get('hop') is not None))
+        state = self.live_state()
+        self.assertAlmostEqual(state['axes']['x'], round(direction[0], 3), places=3)
+        self.assertAlmostEqual(state['axes']['y'], round(direction[1], 3), places=3)
+        hop = state['hop']
+        self.assertEqual(hop['index'], 1)
+        self.assertEqual(hop['from'], 'start')
+        self.assertEqual(hop['to'], expected_label)
+        self.assertEqual(hop['outcome'], 'switch')
+        self.assertAlmostEqual(hop['error_deg'], expected_error, delta=0.3)
+        self.assertLess(hop['reaction_ms'], 5000)
+        self.assertEqual(state['path'][-1]['label'], expected_label)
 
 
 class MonitorDrillTests(unittest.TestCase):
@@ -447,64 +842,6 @@ class MonitorDrillTests(unittest.TestCase):
         monitor.drill.close.assert_called_once_with()
 
 
-def stick_report(right_x, right_y):
-    payload = bytearray(20)
-    payload[0], payload[1] = 0x00, 0x14
-    payload[10:12] = int(right_x * 32767).to_bytes(2, 'little', signed=True)
-    payload[12:14] = int(right_y * 32767).to_bytes(2, 'little', signed=True)
-    return bytes(payload)
-
-
-class ScriptedHandle(FakeHandle):
-    def __init__(self):
-        super().__init__()
-        self.payload = None
-
-    def read(self, timeout_ms):
-        time.sleep(0.005)
-        payload, self.payload = self.payload, None
-        return payload
-
-
-class DrillWiringTests(unittest.TestCase):
-    def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temporary.cleanup)
-        self.directory = Path(self.temporary.name)
-        self.live = self.directory / 'controller-drill.json'
-
-    def live_state(self):
-        try:
-            return json.loads(self.live.read_text())
-        except (FileNotFoundError, json.JSONDecodeError):
-            return {}
-
-    def wait_for(self, predicate, timeout=2.0):
-        deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline:
-            if predicate():
-                return True
-            time.sleep(0.01)
-        return False
-
-    def test_reports_are_decoded_into_the_right_stick_vector(self):
-        handle = ScriptedHandle()
-        tester = drill.ControllerDrill(self.directory, FakeLibrary(handle=handle), rng=random.Random(4))
-        self.addCleanup(tester.close)
-        tester.start()
-        self.assertTrue(self.wait_for(lambda: self.live_state().get('phase') == 'prompt'))
-        state = self.live_state()
-        current = state['current']
-        target = next(player for player in state['players'] if player['label'] == state['target'])
-        expected = drill.flick_error((target['x'] - current['x'], target['y'] - current['y']), (0, 1))
-        handle.payload = stick_report(0, 1)
-        self.assertTrue(self.wait_for(lambda: self.live_state().get('result') is not None))
-        state = self.live_state()
-        self.assertEqual(state['axes'], {'x': 0.0, 'y': 1.0})
-        self.assertAlmostEqual(state['result']['error_deg'], expected, delta=0.2)
-        self.assertLess(state['result']['reaction_ms'], 5000)
-
-
 class PublishLockTests(unittest.TestCase):
     def test_publish_is_serialised_across_threads(self):
         temporary = tempfile.TemporaryDirectory()
@@ -528,7 +865,7 @@ class PublishLockTests(unittest.TestCase):
             for _ in range(20):
                 tester.publish(force=True)
 
-        with unittest.mock.patch.object(controller, 'save_live', slow_save):
+        with patch.object(controller, 'save_live', slow_save):
             threads = [threading.Thread(target=worker) for _ in range(4)]
             for thread in threads:
                 thread.start()
