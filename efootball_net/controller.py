@@ -320,6 +320,15 @@ def interface_owner(vendor_id, product_id, interface_number, ioreg_text=None):
     return None
 
 
+def self_owned(owner, pid=None):
+    """True when libusb's owner string names this very process."""
+    if not owner:
+        return False
+    pid = os.getpid() if pid is None else pid
+    match = re.match(r'\s*pid\s+(\d+)\b', owner)
+    return bool(match and int(match.group(1)) == pid)
+
+
 def busy_message(owner):
     if owner:
         return (f'The controller is in use by {owner}. Close eFootball and any other app that uses '
@@ -371,6 +380,8 @@ def describe(library=None, owner_reader=None):
             return result
         device = devices[0]
         owner = owner_reader(device['vendor_id'], device['product_id'], device['interface_number'])
+        if self_owned(owner):
+            owner = None    # the live test in this process claims the interface
         result.update({'available': True, 'owner': owner, 'blocked': owner is not None,
                        'message': busy_message(owner) if owner else None,
                        'device': device_view(device, library)})

@@ -254,8 +254,9 @@ state, rolling interval statistics (median, p95, max, jitter), stalls over 5 ms 
 20 ms, idle gaps, total reports, and the recent input changes. The test measures the
 raw USB input path before Wine and the game; it does not measure render latency.
 
-The XInput interface can only be claimed by one owner. While eFootball, Wine, or
-another app holds it, the test cannot start: the tab keeps showing the descriptor and
+The XInput interface can only be claimed by one owner. While the test itself holds
+it, the tab shows the interface as claimed by this app; no warning is shown. While
+eFootball, Wine, or another app holds it, the test cannot start: the tab keeps showing the descriptor and
 link details, names the current interface owner (for example `winedevice`), and tells
 you to close eFootball and any other app that uses the controller before starting the
 test again. The test never seizes an interface from the game.

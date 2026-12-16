@@ -180,7 +180,7 @@ struct ControllerWorkspace: View {
                 row("Product", "\(device.product) · \(device.vendor_id):\(device.product_id)")
                 row("USB link", "\(device.speed_label) · \(device.interval_us) µs polling · \(Int(device.max_rate_hz)) Hz max")
                 row("Interface", "\(device.interface_number) · \(device.endpoint) IN · \(device.packet_size)-byte packets")
-                row("Interface owner", info?.owner ?? "free — the test can claim it")
+                row("Interface owner", info?.owner ?? (running ? "this app — test running" : "free — the test can claim it"))
                 row("libusb", info?.available == true ? "available" : "unavailable")
             } else {
                 Text(info?.error ?? "Reading the USB descriptors…")

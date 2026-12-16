@@ -182,6 +182,20 @@ class DescriptorTests(unittest.TestCase):
         self.assertEqual(info['owner'], 'winedevice')
         self.assertIn('winedevice', info['message'])
 
+    def test_own_process_owner_is_not_blocked(self):
+        self.assertTrue(controller.self_owned('pid 123, Python', pid=123))
+        self.assertFalse(controller.self_owned('pid 124, Python', pid=123))
+        self.assertFalse(controller.self_owned('winedevice', pid=123))
+        self.assertFalse(controller.self_owned(None, pid=123))
+
+    def test_describe_ignores_its_own_claimed_interface(self):
+        import os
+        own = f'pid {os.getpid()}, Python'
+        info = controller.describe(FakeLibrary([fake_device()]), owner_reader=lambda *_: own)
+        self.assertFalse(info['blocked'])
+        self.assertIsNone(info['owner'])
+        self.assertIsNone(info['message'])
+
     def test_busy_message_names_the_owner(self):
         self.assertIn('winedevice', controller.busy_message('winedevice'))
         self.assertIn('in use', controller.busy_message('winedevice'))
