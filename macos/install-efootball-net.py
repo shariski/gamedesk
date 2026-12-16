@@ -44,6 +44,7 @@ def main():
                         str(ROOT / 'macos/efootball-insights.swift'),
                         str(ROOT / 'macos/efootball-mobile.swift'),
                         str(ROOT / 'macos/efootball-controller.swift'),
+                        str(ROOT / 'macos/efootball-drill.swift'),
                         '-o', str(executable)], check=True)
         shutil.copytree(ROOT / 'efootball_net', resources / 'efootball_net',
                         ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))

@@ -145,6 +145,13 @@ struct ControllerTestState: Decodable {
     var error: String?
     var started_at: Double?
 }
+struct ControllerDrillStatus: Decodable {
+    var running: Bool
+    var phase: String
+    var error: String?
+    var rep: Int?
+    var reps: Int?
+}
 struct ControllerInfo: Decodable {
     var available: Bool
     var error: String?
@@ -153,6 +160,7 @@ struct ControllerInfo: Decodable {
     var message: String?
     var device: ControllerDeviceInfo?
     var test: ControllerTestState?
+    var drill: ControllerDrillStatus?
 }
 struct Status: Decodable {
     var updated_at: Double
@@ -889,6 +897,8 @@ struct EFootballNetApp: App {
                     .tabItem { Label("iPhone", systemImage: "iphone") }.tag("mobile")
                 ControllerWorkspace(model: model)
                     .tabItem { Label("Controller", systemImage: "gamecontroller") }.tag("controller")
+                DrillWorkspace(model: model)
+                    .tabItem { Label("Training", systemImage: "scope") }.tag("training")
             }.onAppear {
                 delegate.model = model
                 delegate.mobileModel = mobileModel
