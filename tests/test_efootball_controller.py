@@ -68,3 +68,105 @@ class StatisticsTests(unittest.TestCase):
         stamps = [0.0, 0.001, 0.001, 0.003]        # intervals 1, 0, 2 ms
         stats = controller.summarize(stamps, now=0.003)
         self.assertAlmostEqual(stats['jitter_ms'], 1.5, places=3)
+
+
+IoregSample = '''
+  +-o IOUSBHostInterface@0  <class IOUSBHostInterface, id 0x1000bb4f5, registered, matched>
+    | {
+    |   "idVendor" = 13623
+    |   "idProduct" = 4157
+    |   "bInterfaceClass" = 255
+    |   "bInterfaceNumber" = 0
+    |   "UsbExclusiveOwner" = "winedevice"
+    | }
+  +-o IOUSBHostInterface@1  <class IOUSBHostInterface, id 0x1000bb4f6, registered, matched>
+    | {
+    |   "idVendor" = 13623
+    |   "idProduct" = 4157
+    |   "bInterfaceNumber" = 1
+    |   "UsbExclusiveOwner" = "AppleUserUSBHostHIDDevice"
+    | }
+'''
+
+
+def fake_device(vid=0x3537, pid=0x103D, speed='high', binterval=1, endpoints=None):
+    return {'vendor_id': vid, 'product_id': pid, 'speed': speed,
+            'interface_number': 0, 'interface_class': 0xFF,
+            'interface_subclass': 0x5D, 'interface_protocol': 0x01,
+            'endpoint': 0x82, 'packet_size': 32, 'binterval': binterval,
+            'endpoints': endpoints or [0x82]}
+
+
+class FakeLibrary:
+    def __init__(self, devices=None, error=None):
+        self.found = list(devices or [])
+        self.error = error
+
+    def available(self):
+        return True
+
+    def devices(self):
+        if self.error:
+            raise self.error
+        return self.found
+
+    def speed(self, device):
+        return device['speed']
+
+    def open(self, device, interface_number):
+        return FakeHandle()
+
+
+class FakeHandle:
+    def __init__(self):
+        self.closed = False
+
+    def read(self, timeout_ms):
+        return None
+
+    def close(self):
+        self.closed = True
+
+
+class DescriptorTests(unittest.TestCase):
+    def test_describe_reports_high_speed_eight_kilohertz(self):
+        info = controller.describe(FakeLibrary([fake_device()]))
+        self.assertTrue(info['available'])
+        self.assertEqual(info['device']['product'], 'GameSir Tarantula 8K')
+        self.assertEqual(info['device']['interval_us'], 125)
+        self.assertEqual(info['device']['max_rate_hz'], 8000.0)
+        self.assertEqual(info['device']['vendor_id'], '3537')
+        self.assertFalse(info['blocked'])
+
+    def test_describe_reports_full_speed_device(self):
+        info = controller.describe(FakeLibrary([fake_device(speed='full', binterval=1)]))
+        self.assertEqual(info['device']['max_rate_hz'], 1000.0)
+
+    def test_problem_and_absent_library_never_raise(self):
+        broken = controller.describe(FakeLibrary(error=controller.ControllerUnavailable('x')))
+        self.assertFalse(broken['available'])
+        self.assertIsNone(broken['device'])
+        self.assertTrue(broken['error'])
+
+        class Missing(FakeLibrary):
+            def available(self):
+                return False
+
+        missing = controller.describe(Missing())
+        self.assertFalse(missing['available'])
+        self.assertIn('libusb', missing['error'])
+
+    def test_thousands_separator_is_not_a_device_number(self):
+        info = controller.describe(FakeLibrary([fake_device(vid=0x045E, pid=0x028E)]))
+        self.assertEqual(info['device']['product'], 'Xbox 360 Controller for Windows')
+        self.assertEqual(info['device']['vendor_id'], '045e')
+        self.assertEqual(info['device']['product_id'], '028e')
+
+    def test_owner_is_read_only_for_the_xinput_interface(self):
+        self.assertEqual(controller.interface_owner(0x3537, 0x103D, 0, IoregSample), 'winedevice')
+        self.assertIsNone(controller.interface_owner(0x3537, 0x103D, 2, IoregSample))
+
+    def test_busy_message_names_the_owner(self):
+        self.assertIn('winedevice', controller.busy_message('winedevice'))
+        self.assertIn('in use', controller.busy_message('winedevice'))
+        self.assertIn('in use', controller.busy_message(None))

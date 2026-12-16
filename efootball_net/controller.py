@@ -1,8 +1,10 @@
 """Raw XInput controller inspection for the local controller test."""
+import collections
 import ctypes
 import json
 import os
 from pathlib import Path
+import re
 import statistics
 import subprocess
 import threading
@@ -12,8 +14,25 @@ LIBUSB_PATH = '/opt/homebrew/lib/libusb-1.0.dylib'
 XINPUT_CLASS = (0xFF, 0x5D, 0x01)
 REPORT_LENGTH = 20
 IDLE_GAP_MS = 200.0
+OWNER_TTL = 5.0
 PRODUCT_NAMES = {(0x3537, 0x103D): 'GameSir Tarantula 8K',
                  (0x045E, 0x028E): 'Xbox 360 Controller for Windows'}
+SPEEDS = {1: 'low', 2: 'full', 3: 'high', 4: 'super'}
+SPEED_LABELS = {'low': 'Low Speed', 'full': 'Full Speed', 'high': 'High Speed', 'super': 'Super Speed'}
+ERRORS = {-3: 'LIBUSB_ERROR_ACCESS', -4: 'LIBUSB_ERROR_NO_DEVICE', -6: 'LIBUSB_ERROR_BUSY',
+          -7: 'LIBUSB_ERROR_TIMEOUT', -12: 'LIBUSB_ERROR_NOT_SUPPORTED'}
+MISSING_MESSAGE = (f'libusb-1.0 was not found at {LIBUSB_PATH}. Install it with '
+                   '"brew install libusb" to test the controller.')
+_OWNER_CACHE = {}
+_PROPERTY = re.compile(r'"([^"]+)"\s*=\s*(?:"([^"]*)"|([^"\n]+))')
+
+
+class ControllerUnavailable(Exception):
+    """The controller cannot be opened or was disconnected."""
+
+
+class ControllerBusy(Exception):
+    """Another process owns the controller interface."""
 
 
 def product_name(vendor_id, product_id):
@@ -68,3 +87,289 @@ def summarize(timestamps, now=None):
             'interval_max_ms': round(ordered[-1], 3) if ordered else None,
             'jitter_ms': round(jitter, 3),
             'last_report_age_ms': round((now - stamps[-1]) * 1000, 3) if stamps else None}
+
+
+def code_name(code):
+    return ERRORS.get(code, f'libusb error {code}')
+
+
+class _Endpoint(ctypes.Structure):
+    _fields_ = [('bLength', ctypes.c_uint8), ('bDescriptorType', ctypes.c_uint8),
+                ('bEndpointAddress', ctypes.c_uint8), ('bmAttributes', ctypes.c_uint8),
+                ('wMaxPacketSize', ctypes.c_uint16), ('bInterval', ctypes.c_uint8),
+                ('bRefresh', ctypes.c_uint8), ('bSynchAddress', ctypes.c_uint8),
+                ('extra', ctypes.c_void_p), ('extra_length', ctypes.c_int)]
+
+
+class _InterfaceSetting(ctypes.Structure):
+    _fields_ = [('bLength', ctypes.c_uint8), ('bDescriptorType', ctypes.c_uint8),
+                ('bInterfaceNumber', ctypes.c_uint8), ('bAlternateSetting', ctypes.c_uint8),
+                ('bNumEndpoints', ctypes.c_uint8), ('bInterfaceClass', ctypes.c_uint8),
+                ('bInterfaceSubClass', ctypes.c_uint8), ('bInterfaceProtocol', ctypes.c_uint8),
+                ('iInterface', ctypes.c_uint8), ('endpoint', ctypes.POINTER(_Endpoint)),
+                ('extra', ctypes.c_void_p), ('extra_length', ctypes.c_int)]
+
+
+class _Interface(ctypes.Structure):
+    _fields_ = [('altsetting', ctypes.POINTER(_InterfaceSetting)), ('num_altsetting', ctypes.c_int)]
+
+
+class _Configuration(ctypes.Structure):
+    _fields_ = [('bLength', ctypes.c_uint8), ('bDescriptorType', ctypes.c_uint8),
+                ('wTotalLength', ctypes.c_uint16), ('bNumInterfaces', ctypes.c_uint8),
+                ('bConfigurationValue', ctypes.c_uint8), ('iConfiguration', ctypes.c_uint8),
+                ('bmAttributes', ctypes.c_uint8), ('MaxPower', ctypes.c_uint8),
+                ('interface', ctypes.POINTER(_Interface)), ('extra', ctypes.c_void_p),
+                ('extra_length', ctypes.c_int)]
+
+
+class _DeviceDescriptor(ctypes.Structure):
+    _fields_ = [('bLength', ctypes.c_uint8), ('bDescriptorType', ctypes.c_uint8),
+                ('bcdUSB', ctypes.c_uint16), ('bDeviceClass', ctypes.c_uint8),
+                ('bDeviceSubClass', ctypes.c_uint8), ('bDeviceProtocol', ctypes.c_uint8),
+                ('bMaxPacketSize0', ctypes.c_uint8), ('idVendor', ctypes.c_uint16),
+                ('idProduct', ctypes.c_uint16), ('bcdDevice', ctypes.c_uint16),
+                ('iManufacturer', ctypes.c_uint8), ('iProduct', ctypes.c_uint8),
+                ('iSerialNumber', ctypes.c_uint8), ('bNumConfigurations', ctypes.c_uint8)]
+
+
+class Handle:
+    """One claimed XInput interface; reads its interrupt IN endpoint."""
+
+    def __init__(self, library, handle, interface_number, endpoint, packet_size):
+        self.library = library
+        self.handle = handle
+        self.interface_number = interface_number
+        self.endpoint = endpoint
+        self.packet_size = max(64, int(packet_size or 64))
+        self.closed = False
+
+    def read(self, timeout_ms):
+        if self.closed:
+            raise ControllerUnavailable('The controller test was stopped.')
+        buffer = ctypes.create_string_buffer(self.packet_size)
+        transferred = ctypes.c_int()
+        code = self.library.lib.libusb_interrupt_transfer(
+            self.handle, self.endpoint, buffer, self.packet_size, ctypes.byref(transferred), timeout_ms)
+        if code == -7:
+            return None
+        if code < 0:
+            if code == -4:
+                raise ControllerUnavailable('The controller was disconnected.')
+            raise ControllerUnavailable(f'The controller stopped responding ({code_name(code)}).')
+        if transferred.value <= 0:
+            return None
+        return buffer.raw[:transferred.value]
+
+    def close(self):
+        if self.closed:
+            return
+        self.closed = True
+        try:
+            self.library.lib.libusb_release_interface(self.handle, self.interface_number)
+        except (AttributeError, OSError):
+            pass
+        try:
+            self.library.lib.libusb_close(self.handle)
+        except (AttributeError, OSError):
+            pass
+
+
+class Library:
+    """Thin ctypes wrapper over libusb; every call returns plain Python data."""
+
+    def __init__(self, path=LIBUSB_PATH):
+        self.path = path
+        self.lib = None
+        self.context = None
+        self.error = None
+        try:
+            self.lib = ctypes.CDLL(path)
+        except OSError:
+            self.error = MISSING_MESSAGE
+            return
+        self.declare()
+        context = ctypes.c_void_p()
+        if self.lib.libusb_init(ctypes.byref(context)) != 0:
+            self.lib = None
+            self.error = 'libusb could not start on this Mac. Reconnect the controller and try again.'
+
+    def declare(self):
+        pointer = ctypes.POINTER(ctypes.c_void_p)
+        self.lib.libusb_init.argtypes = [ctypes.POINTER(ctypes.c_void_p)]
+        self.lib.libusb_get_device_list.argtypes = [ctypes.c_void_p, ctypes.POINTER(pointer)]
+        self.lib.libusb_get_device_list.restype = ctypes.c_ssize_t
+        self.lib.libusb_free_device_list.argtypes = [pointer, ctypes.c_int]
+        self.lib.libusb_get_device_descriptor.argtypes = [ctypes.c_void_p, ctypes.POINTER(_DeviceDescriptor)]
+        self.lib.libusb_get_active_config_descriptor.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.POINTER(_Configuration))]
+        self.lib.libusb_free_config_descriptor.argtypes = [ctypes.POINTER(_Configuration)]
+        self.lib.libusb_get_device_speed.argtypes = [ctypes.c_void_p]
+        self.lib.libusb_get_device_speed.restype = ctypes.c_int
+        self.lib.libusb_open.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
+        self.lib.libusb_claim_interface.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        self.lib.libusb_release_interface.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        self.lib.libusb_interrupt_transfer.argtypes = [ctypes.c_void_p, ctypes.c_ubyte, ctypes.c_char_p,
+                                                       ctypes.c_int, ctypes.POINTER(ctypes.c_int), ctypes.c_uint]
+        self.lib.libusb_close.argtypes = [ctypes.c_void_p]
+
+    def available(self):
+        return self.lib is not None
+
+    def each(self):
+        """Yield (device pointer, descriptor dict) while the device list is alive."""
+        listing = ctypes.POINTER(ctypes.c_void_p)()
+        count = self.lib.libusb_get_device_list(self.context, ctypes.byref(listing))
+        if count < 0:
+            raise ControllerUnavailable(f'libusb could not list USB devices ({code_name(count)}).')
+        try:
+            for index in range(count):
+                device = listing[index]
+                descriptor = _DeviceDescriptor()
+                self.lib.libusb_get_device_descriptor(device, ctypes.byref(descriptor))
+                configuration = ctypes.POINTER(_Configuration)()
+                if self.lib.libusb_get_active_config_descriptor(device, ctypes.byref(configuration)) < 0:
+                    continue
+                try:
+                    entry = self.xinput_interface(configuration.contents)
+                finally:
+                    self.lib.libusb_free_config_descriptor(configuration)
+                if entry is None:
+                    continue
+                entry['vendor_id'] = descriptor.idVendor
+                entry['product_id'] = descriptor.idProduct
+                entry['speed'] = SPEEDS.get(self.lib.libusb_get_device_speed(device), 'unknown')
+                yield device, entry
+        finally:
+            self.lib.libusb_free_device_list(listing, 1)
+
+    @staticmethod
+    def xinput_interface(configuration):
+        for index in range(configuration.bNumInterfaces):
+            for alternate in range(configuration.interface[index].num_altsetting):
+                setting = configuration.interface[index].altsetting[alternate]
+                if (setting.bInterfaceClass, setting.bInterfaceSubClass,
+                        setting.bInterfaceProtocol) != XINPUT_CLASS:
+                    continue
+                for position in range(setting.bNumEndpoints):
+                    endpoint = setting.endpoint[position]
+                    if endpoint.bmAttributes & 0x03 == 0x03 and endpoint.bEndpointAddress & 0x80:
+                        return {'interface_number': setting.bInterfaceNumber,
+                                'interface_class': setting.bInterfaceClass,
+                                'interface_subclass': setting.bInterfaceSubClass,
+                                'interface_protocol': setting.bInterfaceProtocol,
+                                'endpoint': endpoint.bEndpointAddress,
+                                'packet_size': endpoint.wMaxPacketSize,
+                                'binterval': endpoint.bInterval}
+        return None
+
+    def devices(self):
+        if not self.available():
+            raise ControllerUnavailable(self.error or MISSING_MESSAGE)
+        return [entry for _, entry in self.each()]
+
+    def speed(self, device):
+        return device.get('speed') or 'unknown'
+
+    def open(self, device, interface_number):
+        if not self.available():
+            raise ControllerUnavailable(self.error or MISSING_MESSAGE)
+        for pointer, entry in self.each():
+            if (entry['vendor_id'], entry['product_id']) != (device['vendor_id'], device['product_id']):
+                continue
+            handle = ctypes.c_void_p()
+            code = self.lib.libusb_open(pointer, ctypes.byref(handle))
+            if code < 0:
+                raise ControllerUnavailable(f'The controller could not be opened ({code_name(code)}).')
+            code = self.lib.libusb_claim_interface(handle, entry['interface_number'])
+            if code < 0:
+                self.lib.libusb_close(handle)
+                if code in (-6, -3):
+                    raise ControllerBusy(busy_message(interface_owner(
+                        entry['vendor_id'], entry['product_id'], entry['interface_number'])))
+                raise ControllerUnavailable(f'The controller interface could not be claimed ({code_name(code)}).')
+            return Handle(self, handle, entry['interface_number'], entry['endpoint'], entry['packet_size'])
+        raise ControllerUnavailable('The XInput controller is no longer attached.')
+
+
+def properties(block):
+    values = {}
+    for name, quoted, bare in _PROPERTY.findall(block):
+        values[name] = quoted if quoted else bare.strip()
+    return values
+
+
+def interface_owner(vendor_id, product_id, interface_number, ioreg_text=None):
+    """Name of the driver or process holding the interface, from ioreg."""
+    if ioreg_text is None:
+        try:
+            result = subprocess.run(['/usr/sbin/ioreg', '-r', '-c', 'IOUSBHostInterface', '-w0', '-l'],
+                                    capture_output=True, text=True, timeout=4)
+            ioreg_text = result.stdout
+        except (OSError, subprocess.SubprocessError):
+            return None
+    for block in ioreg_text.split('+-o ')[1:]:
+        values = properties(block)
+        try:
+            if (int(values.get('idVendor', -1)), int(values.get('idProduct', -1)),
+                    int(values.get('bInterfaceNumber', -1))) != (vendor_id, product_id, interface_number):
+                continue
+        except ValueError:
+            continue
+        owner = values.get('UsbExclusiveOwner')
+        return owner.strip() if owner else None
+    return None
+
+
+def busy_message(owner):
+    if owner:
+        return (f'The controller is in use by {owner}. Close eFootball and any other app that uses '
+                'the controller, then start the test again.')
+    return ('The controller is in use by another app. Close eFootball and any other app that uses '
+            'the controller, then start the test again.')
+
+
+def cached_owner(vendor_id, product_id, interface_number):
+    key = (vendor_id, product_id, interface_number)
+    entry = _OWNER_CACHE.get(key)
+    if entry and time.monotonic() - entry[0] < OWNER_TTL:
+        return entry[1]
+    owner = interface_owner(vendor_id, product_id, interface_number)
+    _OWNER_CACHE[key] = (time.monotonic(), owner)
+    return owner
+
+
+def describe(library=None):
+    """Descriptor, link speed, polling interval, and current interface owner."""
+    library = Library() if library is None else library
+    result = {'available': False, 'error': None, 'blocked': False, 'owner': None,
+              'message': None, 'device': None}
+    try:
+        if not library.available():
+            result['error'] = getattr(library, 'error', None) or MISSING_MESSAGE
+            return result
+        devices = library.devices()
+        if not devices:
+            result['available'] = True
+            result['error'] = 'No XInput controller is attached. Connect the controller by USB.'
+            return result
+        device = devices[0]
+        speed = device.get('speed') or library.speed(device)
+        interval = polling_interval_us(speed, device['binterval'])
+        owner = cached_owner(device['vendor_id'], device['product_id'], device['interface_number'])
+        result.update({'available': True, 'owner': owner, 'blocked': owner is not None,
+                       'message': busy_message(owner) if owner else None,
+                       'device': {'product': product_name(device['vendor_id'], device['product_id']),
+                                  'vendor_id': f"{device['vendor_id']:04x}",
+                                  'product_id': f"{device['product_id']:04x}",
+                                  'speed': speed,
+                                  'speed_label': SPEED_LABELS.get(speed, 'Unknown speed'),
+                                  'interface_number': device['interface_number'],
+                                  'endpoint': f"0x{device['endpoint']:02x}",
+                                  'packet_size': device['packet_size'],
+                                  'interval_us': interval,
+                                  'max_rate_hz': round(1000000 / interval, 3)}})
+    except (ControllerUnavailable, ControllerBusy) as error:
+        result['error'] = str(error)
+    except Exception as error:
+        result['error'] = f'The controller could not be inspected: {error}'
+    return result
