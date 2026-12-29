@@ -28,6 +28,11 @@ from .history import (ActivityDetector, export_csv, load_match_report, load_repo
 DEFAULT_DIRECTORY = Path.home() / 'Library/Application Support/eFootball Net'
 
 
+def capture_permission_denied(error):
+    text = (error or '').lower()
+    return 'permission' in text or 'permitted' in text
+
+
 def save_json(path, data):
     path = Path(path)
     temporary = path.with_name(path.name + '.tmp')
@@ -213,11 +218,20 @@ class Monitor:
             if action == 'stop':
                 self.stopping = True
             elif action == 'capture' and self.game:
-                self.capture.start(self.game['pid'], admin=True)
+                pid = self.game['pid']
+                if self.capture_pid != pid:
+                    self.capture.stop()
+                    self.capture_pid = pid
+                self.capture_disabled = False
+                self.capture_attempted = True
+                self.capture_admin_requested = True
+                self.capture.start(pid, admin=True)
                 self.log('capture_requested')
             elif action == 'capture_off':
                 self.capture.stop()
+                self.capture_pid = self.game['pid'] if self.game else None
                 self.capture_attempted = True
+                self.capture_disabled = True
             elif action == 'close_session':
                 if self.game:
                     self.new_session(self.game)
@@ -383,9 +397,16 @@ class Monitor:
     def update_capture(self):
         if not self.game:
             return
-        if not self.capture_attempted:
+        pid = self.game['pid']
+        if pid != self.capture_pid:
+            self.capture.stop()
+            self.capture_pid = pid
+            self.capture_attempted = False
+            self.capture_admin_requested = False
+            self.capture_disabled = False
+        if not self.capture_attempted and not self.capture_disabled:
             self.capture_attempted = True
-            self.capture.start(self.game['pid'], admin=False)
+            self.capture.start(pid, admin=False)
         for line in self.capture.poll():
             self.packet_headers_seen += 1
             if '[|' in line:
@@ -394,6 +415,11 @@ class Monitor:
             if packet:
                 self.packet_headers_parsed += 1
                 self.tracker.observe(packet)
+        if (not self.capture_disabled and not self.capture_admin_requested
+                and self.capture.status == 'unavailable'
+                and capture_permission_denied(self.capture.error)):
+            self.capture_admin_requested = True
+            self.capture.start(pid, admin=True)
 
     def update_probes(self, now):
         for host, future in list(self.pending.items()):
@@ -421,7 +447,7 @@ class Monitor:
         selected_probe = self.probes.get(self.selection_host)
         gateway_probe = self.probes.get(self.network.get('gateway'))
         capture_error = self.capture.error
-        if capture_error and ('permission' in capture_error.lower() or 'permitted' in capture_error.lower()):
+        if capture_error and capture_permission_denied(capture_error):
             capture_error = 'UDP packet details require macOS permission. Basic statistics remain available.'
         return {'version': 1, 'updated_at': time.time(), 'monitor_pid': os.getpid(),
                 'running': self.running, 'game': self.game, 'session': self.session,

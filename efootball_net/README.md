@@ -360,14 +360,21 @@ Open `~/Applications/eFootball Net.app`, then start the game normally. The app
 automatically looks for the current user's `eFootball.exe` process. It does not
 launch or modify the game. Closing the app stops monitoring and its collector.
 
-When the game is running, choose **Enable packet details…** to reveal destinations
-for unconnected UDP sockets and measure packet arrival gaps. macOS may request an
-administrator password. Only the system `tcpdump` executable opens the capture
-device with elevation; `-Z` drops it back to your user afterward. The dashboard and
-Python engine run as your normal user. No administrator password is stored, no
-persistent privileged helper is installed, and BPF device permissions are not
-changed. Capture permission is scoped to the current process; a new game process
-may require enabling packet details again.
+Packet details reveal destinations for unconnected UDP sockets and measure packet
+arrival gaps. When a game process is detected, the app automatically attempts to
+enable packet details; if macOS denies BPF access, it shows the administrator
+password prompt once for that game process. Only the system `tcpdump` executable
+opens the capture device with elevation; `-Z` drops it back to your user afterward.
+The dashboard and Python engine run as your normal user. No administrator password
+is stored, no persistent privileged helper is installed, and BPF device permissions
+are not changed.
+
+Cancelling the prompt leaves capture off without looping; **Enable packet details…**
+retries manually, and **Disable packet details** suppresses automatic prompting for
+that game process. Closing and starting a session while the game is still running
+keeps packet details active and does not ask for permission again. Quitting and
+reopening the game while the app remains open requires one new permission prompt for
+the new game process. Capture permission is scoped to the current process.
 
 Without capture permission, macOS socket counters and connected endpoints remain
 available. An unconnected UDP socket may have no remote IP in this mode. The app

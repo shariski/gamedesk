@@ -17,6 +17,43 @@ from efootball_net.monitor import Monitor
 from efootball_net.system import Capture, capture_arguments, find_game, ping_once
 
 
+class ScriptedCapture:
+    def __init__(self, direct_succeeds=False):
+        self.calls = []
+        self.status = 'off'
+        self.error = None
+        self.direct_succeeds = direct_succeeds
+        self.pending = None
+
+    def start(self, pid, admin=False):
+        if self.status in ('starting', 'running'):
+            return
+        self.calls.append((pid, admin))
+        self.error = None
+        self.status = 'starting'
+        self.pending = admin
+
+    def poll(self):
+        if self.pending is None:
+            return []
+        admin = self.pending
+        self.pending = None
+        if not admin and self.direct_succeeds:
+            self.status = 'running'
+        elif admin:
+            self.status = 'unavailable'
+            self.error = 'Packet capture permission was canceled.'
+        else:
+            self.status = 'unavailable'
+            self.error = 'tcpdump: BIOCSETIF: Operation not permitted'
+        return []
+
+    def stop(self):
+        self.pending = None
+        self.status = 'off'
+        self.error = None
+
+
 class NetworkParsingTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform == 'darwin', 'Exercises the actual Apple tcpdump formatter')
     def test_pktap_metadata_fits_capture_limit_and_transport_ports_survive(self):
@@ -353,6 +390,70 @@ class SystemBoundaryTests(unittest.TestCase):
                 stop.assert_not_called()
                 monitor.close()
                 stop.assert_called_once()
+
+    @patch('efootball_net.system.local_network', return_value={
+        'interface': 'en0', 'gateway': '192.168.1.1', 'addresses': ['192.168.1.16']})
+    def test_new_game_auto_prompts_once_then_manual_retry(self, _):
+        with tempfile.TemporaryDirectory() as folder:
+            monitor = Monitor(folder)
+            monitor.capture = ScriptedCapture()
+            game = {'pid': 123, 'name': 'eFootball.exe'}
+            monitor.game = game
+            monitor.new_session(game)
+            monitor.update_capture()
+            self.assertEqual(monitor.capture.calls, [(123, False), (123, True)])
+            self.assertTrue(monitor.capture_admin_requested)
+            monitor.commands.put({'action': 'capture'})
+            monitor.handle_commands()
+            self.assertEqual(monitor.capture.calls, [(123, False), (123, True)])
+            monitor.update_capture()
+            self.assertEqual(monitor.capture.calls, [(123, False), (123, True)])
+            monitor.commands.put({'action': 'capture'})
+            monitor.handle_commands()
+            self.assertEqual(monitor.capture.calls[-1], (123, True))
+            self.assertEqual(len(monitor.capture.calls), 3)
+            monitor.close()
+
+    @patch('efootball_net.system.local_network', return_value={
+        'interface': 'en0', 'gateway': '192.168.1.1', 'addresses': ['192.168.1.16']})
+    def test_direct_capture_success_does_not_request_admin(self, _):
+        with tempfile.TemporaryDirectory() as folder:
+            monitor = Monitor(folder)
+            monitor.capture = ScriptedCapture(direct_succeeds=True)
+            game = {'pid': 123, 'name': 'eFootball.exe'}
+            monitor.game = game
+            monitor.new_session(game)
+            monitor.update_capture()
+            self.assertEqual(monitor.capture.calls, [(123, False)])
+            self.assertEqual(monitor.capture.status, 'running')
+            monitor.close()
+
+    @patch('efootball_net.system.local_network', return_value={
+        'interface': 'en0', 'gateway': '192.168.1.1', 'addresses': ['192.168.1.16']})
+    def test_disabled_capture_survives_session_split_and_resets_for_new_game(self, _):
+        with tempfile.TemporaryDirectory() as folder:
+            monitor = Monitor(folder)
+            monitor.capture = ScriptedCapture()
+            game = {'pid': 123, 'name': 'eFootball.exe'}
+            monitor.game = game
+            monitor.new_session(game)
+            monitor.commands.put({'action': 'capture_off'})
+            monitor.handle_commands()
+            self.assertTrue(monitor.capture_disabled)
+            monitor.update_capture()
+            self.assertEqual(monitor.capture.calls, [])
+            monitor.commands.put({'action': 'close_session'})
+            monitor.handle_commands()
+            monitor.update_capture()
+            self.assertEqual(monitor.capture.calls, [])
+            new_game = {'pid': 456, 'name': 'eFootball.exe'}
+            now = time.monotonic() + 10
+            monitor.last_discovery = now - 10
+            with patch('efootball_net.monitor.system.find_game', return_value=new_game):
+                monitor.discover(now)
+            monitor.update_capture()
+            self.assertEqual(monitor.capture.calls, [(456, False), (456, True)])
+            monitor.close()
 
     @patch('efootball_net.system.local_network', return_value={
         'interface': 'en0', 'gateway': None, 'addresses': ['192.168.1.16']})
