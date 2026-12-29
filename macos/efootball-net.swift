@@ -243,7 +243,6 @@ final class MonitorModel: ObservableObject {
     private var timer: Timer?
     private var lastRead: Date?
     private var historySignature = ""
-    private var resumePacketDetails = ProcessInfo.processInfo.arguments.contains("--resume-packet-details")
 
     init(isMobile: Bool = false) {
         self.isMobile = isMobile
@@ -346,11 +345,6 @@ final class MonitorModel: ObservableObject {
             if signature != historySignature {
                 historySignature = signature
                 loadHistory()
-            }
-            if resumePacketDetails, status.game != nil,
-               status.capture.status != "starting", status.capture.status != "running" {
-                resumePacketDetails = false
-                send("capture")
             }
         } catch {
             if lastRead != nil { self.error = "Cannot read monitor status: \(error.localizedDescription)" }

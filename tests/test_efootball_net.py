@@ -395,7 +395,7 @@ class SystemBoundaryTests(unittest.TestCase):
         'interface': 'en0', 'gateway': '192.168.1.1', 'addresses': ['192.168.1.16']})
     def test_new_game_auto_prompts_once_then_manual_retry(self, _):
         with tempfile.TemporaryDirectory() as folder:
-            monitor = Monitor(folder)
+            monitor = Monitor(folder, auto_admin=True)
             monitor.capture = ScriptedCapture()
             game = {'pid': 123, 'name': 'eFootball.exe'}
             monitor.game = game
@@ -430,9 +430,23 @@ class SystemBoundaryTests(unittest.TestCase):
 
     @patch('efootball_net.system.local_network', return_value={
         'interface': 'en0', 'gateway': '192.168.1.1', 'addresses': ['192.168.1.16']})
-    def test_disabled_capture_survives_session_split_and_resets_for_new_game(self, _):
+    def test_without_app_context_does_not_auto_prompt_admin(self, _):
         with tempfile.TemporaryDirectory() as folder:
             monitor = Monitor(folder)
+            monitor.capture = ScriptedCapture()
+            game = {'pid': 123, 'name': 'eFootball.exe'}
+            monitor.game = game
+            monitor.new_session(game)
+            monitor.update_capture()
+            self.assertEqual(monitor.capture.calls, [(123, False)])
+            self.assertFalse(monitor.capture_admin_requested)
+            monitor.close()
+
+    @patch('efootball_net.system.local_network', return_value={
+        'interface': 'en0', 'gateway': '192.168.1.1', 'addresses': ['192.168.1.16']})
+    def test_disabled_capture_survives_session_split_and_resets_for_new_game(self, _):
+        with tempfile.TemporaryDirectory() as folder:
+            monitor = Monitor(folder, auto_admin=True)
             monitor.capture = ScriptedCapture()
             game = {'pid': 123, 'name': 'eFootball.exe'}
             monitor.game = game
@@ -454,6 +468,11 @@ class SystemBoundaryTests(unittest.TestCase):
             monitor.update_capture()
             self.assertEqual(monitor.capture.calls, [(456, False), (456, True)])
             monitor.close()
+
+    def test_native_app_has_no_stale_resume_capture_command(self):
+        source = (Path(__file__).resolve().parents[1] / 'macos/efootball-net.swift').read_text()
+        self.assertNotIn('resumePacketDetails', source)
+        self.assertNotIn('send("capture")', source)
 
     @patch('efootball_net.system.local_network', return_value={
         'interface': 'en0', 'gateway': None, 'addresses': ['192.168.1.16']})

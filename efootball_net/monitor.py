@@ -42,10 +42,11 @@ def save_json(path, data):
 
 
 class Monitor:
-    def __init__(self, directory, explicit_pid=None):
+    def __init__(self, directory, explicit_pid=None, auto_admin=False):
         self.directory = Path(directory)
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.explicit_pid = explicit_pid
+        self.auto_admin = auto_admin
         self.cloud = CloudRanges()
         self.network = self.network_snapshot()
         self.tracker = FlowTracker(self.network['addresses'], self.cloud)
@@ -415,7 +416,7 @@ class Monitor:
             if packet:
                 self.packet_headers_parsed += 1
                 self.tracker.observe(packet)
-        if (not self.capture_disabled and not self.capture_admin_requested
+        if (self.auto_admin and not self.capture_disabled and not self.capture_admin_requested
                 and self.capture.status == 'unavailable'
                 and capture_permission_denied(self.capture.error)):
             self.capture_admin_requested = True
@@ -673,7 +674,7 @@ def main(argv=None):
         except BlockingIOError:
             print('Another monitor is already running.', file=sys.stderr)
             return 2
-        monitor = Monitor(args.directory, args.pid)
+        monitor = Monitor(args.directory, args.pid, auto_admin=args.app)
         monitor.running = True
         def stop(*_):
             monitor.stopping = True
