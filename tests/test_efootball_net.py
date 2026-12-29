@@ -276,6 +276,85 @@ class SystemBoundaryTests(unittest.TestCase):
             self.assertEqual(os.stat(summary).st_mode & 0o777, 0o600)
 
     @patch('efootball_net.system.local_network', return_value={
+        'interface': 'en0', 'gateway': '192.168.1.1', 'addresses': ['192.168.1.16']})
+    def test_close_session_command_ends_current_session_and_starts_a_new_one(self, _):
+        with tempfile.TemporaryDirectory() as folder:
+            monitor = Monitor(folder)
+            game = {'pid': 123, 'name': 'eFootball.exe'}
+            monitor.game = game
+            monitor.new_session(game)
+            previous_id = monitor.session['id']
+            previous_summary = monitor.history / 'summary.json'
+            monitor.capture_pid = game['pid']
+            monitor.capture_attempted = True
+            monitor.capture_admin_requested = True
+            monitor.capture_disabled = True
+            with patch.object(monitor.capture, 'stop') as stop:
+                monitor.commands.put({'action': 'close_session'})
+                monitor.handle_commands()
+                stop.assert_not_called()
+            self.assertEqual(monitor.capture_pid, game['pid'])
+            self.assertTrue(monitor.capture_attempted)
+            self.assertTrue(monitor.capture_admin_requested)
+            self.assertTrue(monitor.capture_disabled)
+            self.assertIsNotNone(json.loads(previous_summary.read_text())['ended_at'])
+            self.assertNotEqual(monitor.session['id'], previous_id)
+            self.assertEqual(monitor.game, game)
+            self.assertEqual(monitor.session['game'], game)
+            self.assertIsNone(monitor.session['ended_at'])
+            self.assertNotEqual(monitor.history.parent, previous_summary.parent)
+            monitor.close()
+
+    @patch('efootball_net.system.local_network', return_value={
+        'interface': 'en0', 'gateway': '192.168.1.1', 'addresses': ['192.168.1.16']})
+    def test_discover_stops_and_resets_capture_when_game_changes_or_exits(self, _):
+        with tempfile.TemporaryDirectory() as folder:
+            monitor = Monitor(folder)
+            old = {'pid': 123, 'name': 'eFootball.exe'}
+            monitor.game = old
+            monitor.new_session(old)
+            monitor.capture_pid = 123
+            monitor.capture_attempted = True
+            monitor.capture_admin_requested = True
+            monitor.capture_disabled = True
+            new = {'pid': 456, 'name': 'eFootball.exe'}
+            now = time.monotonic() + 10
+            monitor.last_discovery = now - 10
+            with patch.object(monitor.capture, 'stop') as stop, \
+                 patch('efootball_net.monitor.system.find_game', return_value=new):
+                monitor.discover(now)
+                stop.assert_called_once()
+            self.assertEqual(monitor.game, new)
+            self.assertEqual(monitor.session['game'], new)
+            self.assertIsNone(monitor.capture_pid)
+            self.assertFalse(monitor.capture_attempted)
+            self.assertFalse(monitor.capture_admin_requested)
+            self.assertFalse(monitor.capture_disabled)
+            now += 10
+            monitor.last_discovery = now - 10
+            with patch.object(monitor.capture, 'stop') as stop, \
+                 patch('efootball_net.monitor.system.find_game', return_value=None):
+                monitor.discover(now)
+                stop.assert_called()
+            self.assertIsNone(monitor.game)
+            self.assertIsNone(monitor.session)
+            monitor.close()
+
+    @patch('efootball_net.system.local_network', return_value={
+        'interface': 'en0', 'gateway': '192.168.1.1', 'addresses': ['192.168.1.16']})
+    def test_close_stops_capture(self, _):
+        with tempfile.TemporaryDirectory() as folder:
+            monitor = Monitor(folder)
+            game = {'pid': 123, 'name': 'eFootball.exe'}
+            monitor.game = game
+            monitor.new_session(game)
+            with patch.object(monitor.capture, 'stop') as stop:
+                monitor.end_session()
+                stop.assert_not_called()
+                monitor.close()
+                stop.assert_called_once()
+
+    @patch('efootball_net.system.local_network', return_value={
         'interface': 'en0', 'gateway': None, 'addresses': ['192.168.1.16']})
     def test_arbitrary_unobserved_host_cannot_be_selected(self, _):
         with tempfile.TemporaryDirectory() as folder:

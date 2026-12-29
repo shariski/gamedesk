@@ -45,6 +45,10 @@ class Monitor:
         self.network = self.network_snapshot()
         self.tracker = FlowTracker(self.network['addresses'], self.cloud)
         self.capture = system.Capture(self.directory / 'collector')
+        self.capture_pid = None
+        self.capture_attempted = False
+        self.capture_admin_requested = False
+        self.capture_disabled = False
         self.commands = queue.Queue()
         self.executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix='probe')
         self.probes = {}
@@ -91,7 +95,6 @@ class Monitor:
         self.error = None
         self.stopping = False
         self.running = False
-        self.capture_attempted = False
         self.packet_headers_seen = 0
         self.packet_headers_parsed = 0
         self.packet_headers_truncated = 0
@@ -164,7 +167,6 @@ class Monitor:
         self.pending = {}
         self.selected = self.selection_host = self.manual_host = None
         self.route = None
-        self.capture_attempted = False
         self.packet_headers_seen = 0
         self.packet_headers_parsed = 0
         self.packet_headers_truncated = 0
@@ -177,7 +179,6 @@ class Monitor:
         save_json(self.history / 'summary.json', self.session)
 
     def end_session(self):
-        self.capture.stop()
         for future in self.pending.values():
             future.cancel()
         self.pending = {}
@@ -217,6 +218,11 @@ class Monitor:
             elif action == 'capture_off':
                 self.capture.stop()
                 self.capture_attempted = True
+            elif action == 'close_session':
+                if self.game:
+                    self.new_session(self.game)
+                else:
+                    self.end_session()
             elif action == 'controller_test' and isinstance(command.get('enabled'), bool):
                 if command['enabled']:
                     self.drill.stop()
@@ -329,6 +335,12 @@ class Monitor:
         self.last_discovery = now
         game = system.find_game(self.explicit_pid)
         if game != self.game:
+            if self.game and (not game or game['pid'] != self.game['pid']):
+                self.capture.stop()
+                self.capture_pid = None
+                self.capture_attempted = False
+                self.capture_admin_requested = False
+                self.capture_disabled = False
             if game:
                 self.new_session(game)
             else:
@@ -484,6 +496,7 @@ class Monitor:
         if self.route_cancel:
             self.route_cancel.set()
         self.end_session()
+        self.capture.stop()
         self.controller.close()
         self.drill.close()
         self.video_recorder.close()

@@ -159,6 +159,12 @@ class MobileSessionTests(unittest.TestCase):
         self.network.stop()
         self.temporary.cleanup()
 
+    def test_ending_mobile_session_keeps_capture_and_close_stops_it(self):
+        self.monitor.end_session()
+        self.monitor.capture.stop.assert_not_called()
+        self.monitor.close()
+        self.monitor.capture.stop.assert_called()
+
     def test_phone_addresses_and_packet_timing_do_not_use_mac_addresses(self):
         now = time.time()
         self.monitor.capture.poll.return_value = [
