@@ -239,6 +239,48 @@ class SessionUploadTests(UploadFixture):
         awake.terminate.assert_called_once()
         awake.wait.assert_called_once()
 
+    def test_uploader_backs_off_polling_and_keeps_verifying_after_max_wait(self):
+        fake_time = [0.0]
+        waits = []
+        calls = []
+
+        def wait(seconds):
+            waits.append(seconds)
+            fake_time[0] += seconds
+
+        def upload(path, run):
+            calls.append(path)
+            if len(calls) == 1:
+                self.write({'id': self.session, 'phase': 'processing', 'auto_upload': True,
+                            'video_id': 'video', 'url': 'https://youtu.be/video'})
+            elif len(calls) == 2:
+                fake_time[0] += 305
+            elif len(calls) == 3:
+                fake_time[0] += 1600
+            elif len(calls) == 4:
+                fake_time[0] += 7300
+            else:
+                self.write({'id': self.session, 'phase': 'uploaded', 'auto_upload': True,
+                            'youtube_verified': True, 'local_deleted': True})
+
+        with patch.object(recording, 'upload_one', side_effect=upload), \
+             patch.object(recording.subprocess, 'Popen'), \
+             patch.object(recording.time, 'monotonic', side_effect=lambda: fake_time[0]), \
+             patch.object(recording.UploadRun, 'wait', side_effect=wait):
+            recording.upload_session(self.session)
+        self.assertEqual(len(calls), 5)
+        self.assertEqual(waits, [15, 60, 300, 900])
+
+    def test_new_uploader_resumes_stale_processing_jobs(self):
+        stale = 'b' * 32
+        recording.save_json(self.queue / (stale + '.json'),
+                            {'id': stale, 'phase': 'processing', 'auto_upload': True,
+                             'video_id': 'video', 'url': 'https://youtu.be/video'})
+        with patch.object(recording.subprocess, 'Popen', return_value=Mock(pid=42)) as popen:
+            self.assertEqual(recording.start_session_upload(self.session), 42)
+        sessions = sorted(call.args[0][-1] for call in popen.call_args_list)
+        self.assertEqual(sessions, sorted([self.session, stale]))
+
     def test_missing_auth_stops_instead_of_polling_indefinitely(self):
         def upload(path, run): self.write({'phase': 'waiting_auth'})
         with patch.object(recording, 'upload_one', side_effect=upload) as attempt, \

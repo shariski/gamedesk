@@ -603,8 +603,11 @@ Start/stop can also be triggered by UDP activity in eFootball Net (see below).
 Test recordings, held pilots, and profiles with
 `auto_upload=false` do not start the uploader. Files are still saved if login is required
 or the upload fails. Two uploaders are serialized through a lock so they do not upload
-concurrently. The uploader waits for YouTube processing for up to one hour, or stops
-after three failures. `gamedesk record upload` tries the ready queue from
+concurrently. The uploader checks YouTube processing with backoff: every 15 seconds for
+the first 5 minutes, every 60 seconds for the next 25 minutes, then every 5 minutes up
+to 2 hours, and every 15 minutes after that until verification succeeds or stops after
+three failures. Any newly finished recording also resumes verification for jobs left in
+`processing`. `gamedesk record upload` tries the ready queue from
 newest recording to oldest.
 
 Manual and legacy uploads check the file with `ffprobe` and require a readable

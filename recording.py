@@ -985,47 +985,98 @@ def merge_status_text(data):
     return '\n'.join(lines)
 
 
-def start_session_upload(session_id):
-    """Start a finite uploader for one finished recording, without an idle service."""
+def _spawn_session_upload(session_id, state):
     job = read_json(upload_session_path(session_id))
-    state = upload_control()
     if state.get('held') or not pending_session_upload(job):
-        return
+        return None
     LOGS.mkdir(parents=True, exist_ok=True)
     with (LOGS / (session_id + '-upload.log')).open('ab') as log:
         # The child inherits this lock through stdout and stderr until it exits.
         try:
             fcntl.flock(log, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            return
+            return None
         child = subprocess.Popen([PYTHON, str(ROOT / 'recording.py'), '_upload', session_id],
                                  stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True,
                                  env={**os.environ, 'GAMEDESK_UPLOAD_GENERATION': state.get('generation', '')})
     return child.pid
 
 
+def start_session_upload(session_id):
+    """Start a finite uploader for one finished recording, without an idle service."""
+    state = upload_control()
+    pid = _spawn_session_upload(session_id, state)
+    if state.get('held'):
+        return None
+    job = read_json(upload_session_path(session_id))
+    if pending_session_upload(job):
+        # Any new upload is also a chance to resume verification workers that were
+        # interrupted (for example by a reboot) after YouTube finished uploading.
+        for path in QUEUE.glob('*.json'):
+            other = read_json(path)
+            other_id = other.get('id') or path.stem
+            if (other_id == session_id or other.get('auto_upload') is not True
+                    or other.get('phase') != 'processing' or other.get('youtube_verified')):
+                continue
+            _spawn_session_upload(other_id, state)
+    return pid
+
+
+UPLOAD_POLL_SECONDS = 15
+UPLOAD_POLL_WINDOWS = (
+    (5 * 60, UPLOAD_POLL_SECONDS),
+    (30 * 60, 60),
+    (2 * 3600, 5 * 60),
+    (float('inf'), 15 * 60),
+)
+
+
+def upload_poll_interval(elapsed):
+    for limit, seconds in UPLOAD_POLL_WINDOWS:
+        if elapsed < limit:
+            return seconds
+    return UPLOAD_POLL_WINDOWS[-1][1]
+
+
 def upload_session(session_id, max_wait=3600, run=None):
     """Upload/verify this session, then exit; never discover games or other jobs."""
-    upload_path(upload_session_path(session_id), max_wait, run)
+    upload_path(upload_session_path(session_id), max_wait, run, verify_after_deadline=True)
 
 
-def upload_path(path, max_wait=3600, run=None):
+def upload_path(path, max_wait=3600, run=None, *, verify_after_deadline=False):
     run = run or UploadRun()
     DIRECTORY.mkdir(parents=True, exist_ok=True)
     keep_awake = None
     failures = 0
+    past_deadline = False
+    processing_since = None
     try:
         deadline = time.monotonic() + max_wait
-        while time.monotonic() < deadline:
+        while True:
             run.check()
             job = read_json(path)
             if not pending_session_upload(job):
                 return
+            if job.get('phase') == 'processing' and job.get('video_id'):
+                if processing_since is None:
+                    processing_since = time.monotonic()
+            else:
+                processing_since = None
+            if not past_deadline and time.monotonic() >= deadline:
+                if verify_after_deadline and processing_since is not None:
+                    # YouTube processing can outlast the uploader's one-hour window.
+                    # Keep this same finite worker checking with backoff until verification ends.
+                    past_deadline = True
+                else:
+                    return
             delay = max(0, job.get('retry_at', 0) - time.time())
             if delay and job.get('phase') == UPLOAD_LIMIT_PHASE:
                 return
             if delay:
-                run.wait(min(delay, 60, max(0, deadline - time.monotonic())))
+                limit = min(delay, 60)
+                if not past_deadline:
+                    limit = min(limit, max(0, deadline - time.monotonic()))
+                run.wait(limit)
                 continue
             try:
                 with (DIRECTORY / 'upload-worker.lock').open('a') as lock:
@@ -1033,18 +1084,23 @@ def upload_path(path, max_wait=3600, run=None):
                     current = read_json(path)
                     if not pending_session_upload(current):
                         return
-                    if keep_awake is None:
+                    if keep_awake is None and current.get('phase') != 'processing':
                         keep_awake = subprocess.Popen(['/usr/bin/caffeinate', '-i', '-w', str(os.getpid())])
                     upload_one(path, run)
             except BlockingIOError:
                 wait_started = time.monotonic()
                 run.wait(2)
-                deadline += time.monotonic() - wait_started
+                if not past_deadline:
+                    deadline += time.monotonic() - wait_started
                 continue
             job = read_json(path)
             print(json.dumps({k: job.get(k) for k in ('id', 'phase', 'url', 'error')}), flush=True)
             if job.get('phase') == UPLOAD_LIMIT_PHASE or not pending_session_upload(job):
                 return
+            if job.get('phase') == 'processing' and keep_awake:
+                keep_awake.terminate()
+                keep_awake.wait()
+                keep_awake = None
             if job.get('phase') == 'waiting_auth' or 'invalid_grant' in str(job.get('error', '')):
                 notify('Upload menunggu login YouTube. Jalankan gamedesk record youtube-auth.')
                 return
@@ -1053,7 +1109,21 @@ def upload_path(path, max_wait=3600, run=None):
                 if failures >= 3:
                     notify('Upload tertunda; file tetap disimpan. Jalankan gamedesk record upload untuk mencoba lagi.')
                     return
-            run.wait(min(15, max(0, deadline - time.monotonic())))
+            if job.get('phase') == 'processing' and job.get('video_id'):
+                if processing_since is None:
+                    processing_since = time.monotonic()
+            else:
+                processing_since = None
+            if not past_deadline and time.monotonic() >= deadline:
+                if verify_after_deadline and processing_since is not None:
+                    past_deadline = True
+                else:
+                    return
+            wait = (upload_poll_interval(time.monotonic() - processing_since)
+                    if processing_since is not None else UPLOAD_POLL_SECONDS)
+            if not past_deadline:
+                wait = min(wait, max(0, deadline - time.monotonic()))
+            run.wait(wait)
     except UploadPaused:
         return
     finally:
