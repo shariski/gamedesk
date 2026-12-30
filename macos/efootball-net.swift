@@ -122,6 +122,10 @@ struct VideoRecording: Decodable {
         default: return enabled ? "Waiting for match UDP" : "Automatic video recording off"
         }
     }
+
+    var isActive: Bool {
+        ["starting", "recording", "stopping", "recovering"].contains(phase)
+    }
 }
 struct UploadControlStatus: Decodable, Sendable {
     var held: Bool
@@ -409,6 +413,9 @@ final class MonitorModel: ObservableObject {
         mergeMessage = nil
         mergeError = nil
         let session = state?.session?.id
+        if session != nil {
+            send("close_session")
+        }
         Task {
             defer { merging = false }
             do {
@@ -417,7 +424,8 @@ final class MonitorModel: ObservableObject {
                 _ = try await Task.detached(priority: .userInitiated) {
                     try Self.runRecordCommand(arguments)
                 }.value
-                mergeMessage = session == nil ? "Merging every finished session." : "Closing session and merging its matches."
+                mergeMessage = session == nil ? "Merging every finished session."
+                    : "Session closed. Starting a new session and merging the previous matches."
             } catch {
                 mergeError = error.localizedDescription
             }
@@ -690,7 +698,7 @@ struct Dashboard: View {
                             Button { model.mergeSession() } label: {
                                 Label("Close session & upload", systemImage: "rectangle.stack.badge.plus")
                             }
-                            .disabled(!model.isFresh || state?.video_recording?.phase == "recording" || model.merging)
+                            .disabled(!model.isFresh || state?.video_recording?.isActive == true || model.merging)
                             .help("Merge every match from the current eFootball Net session into one Unlisted video.")
                             Spacer()
                         }
@@ -918,7 +926,7 @@ struct EFootballNetApp: App {
                     Button("Sync & Resume YouTube uploads") { model.setUploadHold(false) }
                         .disabled(model.changingUploads)
                     Button("Close session & upload matches") { model.mergeSession() }
-                        .disabled(!model.isFresh || model.state?.video_recording?.phase == "recording" || model.merging)
+                        .disabled(!model.isFresh || model.state?.video_recording?.isActive == true || model.merging)
                     Button("Mark lag") {
                         (model.activeTab == "mobile" ? mobileModel : model).send("mark", fields: ["label": "Felt lag"])
                     }
