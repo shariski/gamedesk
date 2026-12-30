@@ -379,6 +379,32 @@ class ScheduleTests(UploadFixture):
             self.assertEqual(recording.merge_due(now=now), [])
         started.assert_not_called()
 
+    def test_split_session_remaining_part_reuses_original_part_number(self):
+        now = time.time()
+        members = self.add_session('split', now - 9000, now - 3600,
+                                   [now - 8000 + index * 600 for index in range(8)])
+        cfg = {'recordings_directory': str(self.videos), 'merge_max_hours': 1}
+        with patch.object(recording, 'config', return_value=cfg):
+            first = recording.merge_due(now=now)
+            self.assertEqual(len(first), 1)
+            part1 = recording.read_json(self.queue / (first[0] + '.json'))
+            self.assertEqual((part1['part'], part1['parts'], len(part1['members'])), (1, 2, 6))
+            self.assertIn('(1/2)', part1['title'])
+            for entry in part1['members']:
+                path = self.queue / (entry['id'] + '.json')
+                job = recording.read_json(path)
+                job.update(phase='merged', merged_into=first[0])
+                recording.save_json(path, job)
+            part1['phase'] = 'uploading'
+            recording.save_json(self.queue / (first[0] + '.json'), part1)
+            second = recording.merge_due(now=now)
+        self.assertEqual(len(second), 1)
+        part2 = recording.read_json(self.queue / (second[0] + '.json'))
+        self.assertEqual((part2['part'], part2['parts'], len(part2['members'])), (2, 2, 2))
+        self.assertIn('(2/2)', part2['title'])
+        self.assertTrue(part2['title'].endswith('· 2 match'))
+        self.assertEqual({member['id'] for member in part2['members']}, set(members[6:]))
+
     def test_single_member_day_does_not_block_the_next_due_session(self):
         now = time.time()
         lone = self.add_legacy_member(now - 7200)
@@ -890,12 +916,13 @@ class MergeWatchTests(UploadFixture):
         return members
 
     def test_watcher_starts_the_merge_for_its_ended_session(self):
-        member = self.ended('sess', time.time() - 3600, count=2)[0]
+        members = self.ended('sess', time.time() - 3600, count=2)
         mid = 'c' * 32
         def fake_merge_due(**kwargs):
             recording.save_json(self.queue / (mid + '.json'), {
                 'id': mid, 'kind': 'merge', 'phase': 'merging',
-                'members': [{'id': member}], 'created': '2026-12-14T22:00:00+07:00'})
+                'members': [{'id': member} for member in members],
+                'created': '2026-12-14T22:00:00+07:00'})
             return [mid]
         merged = Mock(side_effect=fake_merge_due)
         with patch.object(recording, 'merge_due', merged), \
@@ -904,7 +931,7 @@ class MergeWatchTests(UploadFixture):
         merged.assert_called_once()
 
     def test_watcher_is_not_blocked_by_uploading_or_processing_job(self):
-        member = self.ended('sess', time.time() - 3600, count=2)[0]
+        members = self.ended('sess', time.time() - 3600, count=2)
         mid = 'c' * 32
         for job_id, phase, hour in [('u' * 32, 'uploading', '22'), ('p' * 32, 'processing', '21')]:
             recording.save_json(self.queue / (job_id + '.json'), {
@@ -913,13 +940,48 @@ class MergeWatchTests(UploadFixture):
         def fake_merge_due(**kwargs):
             recording.save_json(self.queue / (mid + '.json'), {
                 'id': mid, 'kind': 'merge', 'phase': 'merging',
-                'members': [{'id': member}], 'created': '2026-12-14T22:00:00+07:00'})
+                'members': [{'id': member} for member in members],
+                'created': '2026-12-14T22:00:00+07:00'})
             return [mid]
         merged = Mock(side_effect=fake_merge_due)
         with patch.object(recording, 'merge_due', merged), \
                 patch.object(recording.time, 'sleep', side_effect=AssertionError('should not sleep')):
             self.assertEqual(recording.merge_watch('session:sess'), 0)
         merged.assert_called_once()
+
+    def test_watcher_keeps_processing_remaining_part_after_first_merge_starts(self):
+        members = self.ended('split', time.time() - 3600, count=2)
+        part1_id, part2_id = 'c' * 32, 'd' * 32
+        due_calls, sleeps = [], []
+
+        def fake_merge_due(**kwargs):
+            due_calls.append(kwargs)
+            if len(due_calls) == 1:
+                merge_id, target, part = part1_id, members[0], 1
+            else:
+                merge_id, target, part = part2_id, members[1], 2
+            recording.save_json(self.queue / (merge_id + '.json'), {
+                'id': merge_id, 'kind': 'merge', 'phase': 'merging', 'session': 'split',
+                'members': [{'id': target}], 'part': part, 'parts': 2,
+                'created': '2026-12-14T22:00:00+07:00'})
+            return [merge_id]
+
+        def fake_sleep(seconds):
+            sleeps.append(seconds)
+            path = self.queue / (members[0] + '.json')
+            job = recording.read_json(path)
+            job.update(phase='merged', merged_into=part1_id)
+            recording.save_json(path, job)
+            first = recording.read_json(self.queue / (part1_id + '.json'))
+            first['phase'] = 'uploading'
+            recording.save_json(self.queue / (part1_id + '.json'), first)
+
+        with patch.object(recording, 'merge_due', Mock(side_effect=fake_merge_due)), \
+                patch.object(recording.time, 'sleep', side_effect=fake_sleep):
+            self.assertEqual(recording.merge_watch('session:split'), 0)
+        self.assertEqual(len(due_calls), 2)
+        self.assertEqual(sleeps, [30])
+        self.assertEqual(recording.read_json(self.queue / (part2_id + '.json'))['part'], 2)
 
     def test_single_member_is_promoted_and_its_upload_started(self):
         [member] = self.ended('solo', time.time() - 3600, count=1)

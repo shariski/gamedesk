@@ -822,10 +822,21 @@ def merge_watch(key):
         busy = any(job.get('kind') == 'merge' and job.get('phase') in MERGE_BUILD_PHASES
                    for job in jobs)
         if recording_merge.due(group, time.time()) and not busy:
+            started_ours = False
             for merge_id in merge_due(now=time.time()):
                 manifest = read_json(upload_session_path(merge_id))
                 if any(str(entry.get('id')) in mine for entry in manifest.get('members') or []):
+                    started_ours = True
+            if started_ours:
+                jobs = [read_json(path) for path in QUEUE.glob('*.json')]
+                covered = {str(entry.get('id'))
+                           for job in jobs
+                           if job.get('kind') == 'merge' and job.get('phase') != 'merge_failed'
+                           for entry in job.get('members') or []}
+                if mine <= covered:
                     return 0
+                time.sleep(30)
+                continue
             promoted = []
             for member in group['members']:
                 current = read_json(QUEUE / (str(member['id']) + '.json'))

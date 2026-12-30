@@ -158,6 +158,23 @@ def range_label(first, last):
     return f'{first.day:02d}–{last.day:02d} {MONTHS[last.month - 1]} {last.year}'
 
 
+def group_merge_jobs(jobs, group):
+    key = group['key']
+    if key.startswith('session:'):
+        session = key.split(':', 1)[1]
+        return [job for job in jobs if job.get('kind') == 'merge'
+                and job.get('phase') != 'merge_failed' and job.get('session') == session]
+    if key.startswith('day:'):
+        day = key.split(':', 1)[1]
+        return [job for job in jobs if job.get('kind') == 'merge'
+                and job.get('phase') != 'merge_failed' and not job.get('session')
+                and job.get('day') == day]
+    name = label(group)
+    return [job for job in jobs if job.get('kind') == 'merge'
+            and job.get('phase') != 'merge_failed' and not job.get('session')
+            and not job.get('day') and job.get('label') == name]
+
+
 def clock(seconds):
     seconds = max(0, int(seconds))
     hours, rest = divmod(seconds, 3600)
@@ -415,14 +432,20 @@ def plan(jobs, *, now, free_bytes, max_seconds_soft, root=None, force=False, onl
         folder = Path(mergeable[0]['file']).parent
         session = group['key'].split(':', 1)[1] if group['key'].startswith('session:') else None
         day = group['key'].split(':', 1)[1] if group['key'].startswith('day:') else None
-        for index, part in enumerate(parts, start=1):
+        prior = group_merge_jobs(jobs, group)
+        prior_last = max((int(job.get('part') or 1) for job in prior), default=0)
+        prior_total = max((int(job.get('parts') or 1) for job in prior), default=0)
+        first_part = max(len(prior), prior_last) + 1
+        total_parts = max(prior_total, first_part - 1 + len(parts))
+        for offset, part in enumerate(parts):
+            index = first_part + offset
             result.append({
                 'id': uuid.uuid4().hex, 'kind': 'merge', 'phase': 'merging',
                 'session': session, 'day': day, 'label': name,
-                'title': title(name, len(part), index, len(parts)),
+                'title': title(name, len(part), index, total_parts),
                 'session_started_at': start,
                 'file': str(unique_path(folder / f'efootball-merge-{stamp}-{index}.mp4')),
-                'members': part, 'part': index, 'parts': len(parts),
+                'members': part, 'part': index, 'parts': total_parts,
                 'created': dt.datetime.fromtimestamp(now).astimezone().isoformat(),
                 'privacy': 'unlisted', 'auto_upload': True, 'delete_after_upload': True, 'attempts': 0,
             })
