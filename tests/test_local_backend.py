@@ -1,6 +1,10 @@
 import json
+import os
 from pathlib import Path
+import signal
+import sys
 import tempfile
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -131,6 +135,88 @@ class ManualPilotTests(unittest.TestCase):
             self.assertTrue(saved['upload_raw'])
             self.assertTrue(saved['pilot_one_match'])
             self.assertFalse(saved['pilot_hold_upload'])
+
+
+class CaptureStopWatchdogTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.cfg = {'backend': 'local',
+                    'recordings_directory': str(self.root / 'recordings')}
+        (self.root / 'sessions').mkdir()
+        (self.root / 'uploads').mkdir()
+        (self.root / 'logs').mkdir()
+        self.helper = self.root / 'hung_capture.py'
+        self.helper.write_text(
+            'import json, os, time\n'
+            'print(json.dumps({"phase": "recording", "capture_pid": os.getpid()}), flush=True)\n'
+            'while True: time.sleep(0.1)\n')
+        self.patches = [
+            patch.object(local_backend, 'PROBE', self.root / 'doctor.json'),
+            patch.object(local_backend, 'SESSIONS', self.root / 'sessions'),
+            patch.object(local_backend, 'STOP_FINALIZE_TIMEOUT', 0.2, create=True),
+            patch.object(local_backend, 'probe', return_value={
+                'ok': True, 'game_running': True, 'game_pid': 42, 'window': {'id': 7}}),
+            patch.object(recording, 'DIRECTORY', self.root),
+            patch.object(recording, 'STATE', self.root / 'recording-state.json'),
+            patch.object(recording, 'QUEUE', self.root / 'uploads'),
+            patch.object(recording, 'LOGS', self.root / 'logs'),
+            patch.object(recording, 'config', return_value=self.cfg),
+            patch.object(recording, 'notify'),
+            patch.object(capture_app, 'ensure_capture_app'),
+            patch.object(capture_app, 'own_process', return_value=True),
+            patch.object(capture_app, 'capture_command',
+                         side_effect=lambda args: [sys.executable, str(self.helper), *args]),
+        ]
+        for item in self.patches:
+            item.start()
+        self.handlers = {}
+        self.signal_patch = patch.object(local_backend.signal, 'signal',
+                                         side_effect=lambda sig, fn: self.handlers.__setitem__(sig, fn))
+        self.signal_patch.start()
+
+    def tearDown(self):
+        self.signal_patch.stop()
+        for item in reversed(self.patches):
+            item.stop()
+        self.tmp.cleanup()
+
+    def test_hung_capture_finalization_is_terminated_and_worker_released(self):
+        error = []
+        def work():
+            try:
+                local_backend.record_worker('a' * 32, automatic=True)
+            except Exception as caught:
+                error.append(caught)
+        thread = threading.Thread(target=work, daemon=True)
+        thread.start()
+        state_path = self.root / 'recording-state.json'
+        deadline = time.monotonic() + 3
+        state = {}
+        while time.monotonic() < deadline:
+            try:
+                state = json.loads(state_path.read_text())
+            except (OSError, ValueError):
+                state = {}
+            if state.get('phase') == 'recording':
+                break
+            time.sleep(0.05)
+        self.assertEqual(state.get('phase'), 'recording')
+        self.handlers[signal.SIGUSR1](signal.SIGUSR1, None)
+        deadline = time.monotonic() + 3
+        while thread.is_alive() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        if thread.is_alive():
+            try:
+                os.kill(state['capture_pid'], signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            thread.join(timeout=2)
+        self.assertFalse(thread.is_alive(), 'worker stayed blocked on hung capture finalization')
+        final = json.loads(state_path.read_text())
+        self.assertEqual(final.get('phase'), 'error')
+        self.assertIn('did not finalize', final.get('error', ''))
+        self.assertTrue((self.root / 'sessions' / ('a' * 32 + '.stop')).exists())
 
 
 class LocalDispatchTests(unittest.TestCase):

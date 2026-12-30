@@ -19,6 +19,7 @@ from youtube_upload import save_json
 PROBE = recording.DIRECTORY / 'local-doctor.json'
 SESSIONS = recording.DIRECTORY / 'local-sessions'
 START_LOCK = recording.DIRECTORY / 'local-start.lock'
+STOP_FINALIZE_TIMEOUT = 20
 
 
 def selector_args(cfg):
@@ -143,6 +144,8 @@ def record_worker(session, test=False, seconds=0, automatic=False, resume_of=Non
             reader = threading.Thread(target=collect, daemon=True)
             reader.start()
             start = time.monotonic()
+            stopping_since = None
+            finalize_timed_out = False
             last_storage_check = 0
             while child.poll() is None:
                 for event in list(events):
@@ -163,6 +166,25 @@ def record_worker(session, test=False, seconds=0, automatic=False, resume_of=Non
                     state.update(phase='stopping', stop_reason=state.get('stop_reason') or 'stop_requested')
                     persist()
                     stop_file.touch()
+                if state['phase'] == 'stopping':
+                    if stopping_since is None:
+                        stopping_since = time.monotonic()
+                    elif not finalize_timed_out and time.monotonic() - stopping_since >= STOP_FINALIZE_TIMEOUT:
+                        finalize_timed_out = True
+                        state['capture_error'] = (
+                            f'Capture helper did not finalize within {STOP_FINALIZE_TIMEOUT:g} seconds.')
+                        persist()
+                        capture_pid = state.get('capture_pid')
+                        signature = str(capture_app.CAPTURE_BIN) + ' --record ' + str(raw)
+                        if capture_app.own_process(capture_pid, signature):
+                            try:
+                                os.kill(capture_pid, signal.SIGTERM)
+                            except ProcessLookupError:
+                                pass
+                        try:
+                            child.wait(timeout=5)
+                        except subprocess.TimeoutExpired:
+                            capture_app.close_process(child)
                 if state['phase'] == 'starting' and time.monotonic() - start > 18:
                     stop_file.touch()
                     raise RuntimeError('Perekam Mac belum menghasilkan frame.')
@@ -192,7 +214,7 @@ def record_worker(session, test=False, seconds=0, automatic=False, resume_of=Non
                 event.get('phase') == 'recording' for event in events))
             if child.returncode:
                 error_event = next((e for e in events if e.get('error')), {})
-                error = error_event.get('error')
+                error = state.get('capture_error') or error_event.get('error')
                 state['capture_error'] = error or f'Capture process exited with code {child.returncode}'
                 state['capture_error_domain'] = error_event.get('error_domain')
                 state['capture_error_code'] = error_event.get('error_code')
