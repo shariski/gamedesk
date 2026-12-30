@@ -607,10 +607,12 @@ concurrently. The uploader waits for YouTube processing for up to one hour, or s
 after three failures. `gamedesk record upload` tries the ready queue from
 newest recording to oldest.
 
-Manual and automatic uploads check the file with `ffprobe`. A recording must have a
-readable video track with a minimum duration of 10 seconds. GameDesk marks
-recordings that fail validation as `skipped_invalid` in `gamedesk record status`
-and keeps the local file.
+Manual and legacy uploads check the file with `ffprobe` and require a readable
+video track with a minimum duration of 10 seconds. Automatic match recordings
+from eFootball Net require at least 120 seconds, so short aborted matchmaking
+clips are not merged or uploaded. GameDesk marks recordings that fail validation
+as `skipped_invalid` in `gamedesk record status` and deletes the local file when
+`delete_after_upload` is enabled.
 
 `upload_raw=true` uses the captured MP4 without additional normalization/transcoding.
 While recording, stop checks, parent process, game window, and storage checks still
@@ -672,9 +674,9 @@ per calendar day, `--all-pending` and the automatic scheduler pack those legacy
 files into blocks of up to `merge_max_hours` (four hours by default) without
 respecting day boundaries. Short days therefore share one video and get a proper
 chapter list, and the 77-file backlog becomes a handful of uploads instead of
-one per day. A block never spans two sessions, and a recording shorter than ten
-seconds is not merged; it is left to the normal uploader, which marks it
-`skipped_invalid`.
+one per day. A block never spans two sessions, and automatic match recordings
+shorter than two minutes (or legacy recordings shorter than ten seconds) are not
+merged; they are left to the normal uploader, which marks them `skipped_invalid`.
 
 Enter the result while it is still fresh with
 `gamedesk record note <recording-id|--last> "vs Budi 2-1"`, or through the

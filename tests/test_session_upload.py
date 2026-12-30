@@ -91,6 +91,36 @@ class UploadValidationTests(UploadFixture):
         self.assertTrue(job['local_deleted'])
         self.assertFalse(self.video.exists())
 
+    def test_automatic_match_upload_skips_and_deletes_short_clip(self):
+        job = recording.read_json(self.path)
+        job.update(net_session='20261229-210155-6479d8')
+        self.write(job)
+        metadata = {'streams': [{'codec_type': 'video', 'duration': '10.956667', 'nb_frames': '657'}],
+                    'format': {'duration': '10.956667'}}
+        with patch.object(recording, 'config', return_value=self.cfg), \
+             patch.object(recording, 'Client', return_value=self.client), \
+             patch.object(recording, 'inspect_video', return_value=metadata):
+            recording.upload_one(self.path)
+        job = recording.read_json(self.path)
+        self.assertEqual(job['phase'], 'skipped_invalid')
+        self.assertIn('120 detik', job['error'])
+        self.assertTrue(job['local_deleted'])
+        self.assertFalse(self.video.exists())
+        self.client.upload.assert_not_called()
+
+    def test_automatic_match_upload_accepts_two_minute_clip(self):
+        job = recording.read_json(self.path)
+        job.update(net_session='20261229-210155-6479d8')
+        self.write(job)
+        metadata = {'streams': [{'codec_type': 'video', 'duration': '120', 'nb_frames': '7200'}],
+                    'format': {'duration': '120'}}
+        with patch.object(recording, 'config', return_value=self.cfg), \
+             patch.object(recording, 'Client', return_value=self.client), \
+             patch.object(recording, 'inspect_video', return_value=metadata):
+            recording.upload_one(self.path)
+        self.assertEqual(recording.read_json(self.path)['phase'], 'processing')
+        self.client.upload.assert_called_once()
+
     def test_invalid_recording_is_kept_when_delete_after_upload_is_disabled(self):
         job = recording.read_json(self.path)
         job['delete_after_upload'] = False
@@ -482,15 +512,29 @@ class RecordingCompletionTests(UploadFixture):
         self.run_recording(pilot_hold_upload=True).assert_not_called()
         self.run_recording(auto_upload=False).assert_not_called()
 
+    def test_short_match_recording_below_two_minutes_is_skipped_and_deleted(self):
+        self.path.unlink()
+        start = self.run_recording(merge_enabled=True, net_session='20261211-202128-fe86e5',
+                                   metadata_duration='60')
+        start.assert_not_called()
+        self.assertFalse(self.path.exists())
+        state = recording.read_json(recording.STATE)
+        self.assertEqual(state['phase'], 'skipped_invalid')
+        self.assertIn('120 detik', state['error'])
+        self.assertTrue(state['local_deleted'])
+        self.assertFalse(Path(state['raw_file']).exists())
+
     def test_completed_match_names_its_session_and_waits_for_merge(self):
-        start = self.run_recording(merge_enabled=True, net_session='20261211-202128-fe86e5')
+        start = self.run_recording(merge_enabled=True, net_session='20261211-202128-fe86e5',
+                                   metadata_duration='130')
         job = recording.read_json(self.path)
         self.assertEqual(job['phase'], 'pending_merge')
         self.assertEqual(job['net_session'], '20261211-202128-fe86e5')
         start.assert_not_called()
 
     def test_merge_disabled_keeps_the_immediate_upload_path(self):
-        start = self.run_recording(merge_enabled=False, net_session='20261211-202128-fe86e5')
+        start = self.run_recording(merge_enabled=False, net_session='20261211-202128-fe86e5',
+                                   metadata_duration='130')
         job = recording.read_json(self.path)
         self.assertEqual(job['phase'], 'queued')
         start.assert_called_once_with(self.session)

@@ -36,6 +36,7 @@ LABEL = 'local.gamedesk.recording'
 PYTHON = sys.executable
 ACTIVE_PHASES = ('starting', 'recording', 'stopping')
 MIN_UPLOAD_DURATION = 10
+MIN_MATCH_DURATION = 120
 UPLOAD_SKIPPED = 'skipped_invalid'
 UPLOAD_LIMIT_PHASE = 'waiting_upload_limit'
 UPLOAD_LIMIT_FILE = 'youtube-upload-limit.json'
@@ -302,7 +303,11 @@ def inspect_video(path):
     return data
 
 
-def validated_upload_duration(path):
+def minimum_upload_duration(job=None):
+    return MIN_MATCH_DURATION if job and job.get('net_session') else MIN_UPLOAD_DURATION
+
+
+def validated_upload_duration(path, minimum=MIN_UPLOAD_DURATION):
     # Opening the file first lets missing or inaccessible storage use the normal retry path.
     with path.open('rb'):
         metadata = inspect_video(path)
@@ -319,9 +324,9 @@ def validated_upload_duration(path):
     if not math.isfinite(video_duration) or video_duration <= 0:
         raise InvalidRecording('Durasi trek video tidak valid.')
     playback_duration = min(video_duration, duration)
-    if playback_duration < MIN_UPLOAD_DURATION:
+    if playback_duration < minimum:
         raise InvalidRecording(f'Durasi video {playback_duration:.2f} detik di bawah minimum '
-                               f'{MIN_UPLOAD_DURATION} detik.')
+                               f'{minimum} detik.')
     return duration
 
 
@@ -556,7 +561,8 @@ def upload_one(path, run=None):
         if not job.get('video_id'):
             run.check()
             recordings_directory(cfg)
-            job['duration'] = validated_upload_duration(Path(job['file']))
+            job['duration'] = validated_upload_duration(Path(job['file']),
+                                                       minimum=minimum_upload_duration(job))
             run.check()
             job['phase'] = 'uploading'
             persist(job)
@@ -882,7 +888,7 @@ def merge_status(now=None):
         if not chunk['key'].startswith('pack:'):
             continue
         kept = [member for member in chunk['members']
-                if float(member.get('duration') or 0) >= recording_merge.MIN_MEMBER_SECONDS]
+                if float(member.get('duration') or 0) >= recording_merge.minimum_member_seconds(member)]
         if kept:
             packs.append(dict(chunk, members=kept))
     next_pack = None

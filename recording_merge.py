@@ -15,6 +15,7 @@ from youtube_upload import YouTubeError, delete_verified_recording
 SESSION_ROOT = Path.home() / 'Library/Application Support/eFootball Net/sessions'
 MEMBER_PHASES = ('queued', 'retry', 'waiting_upload_limit', 'pending_merge')
 MIN_MEMBER_SECONDS = 10
+MIN_MATCH_MEMBER_SECONDS = 120
 NOTE_GRACE_SECONDS = 900
 IDLE_SECONDS = 3600
 MAX_MERGE_SECONDS = 39600
@@ -49,6 +50,10 @@ def session_started_at(session_id, root=None):
 def session_ended_at(session_id, root=None):
     value = summary(session_id, root).get('ended_at')
     return float(value) if isinstance(value, (int, float)) else None
+
+
+def minimum_member_seconds(member):
+    return MIN_MATCH_MEMBER_SECONDS if member.get('net_session') else MIN_MEMBER_SECONDS
 
 
 def eligible(job):
@@ -384,7 +389,7 @@ def plan(jobs, *, now, free_bytes, max_seconds_soft, root=None, force=False, onl
         mergeable, dropped = [], []
         for member in group['members']:
             try:
-                intact = (float(member.get('duration') or 0) >= MIN_MEMBER_SECONDS
+                intact = (float(member.get('duration') or 0) >= minimum_member_seconds(member)
                           and Path(member['file']).is_file()
                           and Path(member['file']).stat().st_size == int(member.get('size') or 0))
             except (KeyError, OSError, TypeError, ValueError):

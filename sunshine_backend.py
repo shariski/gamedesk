@@ -312,7 +312,7 @@ def normalize_job(job, persist=lambda value: None, *, checkpoint=no_checkpoint):
             raise ValueError('Final file already exists without an encode proof; preserving it')
         if raw.stat().st_size != job['raw_size'] or file_sha256(raw, checkpoint) != job['raw_sha256']:
             raise ValueError('Raw recording changed; upload held')
-        duration = recording.validated_upload_duration(raw)
+        duration = recording.validated_upload_duration(raw, minimum=recording.minimum_upload_duration(job))
         if temporary.exists(): temporary.unlink()  # This job's previous interrupted encode.
         job['duration'] = duration
         if shutil.disk_usage(root).free < duration*2_000_000 + 256*1024**2:

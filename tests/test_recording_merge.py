@@ -307,6 +307,18 @@ class ScheduleTests(UploadFixture):
         self.assertEqual(len(started), 1)
         self.assertEqual(recording.read_json(self.queue / (started[0] + '.json'))['session'], 'oldest')
 
+    def test_short_match_member_is_promoted_instead_of_merged(self):
+        now = time.time()
+        members = self.add_session('shorts', now - 9000, now - 3600, [now - 8000, now - 6000, now - 4000])
+        short = recording.read_json(self.queue / (members[1] + '.json'))
+        short['duration'] = 10.956667
+        recording.save_json(self.queue / (members[1] + '.json'), short)
+        started = recording.merge_due(now=now)
+        self.assertEqual(len(started), 1)
+        self.assertEqual(recording.read_json(self.queue / (members[1] + '.json'))['phase'], 'queued')
+        merge = recording.read_json(self.queue / (started[0] + '.json'))
+        self.assertEqual([member['id'] for member in merge['members']], [members[0], members[2]])
+
     def test_single_member_group_is_promoted_instead_of_merged(self):
         now = time.time()
         [member] = self.add_session('solo', now - 7200, now - 3600, [now - 4000])

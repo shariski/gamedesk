@@ -211,7 +211,8 @@ def record_worker(session, test=False, seconds=0, automatic=False, resume_of=Non
         video = next(stream for stream in metadata['streams'] if stream['codec_type'] == 'video')
         if not test:
             try:
-                recording.validated_upload_duration(raw)
+                recording.validated_upload_duration(
+                    raw, minimum=recording.MIN_MATCH_DURATION if net_session else recording.MIN_UPLOAD_DURATION)
             except recording.InvalidRecording as error:
                 state.update(phase='skipped_invalid',
                              finished=dt.datetime.now().astimezone().isoformat(),
