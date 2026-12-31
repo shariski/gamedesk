@@ -38,17 +38,17 @@ final class ClipFeedbackController {
 
     func marked() {
         flash("✓ Clip marked", color: Color(red: 0.08, green: 0.62, blue: 0.42), duration: 1.5,
-              sound: "clip_marked", fallback: "Tink", volume: 0.6)
+              sound: "clip_marked", fallback: "Tink", volume: 0.68)
     }
 
     func cooldown() {
         flash("Already marked", color: Color(red: 0.85, green: 0.5, blue: 0.1), duration: 1.3,
-              sound: "clip_cooldown", fallback: "Pop", volume: 0.45)
+              sound: "clip_cooldown", fallback: "Pop", volume: 0.5)
     }
 
     func noSession() {
         flash("No active session", color: Color(white: 0.32), duration: 1.5,
-              sound: "clip_no_session", fallback: "Bottle", volume: 0.5)
+              sound: "clip_no_session", fallback: "Bottle", volume: 0.55)
     }
 
     func stop() {
