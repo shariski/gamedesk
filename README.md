@@ -654,8 +654,11 @@ A spare GameSir Tarantula 8K button can mark a moment without touching the
 keyboard. In Deadband, remap **T1** to the keyboard combination
 `Ctrl+Shift+F12` (the setting is stored on the controller). Quit Deadband while
 playing; it holds the controller HID interface exclusively, so eFootball Net
-cannot read the button until Deadband exits. eFootball Net reads the
-controller's HID keyboard report directly (no global keyboard hook) and adds a
+cannot read the button until Deadband exits. The first time, allow **eFootball
+Net** in **System Settings → Privacy & Security → Input Monitoring** if
+macOS asks (the badge says `allow Input Monitoring for eFootball Net` until
+granted). eFootball Net reads the controller's HID keyboard report directly (no
+global keyboard hook) and adds a
 `Clip` marker to the active eFootball Net session, with a small status line in
 the Controller tab. While a session is active a small non-activating badge shows
 `● Clip ready` (or `● Clip off — close Deadband`) at the top-right; a successful

@@ -214,17 +214,11 @@ final class ClipButtonListener: ObservableObject {
     }
 
     func retryNow() {
-        guard let manager else { return }
-        if !openState.managerOpen || !openState.deviceOpen {
-            openState.forceRetry()
-        }
+        guard manager != nil else { return }
+        openState.forceRetry()
         if !openState.managerOpen {
-            let result = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
-            openState.managerResult(result == kIOReturnSuccess, at: Date())
-            if result != kIOReturnSuccess {
-                setStatus(.unavailable("close Deadband if it is running"))
-                return
-            }
+            openManagerIfNeeded()
+            return
         }
         if device != nil {
             attemptOpen()
@@ -269,6 +263,12 @@ final class ClipButtonListener: ObservableObject {
 
     private func openManagerIfNeeded() {
         guard let manager, !openState.managerOpen else { return }
+        if IOHIDCheckAccess(kIOHIDRequestTypeListenEvent).rawValue != kIOHIDAccessTypeGranted.rawValue,
+           !IOHIDRequestAccess(kIOHIDRequestTypeListenEvent) {
+            openState.managerResult(false, at: Date())
+            setStatus(.unavailable("allow Input Monitoring for eFootball Net"))
+            return
+        }
         let result = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
         openState.managerResult(result == kIOReturnSuccess, at: Date())
         if result == kIOReturnSuccess {

@@ -420,8 +420,10 @@ shows that limitation instead of guessing a destination.
 session. The app's **Monitor → Mark lag** shortcut is Command+Shift+L while the app
 has focus. **Clip** markers come from the GameSir Tarantula 8K controller: remap
 **T1** to `Ctrl+Shift+F12` in Deadband, then quit Deadband while playing (it holds
-the controller HID interface exclusively). The app reads the controller's HID
-keyboard report directly with no global keyboard hook; the Controller tab and
+the controller HID interface exclusively) and allow **eFootball Net** in
+**System Settings → Privacy & Security → Input Monitoring** if prompted. The
+app reads the controller's HID keyboard report directly with no global keyboard
+hook; the Controller tab and
 a small non-activating top-right badge show whether the clip button is ready
 (`● Clip ready`). A successful marker press plays a short sound and flashes
 `✓ Clip marked`; a 3-second cooldown suppresses accidental double presses with

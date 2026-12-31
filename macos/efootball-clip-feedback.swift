@@ -83,8 +83,8 @@ final class ClipFeedbackController {
             show(text: "● Clip starting…", color: Color(white: 0.35))
         case .ready:
             show(text: "● Clip ready", color: Color(red: 0.08, green: 0.62, blue: 0.42))
-        case .unavailable:
-            show(text: "● Clip off — close Deadband", color: Color(red: 0.85, green: 0.5, blue: 0.1))
+        case .unavailable(let message):
+            show(text: "● Clip off — \(message)", color: Color(red: 0.85, green: 0.5, blue: 0.1))
         }
     }
 
