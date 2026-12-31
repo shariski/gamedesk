@@ -50,6 +50,7 @@ def main():
                         '-o', str(executable)], check=True)
         shutil.copytree(ROOT / 'efootball_net', resources / 'efootball_net',
                         ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+        shutil.copytree(ROOT / 'macos/clip-sounds', resources / 'clip-sounds')
         info = {'CFBundleName': 'eFootball Net', 'CFBundleDisplayName': 'eFootball Net',
                 'CFBundleIdentifier': 'local.efootball-net.monitor',
                 'CFBundleVersion': '22', 'CFBundleShortVersionString': '0.8.3',

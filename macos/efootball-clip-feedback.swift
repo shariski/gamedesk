@@ -26,6 +26,7 @@ final class ClipFeedbackController {
     private var transient = false
     private var sessionActive = false
     private var availability: ClipButtonAvailability = .starting
+    private var sounds: [String: NSSound] = [:]
 
     func update(sessionActive: Bool, status: ClipButtonAvailability) {
         self.sessionActive = sessionActive
@@ -36,15 +37,18 @@ final class ClipFeedbackController {
     }
 
     func marked() {
-        flash("✓ Clip marked", color: Color(red: 0.08, green: 0.62, blue: 0.42), duration: 1.5, sound: "Tink")
+        flash("✓ Clip marked", color: Color(red: 0.08, green: 0.62, blue: 0.42), duration: 1.5,
+              sound: "clip_marked", fallback: "Tink", volume: 0.85)
     }
 
     func cooldown() {
-        flash("Already marked", color: Color(red: 0.85, green: 0.5, blue: 0.1), duration: 1.3, sound: "Pop")
+        flash("Already marked", color: Color(red: 0.85, green: 0.5, blue: 0.1), duration: 1.3,
+              sound: "clip_cooldown", fallback: "Pop", volume: 0.6)
     }
 
     func noSession() {
-        flash("No active session", color: Color(white: 0.32), duration: 1.5, sound: "Bottle")
+        flash("No active session", color: Color(white: 0.32), duration: 1.5,
+              sound: "clip_no_session", fallback: "Bottle", volume: 0.65)
     }
 
     func stop() {
@@ -57,12 +61,13 @@ final class ClipFeedbackController {
         hostingView = nil
     }
 
-    private func flash(_ text: String, color: Color, duration: TimeInterval, sound: String) {
+    private func flash(_ text: String, color: Color, duration: TimeInterval,
+                       sound: String, fallback: String, volume: Float) {
         transient = true
         let token = UUID()
         transientToken = token
         show(text: text, color: color)
-        play(sound)
+        play(sound, fallback: fallback, volume: volume)
         revertTimer?.invalidate()
         revertTimer = Timer.scheduledTimer(withTimeInterval: duration, repeats: false) { [weak self] _ in
             Task { @MainActor in
@@ -88,9 +93,22 @@ final class ClipFeedbackController {
         }
     }
 
-    private func play(_ name: String) {
-        guard let sound = NSSound(named: NSSound.Name(name)) else { return }
-        sound.volume = 0.35
+    private func play(_ resource: String, fallback: String, volume: Float) {
+        let sound: NSSound?
+        if let cached = sounds[resource] {
+            sound = cached
+        } else if let url = Bundle.main.url(forResource: resource, withExtension: "wav",
+                                             subdirectory: "clip-sounds"),
+                  let loaded = NSSound(contentsOf: url, byReference: true) {
+            sounds[resource] = loaded
+            sound = loaded
+        } else {
+            sound = NSSound(named: NSSound.Name(fallback))
+        }
+        guard let sound else { return }
+        sound.stop()
+        sound.currentTime = 0
+        sound.volume = volume
         sound.play()
     }
 
