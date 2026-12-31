@@ -29,10 +29,24 @@ final class ClipFeedbackController {
     private var sounds: [String: NSSound] = [:]
 
     func update(sessionActive: Bool, status: ClipButtonAvailability) {
+        let wasActive = self.sessionActive
+        let previousStatus = availability
         self.sessionActive = sessionActive
         availability = status
-        if !transient {
-            renderBase()
+        if !sessionActive {
+            if !transient {
+                panel?.orderOut(nil)
+            }
+            return
+        }
+        if !wasActive || previousStatus != status {
+            if case .ready = status {
+                showTemporary("● Clip ready", color: Color(red: 0.08, green: 0.62, blue: 0.42),
+                              duration: 2.0)
+            } else if case .unavailable(let message) = status {
+                showTemporary("● Clip off — \(message)", color: Color(red: 0.85, green: 0.5, blue: 0.1),
+                              duration: 2.5)
+            }
         }
     }
 
@@ -55,6 +69,7 @@ final class ClipFeedbackController {
         revertTimer?.invalidate()
         revertTimer = nil
         transient = false
+        sessionActive = false
         panel?.orderOut(nil)
         panel?.close()
         panel = nil
@@ -68,28 +83,25 @@ final class ClipFeedbackController {
         transientToken = token
         show(text: text, color: color)
         play(sound, fallback: fallback, volume: volume)
+        scheduleHide(token: token, duration: duration)
+    }
+
+    private func showTemporary(_ text: String, color: Color, duration: TimeInterval) {
+        transient = true
+        let token = UUID()
+        transientToken = token
+        show(text: text, color: color)
+        scheduleHide(token: token, duration: duration)
+    }
+
+    private func scheduleHide(token: UUID, duration: TimeInterval) {
         revertTimer?.invalidate()
         revertTimer = Timer.scheduledTimer(withTimeInterval: duration, repeats: false) { [weak self] _ in
             Task { @MainActor in
                 guard let self, self.transientToken == token else { return }
                 self.transient = false
-                self.renderBase()
+                self.panel?.orderOut(nil)
             }
-        }
-    }
-
-    private func renderBase() {
-        guard sessionActive else {
-            panel?.orderOut(nil)
-            return
-        }
-        switch availability {
-        case .starting:
-            show(text: "● Clip starting…", color: Color(white: 0.35))
-        case .ready:
-            show(text: "● Clip ready", color: Color(red: 0.08, green: 0.62, blue: 0.42))
-        case .unavailable(let message):
-            show(text: "● Clip off — \(message)", color: Color(red: 0.85, green: 0.5, blue: 0.1))
         }
     }
 
@@ -146,7 +158,8 @@ final class ClipFeedbackController {
         panel.hasShadow = false
         panel.ignoresMouseEvents = true
         panel.hidesOnDeactivate = false
-        panel.level = .floating
+        panel.isFloatingPanel = true
+        panel.level = .statusBar
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         panel.isReleasedWhenClosed = false
         self.panel = panel
