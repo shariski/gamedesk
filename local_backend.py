@@ -276,6 +276,11 @@ def record_worker(session, test=False, seconds=0, automatic=False, resume_of=Non
                 job['hold_upload'] = True
             if cfg.get('merge_enabled') is True:
                 job['phase'] = 'pending_merge'
+            import clip_export
+            try:
+                job['clip_export'] = clip_export.export_clips_for_job(job, cfg=cfg)
+            except Exception as error:
+                job['clip_export'] = {'status': 'error', 'clips': [], 'errors': [str(error)]}
             save_json(recording.QUEUE / (session + '.json'), job)
             if job.get('phase') == 'pending_merge':
                 try:
@@ -337,6 +342,11 @@ def recover_recordings():
                     job['hold_upload'] = True
                 if cfg.get('merge_enabled') is True:
                     job['phase'] = 'pending_merge'
+                import clip_export
+                try:
+                    job['clip_export'] = clip_export.export_clips_for_job(job, cfg=cfg)
+                except Exception as error:
+                    job['clip_export'] = {'status': 'error', 'clips': [], 'errors': [str(error)]}
                 save_json(job_path, job)
                 if job.get('phase') == 'pending_merge':
                     try:

@@ -10,8 +10,10 @@ import unittest
 from unittest.mock import Mock, patch
 
 import capture_app
+import clip_export
 import local_backend
 import recording
+import recording_merge
 import youtube_upload
 
 
@@ -460,6 +462,87 @@ class UploadHoldTests(UploadFixture):
         self.assertTrue(video.exists())
 
 
+class ClipRecoveryTests(UploadFixture):
+    def write_state(self):
+        sid = 'b' * 32
+        raw = self.root / 'match.capture.mp4'
+        raw.write_bytes(b'video')
+        state = {'id': sid, 'pid': 999999, 'phase': 'recording',
+                 'started': '2026-12-31T12:00:00+07:00', 'recording_started_at': 1798765205.25,
+                 'raw_file': str(raw), 'final_file': str(self.root / 'match.mp4'),
+                 'test': False, 'net_session': '20261231-120000-abcdef', 'duration': 60.0,
+                 'stop_file': str(self.root / 'stop')}
+        sessions = self.root / 'sessions'
+        sessions.mkdir()
+        state_path = sessions / (sid + '.json')
+        recording.save_json(state_path, state)
+        return state_path, sessions
+
+    def test_recovery_exports_clips_before_merge_sees_job(self):
+        state_path, sessions = self.write_state()
+        job_path = self.queue / (recording.read_json(state_path)['id'] + '.json')
+        seen = {}
+        result = {'status': 'done', 'clips': [{'path': '/tmp/clip.mp4'}], 'errors': []}
+        def fake_export(job, cfg=None):
+            seen['exists'] = job_path.exists()
+            seen['merge'] = merge.call_count
+            return result
+        with patch.object(local_backend, 'SESSIONS', sessions), \
+             patch.object(recording, 'config', return_value={'recordings_directory': str(self.root), 'merge_enabled': True}), \
+             patch.object(recording, 'inspect_video', return_value={'format': {'duration': 60}}), \
+             patch.object(capture_app, 'own_process', return_value=False), \
+             patch.object(clip_export, 'export_clips_for_job', side_effect=fake_export), \
+             patch.object(recording, 'start_merge_watcher') as merge:
+            local_backend.recover_recordings()
+        self.assertFalse(seen['exists'])
+        self.assertEqual(seen['merge'], 0)
+        job = recording.read_json(job_path)
+        self.assertEqual(job['clip_export'], result)
+        self.assertEqual(job['phase'], 'pending_merge')
+        merge.assert_called_once()
+
+    def test_crash_during_export_lets_recovery_rerun_before_queueing(self):
+        state_path, sessions = self.write_state()
+        job_path = self.queue / (recording.read_json(state_path)['id'] + '.json')
+        calls = []
+        def crash_export(job, cfg=None):
+            calls.append('crash')
+            raise KeyboardInterrupt()
+        result = {'status': 'done', 'clips': [{'path': '/tmp/clip.mp4'}], 'errors': []}
+        def ok_export(job, cfg=None):
+            calls.append('ok')
+            return result
+        with patch.object(local_backend, 'SESSIONS', sessions), \
+             patch.object(recording, 'config', return_value={'recordings_directory': str(self.root)}), \
+             patch.object(recording, 'inspect_video', return_value={'format': {'duration': 60}}), \
+             patch.object(capture_app, 'own_process', return_value=False), \
+             patch.object(recording, 'start_merge_watcher'):
+            with patch.object(clip_export, 'export_clips_for_job', side_effect=crash_export):
+                with self.assertRaises(KeyboardInterrupt):
+                    local_backend.recover_recordings()
+            self.assertFalse(job_path.exists())
+            with patch.object(clip_export, 'export_clips_for_job', side_effect=ok_export):
+                local_backend.recover_recordings()
+        self.assertEqual(calls, ['crash', 'ok'])
+        job = recording.read_json(job_path)
+        self.assertEqual(job['clip_export'], result)
+
+    def test_merge_deletion_preserves_clips_directory(self):
+        source = self.root / 'match.mp4'
+        source.write_bytes(b'video')
+        member_id = 'c' * 32
+        recording.save_json(self.queue / (member_id + '.json'), {
+            'id': member_id, 'file': str(source), 'raw_file': str(source),
+            'size': len(b'video'), 'sha256': hashlib.sha256(b'video').hexdigest()})
+        clip = self.root / 'Clips' / 'clip.mp4'
+        clip.parent.mkdir()
+        clip.write_bytes(b'clip')
+        recording_merge.delete_members({'members': [{'id': member_id}]},
+                                       queue=self.queue, directory=self.root)
+        self.assertFalse(source.exists())
+        self.assertEqual(clip.read_bytes(), b'clip')
+
+
 class RecordingCompletionTests(UploadFixture):
     def run_recording(self, test=False, upload_error=None, capture_failure=None, capture_event=None,
                       net_session=None, metadata_duration='60', **settings):
@@ -548,6 +631,71 @@ class RecordingCompletionTests(UploadFixture):
         self.assertFalse(job['normalize_pending'])
         self.assertTrue(job['auto_upload'])
         self.assertTrue(Path(job['file']).exists())
+
+    def test_clip_export_runs_before_merge_sees_job_and_records_result(self):
+        self.path.unlink(missing_ok=True)
+        self.root.joinpath('logs').mkdir(exist_ok=True)
+        cfg = {'backend': 'local', 'recordings_directory': str(self.root),
+               'capture_width': 1280, 'capture_height': 720, 'capture_fps': 60,
+               'upload_raw': True, 'merge_enabled': True}
+        script = ("from pathlib import Path; import sys, time, json; "
+                  "Path(sys.argv[1]).write_bytes(b'closed-video'); "
+                  "print(json.dumps({'phase':'recording','started_at':1798765205.25}), flush=True); time.sleep(.35)")
+        seen = {}
+        result = {'status': 'done', 'clips': [{'path': '/tmp/clip.mp4'}], 'errors': []}
+        def fake_export(job, cfg=None):
+            seen['exists'] = self.path.exists()
+            seen['merge'] = merge.call_count
+            seen['upload'] = upload.call_count
+            seen['job'] = dict(job)
+            return result
+        with patch.object(recording, 'config', return_value=cfg), \
+             patch.object(local_backend, 'SESSIONS', self.root/'sessions'), \
+             patch.object(local_backend.signal, 'signal'), \
+             patch.object(local_backend, 'probe', return_value={'game_running': True, 'game_pid': 42, 'window': {'id': 7}}), \
+             patch.object(recording, 'inspect_video', return_value={
+                 'streams': [{'codec_type': 'video', 'nb_frames': '60'}],
+                 'format': {'duration': '125'}}), \
+             patch.object(capture_app, 'capture_command', side_effect=lambda args: [sys.executable, '-c', script, args[1]]), \
+             patch.object(clip_export, 'export_clips_for_job', side_effect=fake_export) as export, \
+             patch.object(recording, 'start_merge_watcher') as merge, \
+             patch.object(recording, 'start_session_upload') as upload:
+            local_backend.record_worker(self.session, seconds=1, net_session='20261231-120000-abcdef')
+        export.assert_called_once()
+        self.assertEqual(seen['job']['recording_started_at'], 1798765205.25)
+        self.assertFalse(seen['exists'])
+        self.assertEqual(seen['merge'], 0)
+        self.assertEqual(seen['upload'], 0)
+        job = recording.read_json(self.path)
+        self.assertEqual(job['phase'], 'pending_merge')
+        self.assertEqual(job['clip_export'], result)
+        merge.assert_called_once()
+        upload.assert_not_called()
+
+    def test_clip_export_exception_does_not_block_queue_or_upload(self):
+        self.path.unlink(missing_ok=True)
+        self.root.joinpath('logs').mkdir(exist_ok=True)
+        cfg = {'backend': 'local', 'recordings_directory': str(self.root),
+               'capture_width': 1280, 'capture_height': 720, 'capture_fps': 60,
+               'upload_raw': True}
+        script = "from pathlib import Path; import sys; Path(sys.argv[1]).write_bytes(b'closed-video')"
+        with patch.object(recording, 'config', return_value=cfg), \
+             patch.object(local_backend, 'SESSIONS', self.root/'sessions'), \
+             patch.object(local_backend.signal, 'signal'), \
+             patch.object(local_backend, 'probe', return_value={'game_running': True, 'game_pid': 42, 'window': {'id': 7}}), \
+             patch.object(recording, 'inspect_video', return_value={
+                 'streams': [{'codec_type': 'video', 'nb_frames': '60'}],
+                 'format': {'duration': '125'}}), \
+             patch.object(capture_app, 'capture_command', side_effect=lambda args: [sys.executable, '-c', script, args[1]]), \
+             patch.object(clip_export, 'export_clips_for_job', side_effect=RuntimeError('boom')), \
+             patch.object(recording, 'start_session_upload') as upload:
+            local_backend.record_worker(self.session, seconds=1, net_session='20261231-120000-abcdef')
+        job = recording.read_json(self.path)
+        self.assertEqual(job['phase'], 'queued')
+        self.assertEqual(job['clip_export']['status'], 'error')
+        self.assertEqual(job['clip_export']['errors'], ['boom'])
+        self.assertEqual(job['clip_export']['clips'], [])
+        upload.assert_called_once_with(self.session)
 
     def test_local_test_pilot_hold_and_explicit_opt_out_do_not_upload(self):
         self.run_recording(test=True).assert_not_called()
