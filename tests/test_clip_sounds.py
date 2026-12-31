@@ -9,9 +9,9 @@ SOUNDS = Path(__file__).resolve().parents[1] / 'macos' / 'clip-sounds'
 class ClipSoundAssetTests(unittest.TestCase):
     def test_expected_wav_files_are_valid_and_audible(self):
         expected = {
-            'clip_marked.wav': (1.0, 0.7),
-            'clip_cooldown.wav': (0.4, 0.4),
-            'clip_no_session.wav': (0.55, 0.4),
+            'clip_marked.wav': (0.8, 0.7),
+            'clip_cooldown.wav': (0.3, 0.45),
+            'clip_no_session.wav': (0.45, 0.5),
         }
         for name, (duration, minimum_peak) in expected.items():
             with self.subTest(name=name):
