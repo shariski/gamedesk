@@ -182,6 +182,7 @@ struct ControllerWorkspace: View {
                 row("Interface", "\(device.interface_number) · \(device.endpoint) IN · \(device.packet_size)-byte packets")
                 row("Interface owner", info?.owner ?? (running ? "this app — test running" : "free — the test can claim it"))
                 row("libusb", info?.available == true ? "available" : "unavailable")
+                row("Clip button", model.clipButtonStatus)
             } else {
                 Text(info?.error ?? "Reading the USB descriptors…")
                     .font(.callout).foregroundStyle(info?.error == nil ? Color.secondary : Color.orange)

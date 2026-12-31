@@ -238,6 +238,8 @@ final class MonitorModel: ObservableObject {
     @Published private(set) var mergeError: String?
     @Published private(set) var merging = false
     @Published private(set) var savingNote = false
+    @Published private(set) var clipButtonStatus = "Clip button: starting…"
+    private var clipButtonListener: ClipButtonListener?
     let directory: URL
     let isMobile: Bool
     private let uploadControlFile = FileManager.default.homeDirectoryForCurrentUser
@@ -330,6 +332,25 @@ final class MonitorModel: ObservableObject {
             Task { @MainActor in self?.refresh() }
         }
         refresh()
+        if !isMobile {
+            let listener = ClipButtonListener(
+                onPress: { [weak self] in
+                    self?.send("mark", fields: ["label": "Clip", "source": "controller"])
+                },
+                onStatus: { [weak self] availability in
+                    self?.clipButtonStatus = Self.clipButtonStatusText(availability)
+                })
+            clipButtonListener = listener
+            listener.start()
+        }
+    }
+
+    private static func clipButtonStatusText(_ availability: ClipButtonAvailability) -> String {
+        switch availability {
+        case .starting: return "Clip button: starting…"
+        case .ready: return "Clip button ready (T1 · Ctrl+Shift+F12)"
+        case .unavailable(let message): return "Clip button unavailable — \(message)"
+        }
     }
 
     func refresh() {
@@ -504,6 +525,8 @@ final class MonitorModel: ObservableObject {
 
     @discardableResult func stop() -> Process? {
         appActive = false
+        clipButtonListener?.stop()
+        clipButtonListener = nil
         timer?.invalidate()
         timer = nil
         send("stop")
