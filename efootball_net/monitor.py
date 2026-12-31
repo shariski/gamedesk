@@ -250,7 +250,8 @@ class Monitor:
                 configure_video_recording(self.directory, command['enabled'])
             elif action == 'mark' and self.session:
                 marker = {'at': time.time(), 'label': str(command.get('label', 'Felt lag'))[:100],
-                          'target': self.selection_host}
+                          'target': self.selection_host,
+                          'source': str(command.get('source', 'app'))[:32]}
                 if len(self.session['markers']) < 500:
                     self.session['markers'].append(marker)
                     self.log('marker', **marker)

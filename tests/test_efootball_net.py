@@ -314,6 +314,24 @@ class SystemBoundaryTests(unittest.TestCase):
 
     @patch('efootball_net.system.local_network', return_value={
         'interface': 'en0', 'gateway': '192.168.1.1', 'addresses': ['192.168.1.16']})
+    def test_mark_stores_source_and_keeps_existing_fields(self, _):
+        with tempfile.TemporaryDirectory() as folder:
+            monitor = Monitor(folder)
+            monitor.new_session({'pid': 123, 'name': 'eFootball.exe'})
+            monitor.game = {'pid': 123, 'name': 'eFootball.exe'}
+            monitor.commands.put({'action': 'mark', 'label': 'Clip', 'source': 'controller'})
+            monitor.commands.put({'action': 'mark', 'label': 'Felt lag'})
+            monitor.handle_commands()
+            markers = monitor.session['markers']
+            self.assertEqual([m['label'] for m in markers], ['Clip', 'Felt lag'])
+            self.assertEqual(markers[0]['source'], 'controller')
+            self.assertEqual(markers[1]['source'], 'app')
+            self.assertIn('target', markers[0])
+            self.assertIsInstance(markers[0]['at'], float)
+            monitor.close()
+
+    @patch('efootball_net.system.local_network', return_value={
+        'interface': 'en0', 'gateway': '192.168.1.1', 'addresses': ['192.168.1.16']})
     def test_close_session_command_ends_current_session_and_starts_a_new_one(self, _):
         with tempfile.TemporaryDirectory() as folder:
             monitor = Monitor(folder)
