@@ -172,10 +172,15 @@ problem.
     permissions; filename includes `net_session`, marker local time, and
     marker index to stay unique. Existing files are never overwritten; a
     duplicate marker timestamp gets a numeric suffix.
-  - Export runs while the recording lock is still held, so it finishes before
-    the job can be uploaded/merged/deleted. A clip failure is logged and
-    recorded on the job (`clip_export_error`) but does not fail the recording
-    or block uploads. Missing ffmpeg or missing markers produce no error.
+  - Export runs synchronously while the recording lock is still held and
+    *before* the job JSON is saved/visible to the upload or merge queues (and
+    likewise in the recovery path before a recovered job becomes visible). This
+    ordering is the no-race guarantee: merge/upload deletion of the source can
+    only happen after the clips already exist; a crash mid-export leaves the
+    active state on disk so recovery re-runs the idempotent export before the
+    job is queued. A clip failure is logged and recorded on the job
+    (`clip_export`) but does not fail the recording or block uploads/merge.
+    Missing ffmpeg or missing markers produce no error.
   - Send one macOS notification (`recording.notify`) on success: number of
     clips and folder, not per clip.
 - Keep clip parameters in `recording.config()` defaults (no UI); document how
