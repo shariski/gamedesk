@@ -49,6 +49,70 @@ struct ClipButtonRetry {
     }
 }
 
+struct ClipButtonCooldown {
+    let seconds: TimeInterval
+    private var lastAccepted: Date?
+
+    init(seconds: TimeInterval = 3.0) {
+        self.seconds = max(0, seconds)
+    }
+
+    mutating func accept(at date: Date) -> Bool {
+        if let lastAccepted, date.timeIntervalSince(lastAccepted) < seconds {
+            return false
+        }
+        lastAccepted = date
+        return true
+    }
+
+    mutating func reset() {
+        lastAccepted = nil
+    }
+}
+
+struct ClipButtonOpenState {
+    private(set) var managerOpen = false
+    private(set) var deviceOpen = false
+    private var retry = ClipButtonRetry()
+
+    mutating func managerResult(_ success: Bool, at date: Date) {
+        managerOpen = success
+        if success {
+            retry.succeeded()
+        } else {
+            retry.failed(at: date)
+        }
+    }
+
+    mutating func deviceResult(_ success: Bool, at date: Date) {
+        deviceOpen = success
+        if success {
+            retry.succeeded()
+        } else {
+            retry.failed(at: date)
+        }
+    }
+
+    mutating func deviceRemoved() {
+        deviceOpen = false
+        retry = ClipButtonRetry()
+    }
+
+    mutating func reset() {
+        managerOpen = false
+        deviceOpen = false
+        retry = ClipButtonRetry()
+    }
+
+    mutating func forceRetry() {
+        retry = ClipButtonRetry()
+    }
+
+    func due(at date: Date) -> Bool {
+        retry.due(at: date)
+    }
+}
+
 private let clipReportCallback: IOHIDReportCallback = { context, _, _, _, reportID, report, length in
     guard let context else { return }
     let listener = Unmanaged<ClipButtonListener>.fromOpaque(context).takeUnretainedValue()
@@ -83,9 +147,8 @@ final class ClipButtonListener: ObservableObject {
     private let buffer: UnsafeMutablePointer<UInt8>
     private var manager: IOHIDManager?
     private var device: IOHIDDevice?
-    private var opened = false
-    private var state = ClipButtonState()
-    private var retry = ClipButtonRetry()
+    private var openState = ClipButtonOpenState()
+    private var reportState = ClipButtonState()
     private var timer: Timer?
     private var activeObserver: NSObjectProtocol?
 
@@ -97,8 +160,14 @@ final class ClipButtonListener: ObservableObject {
         buffer.initialize(repeating: 0, count: bufferSize)
     }
 
+    deinit {
+        buffer.deallocate()
+    }
+
     func start() {
-        guard manager == nil else { return }
+        if manager != nil {
+            stop()
+        }
         let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
         self.manager = manager
         let matching: [[String: Any]] = [[
@@ -109,14 +178,7 @@ final class ClipButtonListener: ObservableObject {
         let context = Unmanaged.passUnretained(self).toOpaque()
         IOHIDManagerRegisterDeviceMatchingCallback(manager, clipDeviceMatchedCallback, context)
         IOHIDManagerRegisterDeviceRemovalCallback(manager, clipDeviceRemovedCallback, context)
-        let result = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
         IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
-        if result != kIOReturnSuccess {
-            setStatus(.unavailable("close Deadband if it is running"))
-            retry.failed(at: Date())
-        } else {
-            setStatus(.starting)
-        }
         timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.timerTick() }
         }
@@ -125,6 +187,7 @@ final class ClipButtonListener: ObservableObject {
         ) { [weak self] _ in
             Task { @MainActor in self?.retryNow() }
         }
+        openManagerIfNeeded()
     }
 
     func stop() {
@@ -135,7 +198,7 @@ final class ClipButtonListener: ObservableObject {
             self.activeObserver = nil
         }
         if let device {
-            if opened {
+            if openState.deviceOpen {
                 IOHIDDeviceClose(device, IOOptionBits(kIOHIDOptionsTypeNone))
             }
             IOHIDDeviceUnscheduleFromRunLoop(device, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
@@ -146,67 +209,109 @@ final class ClipButtonListener: ObservableObject {
         }
         device = nil
         manager = nil
-        opened = false
-        state = ClipButtonState()
+        openState.reset()
+        reportState = ClipButtonState()
     }
 
     func retryNow() {
-        guard !opened else { return }
-        retry = ClipButtonRetry()
-        attemptOpen()
+        guard let manager else { return }
+        if !openState.managerOpen || !openState.deviceOpen {
+            openState.forceRetry()
+        }
+        if !openState.managerOpen {
+            let result = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
+            openState.managerResult(result == kIOReturnSuccess, at: Date())
+            if result != kIOReturnSuccess {
+                setStatus(.unavailable("close Deadband if it is running"))
+                return
+            }
+        }
+        if device != nil {
+            attemptOpen()
+        } else {
+            setStatus(.unavailable("controller not connected"))
+        }
     }
 
     fileprivate func deviceMatched(_ matched: IOHIDDevice) {
-        guard !opened else { return }
+        guard !openState.deviceOpen else { return }
         device = matched
-        state = ClipButtonState()
+        reportState = ClipButtonState()
         IOHIDDeviceRegisterInputReportCallback(matched, buffer, bufferSize, clipReportCallback,
                                                Unmanaged.passUnretained(self).toOpaque())
         IOHIDDeviceScheduleWithRunLoop(matched, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
-        attemptOpen()
+        if openState.managerOpen {
+            attemptOpen()
+        } else if manager != nil {
+            setStatus(.unavailable("close Deadband if it is running"))
+        }
     }
 
     fileprivate func deviceRemoved(_ removed: IOHIDDevice) {
         if let current = device {
+            if openState.deviceOpen {
+                IOHIDDeviceClose(current, IOOptionBits(kIOHIDOptionsTypeNone))
+            }
             IOHIDDeviceUnscheduleFromRunLoop(current, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
         }
         device = nil
-        opened = false
-        state = ClipButtonState()
-        retry = ClipButtonRetry()
+        openState.deviceRemoved()
+        reportState = ClipButtonState()
         setStatus(.unavailable("controller not connected"))
     }
 
     fileprivate func receiveReport(reportID: UInt32, bytes: [UInt8]) {
-        guard reportID == clipButtonReportID else { return }
-        if state.consume(bytes) {
+        guard reportID == clipButtonReportID, openState.deviceOpen else { return }
+        if reportState.consume(bytes) {
             onPress()
         }
     }
 
+    private func openManagerIfNeeded() {
+        guard let manager, !openState.managerOpen else { return }
+        let result = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
+        openState.managerResult(result == kIOReturnSuccess, at: Date())
+        if result == kIOReturnSuccess {
+            if device != nil {
+                attemptOpen()
+            } else {
+                setStatus(.starting)
+            }
+        } else {
+            setStatus(.unavailable("close Deadband if it is running"))
+        }
+    }
+
     private func timerTick() {
-        guard !opened else { return }
-        if device == nil {
-            attemptOpen()
-        } else if retry.due(at: Date()) {
+        let now = Date()
+        if !openState.managerOpen {
+            if openState.due(at: now) {
+                openManagerIfNeeded()
+            }
+            return
+        }
+        guard !openState.deviceOpen else { return }
+        guard device != nil else {
+            setStatus(.unavailable("controller not connected"))
+            return
+        }
+        if openState.due(at: now) {
             attemptOpen()
         }
     }
 
     private func attemptOpen() {
-        guard !opened else { return }
+        guard openState.managerOpen, !openState.deviceOpen else { return }
         guard let device else {
             setStatus(.unavailable("controller not connected"))
             return
         }
         let result = IOHIDDeviceOpen(device, IOOptionBits(kIOHIDOptionsTypeNone))
+        openState.deviceResult(result == kIOReturnSuccess, at: Date())
         if result == kIOReturnSuccess {
-            opened = true
-            state = ClipButtonState()
-            retry.succeeded()
+            reportState = ClipButtonState()
             setStatus(.ready)
         } else {
-            retry.failed(at: Date())
             setStatus(.unavailable("close Deadband if it is running"))
         }
     }

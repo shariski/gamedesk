@@ -240,6 +240,8 @@ final class MonitorModel: ObservableObject {
     @Published private(set) var savingNote = false
     @Published private(set) var clipButtonStatus = "Clip button: starting…"
     private var clipButtonListener: ClipButtonListener?
+    private var clipCooldown = ClipButtonCooldown(seconds: 3)
+    private let clipFeedback = ClipFeedbackController()
     let directory: URL
     let isMobile: Bool
     private let uploadControlFile = FileManager.default.homeDirectoryForCurrentUser
@@ -314,6 +316,10 @@ final class MonitorModel: ObservableObject {
             let message = String(data: data, encoding: .utf8) ?? ""
             Task { @MainActor in
                 guard let self else { return }
+                self.clipButtonListener?.stop()
+                self.clipButtonListener = nil
+                self.clipFeedback.stop()
+                self.clipButtonStatus = "Clip button unavailable — monitor stopped"
                 if self.appActive && completed.terminationStatus != 0 {
                     self.error = message.isEmpty ? "The monitor stopped. Close and reopen the app." : message
                 }
@@ -333,15 +339,19 @@ final class MonitorModel: ObservableObject {
         }
         refresh()
         if !isMobile {
+            clipButtonListener?.stop()
+            clipButtonListener = nil
             let listener = ClipButtonListener(
                 onPress: { [weak self] in
-                    self?.send("mark", fields: ["label": "Clip", "source": "controller"])
+                    self?.handleClipButtonPress()
                 },
                 onStatus: { [weak self] availability in
                     self?.clipButtonStatus = Self.clipButtonStatusText(availability)
+                    self?.updateClipFeedback()
                 })
             clipButtonListener = listener
             listener.start()
+            updateClipFeedback()
         }
     }
 
@@ -351,6 +361,26 @@ final class MonitorModel: ObservableObject {
         case .ready: return "Clip button ready (T1 · Ctrl+Shift+F12)"
         case .unavailable(let message): return "Clip button unavailable — \(message)"
         }
+    }
+
+    private func handleClipButtonPress() {
+        guard !isMobile else { return }
+        guard isFresh, state?.session != nil else {
+            clipFeedback.noSession()
+            return
+        }
+        guard clipCooldown.accept(at: Date()) else {
+            clipFeedback.cooldown()
+            return
+        }
+        send("mark", fields: ["label": "Clip", "source": "controller"])
+        clipFeedback.marked()
+    }
+
+    private func updateClipFeedback() {
+        guard !isMobile else { return }
+        clipFeedback.update(sessionActive: isFresh && state?.session != nil,
+                            status: clipButtonListener?.status ?? .starting)
     }
 
     func refresh() {
@@ -371,6 +401,7 @@ final class MonitorModel: ObservableObject {
                 historySignature = signature
                 loadHistory()
             }
+            updateClipFeedback()
         } catch {
             if lastRead != nil { self.error = "Cannot read monitor status: \(error.localizedDescription)" }
         }
@@ -527,6 +558,7 @@ final class MonitorModel: ObservableObject {
         appActive = false
         clipButtonListener?.stop()
         clipButtonListener = nil
+        clipFeedback.stop()
         timer?.invalidate()
         timer = nil
         send("stop")

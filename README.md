@@ -657,7 +657,12 @@ playing; it holds the controller HID interface exclusively, so eFootball Net
 cannot read the button until Deadband exits. eFootball Net reads the
 controller's HID keyboard report directly (no global keyboard hook) and adds a
 `Clip` marker to the active eFootball Net session, with a small status line in
-the Controller tab.
+the Controller tab. While a session is active a small non-activating badge shows
+`● Clip ready` (or `● Clip off — close Deadband`) at the top-right; a successful
+press plays a short sound and flashes `✓ Clip marked`. A 3-second cooldown
+ignores accidental double presses with a different sound and `Already marked`
+flash; pressing with no active session shows `No active session` and sends
+nothing.
 
 After the local match recording finishes, GameDesk cuts one MP4 per `Clip`
 marker from the full recording into `<recordings_directory>/Clips/`. The

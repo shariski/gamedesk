@@ -38,6 +38,9 @@ problem.
   per press (with an occasional duplicate keyDown before keyUp); not chosen for
   the implementation because direct HID is scoped to this controller and needs
   no global keyboard hook.
+- Follow-up approved by the user: feedback via sound + non-activating overlay,
+  and a 3-second accepted-marker cooldown so an accidental double press produces
+  one marker.
 - Verified with eFootball running (menu, 2026-12-31): Wine holds only USB
   interface 0 (`UsbExclusiveOwner = winedevice`); interface 1 stays owned by
   `AppleUserUSBHostHIDDevice`, the IOHIDManager opens with
@@ -67,6 +70,16 @@ problem.
   existing history timeline.
 - T1 `Ctrl+Shift+F12` input is debounced: one marker per press/release
   transition, ignoring key repeats and duplicate reports until release.
+- **Feedback and rapid presses:** an accepted marker plays a short subtle sound
+  and flashes a small non-activating overlay badge (`✓ Clip marked`); a press
+  within a **3-second cooldown** is ignored with a different lower sound and
+  amber `Already marked` badge; a press with no active session/unsent marker
+  shows `No active session` with its own sound and sends nothing. While a
+  monitoring session is active, the overlay also shows the base indicator
+  `● Clip ready` or `● Clip off — close Deadband`, hidden when no session is
+  active. The overlay is a borderless non-activating `NSPanel` at the top-right
+  of the screen with mouse events ignored/hidden from activation, so it never
+  steals game focus.
 
 ## Non-goals / anti-goals
 

@@ -421,8 +421,12 @@ session. The app's **Monitor → Mark lag** shortcut is Command+Shift+L while th
 has focus. **Clip** markers come from the GameSir Tarantula 8K controller: remap
 **T1** to `Ctrl+Shift+F12` in Deadband, then quit Deadband while playing (it holds
 the controller HID interface exclusively). The app reads the controller's HID
-keyboard report directly with no global keyboard hook; the Controller tab shows
-whether the clip button is ready. After a local match recording finishes,
+keyboard report directly with no global keyboard hook; the Controller tab and
+a small non-activating top-right badge show whether the clip button is ready
+(`● Clip ready`). A successful marker press plays a short sound and flashes
+`✓ Clip marked`; a 3-second cooldown suppresses accidental double presses with
+an `Already marked` flash and a different sound, while `No active session`
+means nothing was sent. After a local match recording finishes,
 GameDesk cuts clips (default 60 seconds before and 10 seconds after each marker)
 into `<recordings_directory>/Clips/`; clips are local-only and are never uploaded
 or merged. Override the window with `clip_before_seconds` and
