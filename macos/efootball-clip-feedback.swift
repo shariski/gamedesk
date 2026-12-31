@@ -159,7 +159,8 @@ final class ClipFeedbackController {
         panel.ignoresMouseEvents = true
         panel.hidesOnDeactivate = false
         panel.isFloatingPanel = true
-        panel.level = .statusBar
+        panel.level = .popUpMenu
+        panel.animationBehavior = .none
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         panel.isReleasedWhenClosed = false
         self.panel = panel
