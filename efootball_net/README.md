@@ -418,7 +418,15 @@ shows that limitation instead of guessing a destination.
 
 **Kickoff**, **Felt lag**, and **Finish** add timestamped markers to the current
 session. The app's **Monitor → Mark lag** shortcut is Command+Shift+L while the app
-has focus. There is no global keyboard or controller hook.
+has focus. **Clip** markers come from the GameSir Tarantula 8K controller: remap
+**T1** to `Ctrl+Shift+F12` in Deadband, then quit Deadband while playing (it holds
+the controller HID interface exclusively). The app reads the controller's HID
+keyboard report directly with no global keyboard hook; the Controller tab shows
+whether the clip button is ready. After a local match recording finishes,
+GameDesk cuts clips (default 60 seconds before and 10 seconds after each marker)
+into `<recordings_directory>/Clips/`; clips are local-only and are never uploaded
+or merged. Override the window with `clip_before_seconds` and
+`clip_after_seconds` in `~/.config/gamedesk/recording.json`.
 
 Each monitoring session contains automatically detected **activity intervals**.
 A sustained bidirectional UDP candidate starts an interval; a different endpoint

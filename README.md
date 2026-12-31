@@ -648,6 +648,29 @@ means macOS stopped recording because of insufficient storage; it does not mean
 the UDP match ended. Footage after a stopped capture cannot be recovered.
 See [eFootball Net instructions](efootball_net/README.md#automatic-match-video).
 
+### Controller clip markers
+
+A spare GameSir Tarantula 8K button can mark a moment without touching the
+keyboard. In Deadband, remap **T1** to the keyboard combination
+`Ctrl+Shift+F12` (the setting is stored on the controller). Quit Deadband while
+playing; it holds the controller HID interface exclusively, so eFootball Net
+cannot read the button until Deadband exits. eFootball Net reads the
+controller's HID keyboard report directly (no global keyboard hook) and adds a
+`Clip` marker to the active eFootball Net session, with a small status line in
+the Controller tab.
+
+After the local match recording finishes, GameDesk cuts one MP4 per `Clip`
+marker from the full recording into `<recordings_directory>/Clips/`. The
+default window is **60 seconds before** and **10 seconds after** the marker,
+clamped to the recording; override it with `clip_before_seconds` and
+`clip_after_seconds` in `~/.config/gamedesk/recording.json`. Clips are
+local-only: they are never uploaded, never enter the upload queue or merge, and
+recording cleanup/merge deletion never touches `Clips/`. Clip cutting is
+best-effort after capture has finished and its failure never blocks or fails
+the recording, upload, or merge. Recovery of an interrupted recording uses the
+same idempotent export before the recovered job is queued, and recordings
+without a `net_session` have no markers to export.
+
 ### Session batching and per-match chapters
 
 YouTube limits how many videos a channel can publish per day. When

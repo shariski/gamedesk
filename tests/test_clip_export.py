@@ -1,4 +1,5 @@
 import datetime as dt
+import hashlib
 import json
 import tempfile
 import unittest
@@ -6,6 +7,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import recording
+import recording_merge
 from clip_export import clip_output_path, clip_settings, export_clips_for_job, ffmpeg_clip_command, marker_window
 from sunshine_backend import raw_job
 
@@ -103,7 +106,7 @@ class ClipExportTests(unittest.TestCase):
         source = root / 'match.capture.mp4'
         root.mkdir()
         source.write_bytes(b'source-video')
-        job = {'net_session': session, 'raw_file': str(source), 'file': str(root / 'match.mp4'),
+        job = {'id': 'a' * 32, 'net_session': session, 'raw_file': str(source), 'file': str(root / 'match.mp4'),
                'duration': 120.0, 'recording_started_at': 1000.0,
                'created': '2026-12-31T12:00:00+07:00'}
         cfg = {'recordings_directory': str(root)}
@@ -195,3 +198,40 @@ class ClipExportTests(unittest.TestCase):
         self.assertIn('-t', cmd); self.assertEqual(cmd[cmd.index('-t') + 1], '70.000')
         self.assertIn('libx264', cmd)
         self.assertIn('+faststart', cmd)
+
+    def test_clip_export_never_writes_upload_queue_and_merge_sees_only_jobs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root, session_root, session, source, job, cfg = self.setup_case(folder)
+            queue = root / 'uploads'
+            queue.mkdir()
+            with patch.object(recording, 'QUEUE', queue):
+                result = export_clips_for_job(job, cfg=cfg, session_root=session_root,
+                                              runner=self.Runner(), notify=lambda _: None)
+            self.assertEqual(result['status'], 'done')
+            self.assertEqual(list(queue.glob('*')), [])
+            self.assertTrue(all(Path(c['path']).parent == root / 'Clips' for c in result['clips']))
+            merge_job = {'id': job['id'], 'net_session': session, 'phase': 'queued',
+                         'created': job['created'], 'file': job['file']}
+            groups = recording_merge.group_jobs([merge_job], root=session_root)
+            self.assertEqual(len(groups), 1)
+            self.assertEqual(len(groups[0]['members']), 1)
+            self.assertEqual(groups[0]['members'][0]['id'], job['id'])
+            self.assertNotIn('Clips', ' '.join(str(m.get('file')) for m in groups[0]['members']))
+
+    def test_uploaded_job_deletion_never_touches_clips_directory(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root, session_root, session, source, job, cfg = self.setup_case(folder)
+            queue = root / 'uploads'
+            queue.mkdir()
+            member_id = 'd' * 32
+            recording.save_json(queue / (member_id + '.json'), {
+                'id': member_id, 'file': str(source), 'raw_file': str(source),
+                'size': source.stat().st_size, 'sha256': hashlib.sha256(source.read_bytes()).hexdigest()})
+            clip_dir = root / 'Clips'
+            clip_dir.mkdir()
+            clip = clip_dir / 'kept-clip.mp4'
+            clip.write_bytes(b'clip')
+            recording_merge.delete_members({'members': [{'id': member_id}]},
+                                           queue=queue, directory=root)
+            self.assertFalse(source.exists())
+            self.assertEqual(clip.read_bytes(), b'clip')
