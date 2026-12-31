@@ -38,6 +38,11 @@ problem.
   per press (with an occasional duplicate keyDown before keyUp); not chosen for
   the implementation because direct HID is scoped to this controller and needs
   no global keyboard hook.
+- Verified with eFootball running (menu, 2026-12-31): Wine holds only USB
+  interface 0 (`UsbExclusiveOwner = winedevice`); interface 1 stays owned by
+  `AppleUserUSBHostHIDDevice`, the IOHIDManager opens with
+  `kIOHIDOptionsTypeNone`, and two T1 presses produced two clean
+  `03 03 00 45` reports plus releases alongside the running game.
 
 ## Goals
 
@@ -189,10 +194,8 @@ problem.
 
 - Deadband and eFootball Net cannot both hold the controller HID interface:
   the documented workflow closes Deadband while playing. The listener must
-  fail soft if the interface is busy. Whether eFootball/Wine itself leaves
-  interface 1 HID readable while it holds interface 0 is verified live before
-  relying on it; if eFootball also locks interface 1, this design needs a
-  different trigger path.
+  fail soft if the interface is busy. eFootball itself was verified to leave
+  interface 1 HID readable while it holds interface 0.
 - The game runs under Wine/Crossplay via Bridgeplay; the listener must not
   touch interface 0 or claim the controller.
 - Recordings live on `/Volumes/External/GameDesk`; `recordings_directory()`
