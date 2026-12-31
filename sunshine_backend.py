@@ -207,12 +207,15 @@ def raw_job(state):
     duration = state.get('duration')
     if duration is None:
         duration = float(recording.inspect_video(raw)['format']['duration'])
-    return {'id': state['id'], 'file': state['final_file'], 'raw_file': str(raw), 'raw_size': raw.stat().st_size,
-            'raw_sha256': digest(raw), 'normalize_pending': True, 'phase': 'queued', 'duration': duration,
-            'title': 'eFootball — ' + dt.datetime.fromisoformat(state['started']).strftime('%d %b %Y %H:%M') +
-                     (' (lanjutan)' if state.get('resume_of') else ''),
-            'created': state['started'], 'privacy': 'unlisted', 'delete_after_upload': True,
-            'net_session': state.get('net_session')}
+    job = {'id': state['id'], 'file': state['final_file'], 'raw_file': str(raw), 'raw_size': raw.stat().st_size,
+           'raw_sha256': digest(raw), 'normalize_pending': True, 'phase': 'queued', 'duration': duration,
+           'title': 'eFootball — ' + dt.datetime.fromisoformat(state['started']).strftime('%d %b %Y %H:%M') +
+                    (' (lanjutan)' if state.get('resume_of') else ''),
+           'created': state['started'], 'privacy': 'unlisted', 'delete_after_upload': True,
+           'net_session': state.get('net_session')}
+    if state.get('recording_started_at') is not None:
+        job['recording_started_at'] = state['recording_started_at']
+    return job
 
 
 def record_worker(session, test=False, seconds=0, automatic=False, resume_of=None, net_session=None):

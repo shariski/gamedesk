@@ -47,6 +47,7 @@ final class RecordingDelegate: NSObject, SCRecordingOutputDelegate, SCStreamOutp
     private let countFrames: Bool
     private let lock = NSLock()
     private var started = false
+    private var startedAt: Double?
     private var finished = false
     private var failure: NSError?
     private var videoFrames = 0
@@ -63,8 +64,12 @@ final class RecordingDelegate: NSObject, SCRecordingOutputDelegate, SCStreamOutp
         lock.withLock { failure = error as NSError }
     }
     func frameCount() -> Int { lock.withLock { videoFrames } }
+    func recordingStartedAt() -> Double? { lock.withLock { startedAt } }
     func recordingOutputDidStartRecording(_ output: SCRecordingOutput) {
-        lock.withLock { started = true }
+        lock.withLock {
+            started = true
+            startedAt = Date().timeIntervalSince1970
+        }
     }
     func recordingOutputDidFinishRecording(_ output: SCRecordingOutput) {
         lock.withLock { finished = true }
@@ -329,6 +334,7 @@ struct GameDeskRecorder {
             emit(["phase": "recording", "window_id": window.windowID,
                   "output": url.path, "seconds": seconds, "width": outputWidth, "height": outputHeight,
                   "target_fps": fps, "microphone": false, "queue_depth": config.queueDepth,
+                  "started_at": delegate.recordingStartedAt() ?? 0,
                   "pacing": config.minimumFrameInterval == .zero ? "display" : "capped",
                   "capture_interval_seconds": config.minimumFrameInterval.seconds,
                   "display_refresh_rates": refreshRates,

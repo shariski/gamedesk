@@ -77,6 +77,18 @@ def observer_command(game_pid):
     return capture_app.capture_command(['--observe', str(game_pid), *selector_args(cfg)])
 
 
+def apply_recording_event(state, event):
+    if event.get('capture_pid'):
+        state['capture_pid'] = event['capture_pid']
+    if event.get('pacing') in ('display', 'capped'):
+        state['capture_pacing'] = event['pacing']
+        state['display_refresh_rates'] = event.get('display_refresh_rates', [])
+        state['capture_interval_seconds'] = event.get('capture_interval_seconds')
+    if isinstance(event.get('started_at'), (int, float)) and event['started_at'] > 0:
+        state['recording_started_at'] = float(event['started_at'])
+    state.update(phase='recording', capture_started=True)
+
+
 def record_worker(session, test=False, seconds=0, automatic=False, resume_of=None, net_session=None):
     os.umask(0o077)
     cfg = recording.config()
@@ -150,13 +162,7 @@ def record_worker(session, test=False, seconds=0, automatic=False, resume_of=Non
             while child.poll() is None:
                 for event in list(events):
                     if event.get('phase') == 'recording' and state['phase'] == 'starting':
-                        if event.get('capture_pid'):
-                            state['capture_pid'] = event['capture_pid']
-                        if event.get('pacing') in ('display', 'capped'):
-                            state['capture_pacing'] = event['pacing']
-                            state['display_refresh_rates'] = event.get('display_refresh_rates', [])
-                            state['capture_interval_seconds'] = event.get('capture_interval_seconds')
-                        state.update(phase='recording', capture_started=True)
+                        apply_recording_event(state, event)
                         persist()
                         if not test:
                             recording.notify('Rekam pertandingan dimulai di Mac.')
